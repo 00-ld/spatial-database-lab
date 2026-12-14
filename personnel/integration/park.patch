@@ -1,0 +1,400 @@
+diff --git a/src/views/screen/index.vue b/src/views/screen/index.vue
+index 3467f2c..b28bd09 100644
+--- a/src/views/screen/index.vue
++++ b/src/views/screen/index.vue
+@@ -40,4 +40,12 @@
+       <template v-else-if="pickedBuilding">
+         <div class="picked-building-name">{{ pickedBuilding.modelName }}</div>
++        <button
++          v-if="pickedBuilding.queryPoint"
++          type="button"
++          class="lab-button"
++          @click="openLab(pickedBuilding.queryPoint)"
++        >
++          以选中位置查询周边设备与道路
++        </button>
+         <dl class="picked-building-meta">
+           <div>
+@@ -93,4 +101,8 @@
+     <header class="screen-title">
+       <strong>化工园区应急态势</strong>
++      <button type="button" class="lab-button" @click="openLab()">
++        空间数据库实验
++      </button>
++      <StaffNavigation />
+       <small>CGCS2000 / EPSG:4490 · SuperMap iClient3D</small>
+       <div
+@@ -263,8 +275,23 @@
+     />
+     <EmergencyAiAssistant />
++    <dialog
++      ref="labDialog"
++      aria-label="空间数据库实验"
++      class="lab-dialog"
++      @close="labUrl = ''"
++    >
++      <header>
++        <strong>{{ labCaption }}</strong>
++        <button type="button" class="lab-button" @click="labDialog?.close()">
++          返回园区
++        </button>
++      </header>
++      <iframe v-if="labUrl" title="SQL Server 空间查询" :src="labUrl"></iframe>
++    </dialog>
+   </section>
+ </template>
+
+ <script setup lang="ts">
++import StaffNavigation from '@/components/StaffNavigation.vue'
+ import { formatEvacuationRiskDetails } from '@/utils/evacuationRoutePresentation'
+ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+@@ -452,4 +479,22 @@ const isSceneModeSwitching = ref(false)
+
+ // 点击三维建筑 → 查询建筑信息 + 挂接传感器（客户端 GeoJSON 查询，绕开 iServer beta 坏查询）
++type LabPoint = { easting: number; northing: number }
++const labDialog = ref<HTMLDialogElement | null>(null)
++const labUrl = ref('')
++const labCaption = ref('')
++
++function openLab(point?: LabPoint) {
++  const url = new URL('http://localhost:8765/')
++  if (point) {
++    url.searchParams.set('x', point.easting.toFixed(3))
++    url.searchParams.set('y', point.northing.toFixed(3))
++  }
++  labCaption.value = point
++    ? '三维选点 · EPSG:4547 · 课程数据快照'
++    : '园区范围查询 · 课程数据快照'
++  labUrl.value = url.href
++  labDialog.value?.showModal()
++}
++
+ interface PickedSensorBrief {
+   SensorID: string
+@@ -458,4 +503,5 @@ interface PickedSensorBrief {
+ }
+ interface PickedBuilding {
++  queryPoint?: LabPoint
+   equipmentId: string
+   equipmentType: string
+@@ -626,4 +672,5 @@ async function handleSceneObjectPick(payload: SuperMapScenePickEventPayload) {
+     if (querySequence !== pickedBuildingQuerySequence) return
+     pickedBuilding.value = {
++      queryPoint: projectedPoint ?? undefined,
+       equipmentId,
+       equipmentType,
+@@ -1130,4 +1177,50 @@ function saveStoredJson(key: string, value: unknown) {
+
+ <style scoped>
++.lab-button {
++  padding: 5px 12px;
++  color: #91f3de;
++  background: #112b34;
++  border: 1px solid #40736f;
++  border-radius: 6px;
++  pointer-events: auto;
++  cursor: pointer;
++  white-space: nowrap;
++}
++
++.lab-button:hover {
++  background: #19444d;
++}
++
++.lab-dialog {
++  width: 96vw;
++  height: 94vh;
++  margin: auto;
++  padding: 0;
++  overflow: hidden;
++  background: #11212c;
++  color: white;
++  border: 1px solid #40736f;
++  border-radius: 12px;
++}
++
++.lab-dialog::backdrop {
++  background: rgb(0 12 19 / 70%);
++}
++
++.lab-dialog header {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  height: 48px;
++  padding: 0 16px;
++}
++
++.lab-dialog iframe {
++  display: block;
++  width: 100%;
++  height: calc(100% - 48px);
++  border: 0;
++}
++
+ .screen-entry {
+   position: relative;
+@@ -1238,5 +1331,5 @@ function saveStoredJson(key: string, value: unknown) {
+   left: 18px;
+   display: grid;
+-  grid-template-columns: auto minmax(0, 1fr) auto;
++  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+   align-items: center;
+   column-gap: 12px;
+@@ -1947,4 +2040,22 @@ button:hover,
+ }
+
++@media (max-width: 1120px) {
++  .screen-title small {
++    display: none;
++  }
++  .screen-title .weather-strip {
++    grid-column: 5;
++  }
++}
++@media (max-width: 980px) {
++  .screen-title .weather-strip {
++    display: none;
++  }
++}
++@media (max-width: 620px) {
++  .screen-title strong {
++    display: none;
++  }
++}
+ @media (max-width: 1024px) {
+   .screen-title {
+diff --git a/src/store/modules/user.ts b/src/store/modules/user.ts
+index a8c54f4..6aedf76 100644
+--- a/src/store/modules/user.ts
++++ b/src/store/modules/user.ts
+@@ -17,5 +17,8 @@ function decodeJwtPayload(token: string): JwtPayload | null {
+   try {
+     const base64Payload = payload.replace(/-/g, '+').replace(/_/g, '/')
+-    const normalizedPayload = base64Payload.padEnd(base64Payload.length + ((4 - base64Payload.length % 4) % 4), '=')
++    const normalizedPayload = base64Payload.padEnd(
++      base64Payload.length + ((4 - (base64Payload.length % 4)) % 4),
++      '=',
++    )
+     const parsed: unknown = JSON.parse(atob(normalizedPayload))
+     if (!parsed || typeof parsed !== 'object') return null
+@@ -23,5 +26,6 @@ function decodeJwtPayload(token: string): JwtPayload | null {
+     return {
+       role: typeof record.role === 'string' ? record.role : undefined,
+-      username: typeof record.username === 'string' ? record.username : undefined,
++      username:
++        typeof record.username === 'string' ? record.username : undefined,
+     }
+   } catch {
+@@ -50,5 +54,21 @@ const useUserStore = defineStore('user', {
+       }
+     },
+-    // 退出登录：清除内存与本地存储中的登录态
++    async endSession() {
++      const active = this.token
++      if (active) {
++        const response = await fetch('/api/auth/logout', {
++          method: 'POST',
++          headers: { token: active },
++          signal: AbortSignal.timeout(15000),
++        })
++        if (
++          response.status !== 401 &&
++          (!response.ok || (await response.json()).code !== 200)
++        ) {
++          throw new Error('退出登录失败')
++        }
++      }
++      if (GET_TOKEN() === active) this.logout()
++    },
+     logout() {
+       this.token = ''
+@@ -58,10 +78,14 @@ const useUserStore = defineStore('user', {
+   getters: {
+     currentRole: (state): string => decodeJwtPayload(state.token)?.role || '',
+-    currentUsername: (state): string => decodeJwtPayload(state.token)?.username || '',
++    currentUsername: (state): string =>
++      decodeJwtPayload(state.token)?.username || '',
+     displayName: (state): string => {
+       const payload = decodeJwtPayload(state.token)
+-      return payload?.username || (payload?.role === 'admin' ? '管理员' : '用户')
++      return (
++        payload?.username || (payload?.role === 'admin' ? '管理员' : '用户')
++      )
+     },
+-    isAdmin: (state): boolean => decodeJwtPayload(state.token)?.role === 'admin',
++    isAdmin: (state): boolean =>
++      decodeJwtPayload(state.token)?.role === 'admin',
+   },
+ })
+diff --git a/src/utils/request.ts b/src/utils/request.ts
+index 79b0c5a..9f111ff 100644
+--- a/src/utils/request.ts
++++ b/src/utils/request.ts
+@@ -7,5 +7,5 @@ import type {
+ import { ElMessage } from 'element-plus'
+ import useUserStore from '@/store/modules/user'
+-import { GET_TOKEN, REMOVE_TOKEN } from '@/utils/token'
++import { GET_TOKEN } from '@/utils/token'
+ import router from '@/router'
+ import { resolveRequestErrorMessageType } from './requestErrorPresentation'
+@@ -74,15 +74,10 @@ const handleDefaultError = (error: unknown) => {
+       if (isAuthEntry) {
+         message = responseMessage || '用户名或密码错误'
+-      } else if (isPublicDemoRoute) {
+-        message = '未登录，演示入口已降级为本地默认数据'
++      } else if (isPublicDemoRoute && !GET_TOKEN()) {
++        return Promise.reject(error)
+       } else {
+         message = '登录已过期，请重新登录'
+-        REMOVE_TOKEN()
+-        try {
+-          useUserStore().logout()
+-        } catch {
+-          // Pinia 尚未初始化时忽略清理错误。
+-        }
+-        if (router.currentRoute.value.path !== '/login') {
++        useUserStore().logout()
++        if (!isPublicDemoRoute && router.currentRoute.value.path !== '/login') {
+           router.push({
+             path: '/login',
+diff --git a/src/layout/index.vue b/src/layout/index.vue
+index 6eb94f1..23f7278 100644
+--- a/src/layout/index.vue
++++ b/src/layout/index.vue
+@@ -27,5 +27,7 @@
+             <el-sub-menu index="/warning-patrol">
+               <template #title>预警与智巡</template>
+-              <el-menu-item index="/thing/monitor_history">实时监控</el-menu-item>
++              <el-menu-item index="/thing/monitor_history">
++                实时监控
++              </el-menu-item>
+               <el-menu-item index="/car/home">智巡监测</el-menu-item>
+             </el-sub-menu>
+@@ -35,7 +37,9 @@
+
+             <!-- 人员信息管理（有子菜单） -->
+-            <el-sub-menu v-if="userStore.isAdmin" index="/personnel-manage">
++            <el-sub-menu index="/personnel-manage">
+               <template #title>人员信息管理</template>
+-              <el-menu-item index="/acl/role">管理员管理</el-menu-item>
++              <el-menu-item v-if="userStore.isAdmin" index="/acl/role">
++                账号管理
++              </el-menu-item>
+               <el-menu-item index="/acl/employee">员工信息管理</el-menu-item>
+             </el-sub-menu>
+@@ -90,5 +94,7 @@ const $router = useRouter()
+ const $route = useRoute()
+ const userStore = useUserStore()
+-const avatarText = computed(() => Array.from(userStore.displayName).slice(0, 4).join('') || '用户')
++const avatarText = computed(
++  () => Array.from(userStore.displayName).slice(0, 4).join('') || '用户',
++)
+
+ // 接入真实的 Pinia 布局仓库，与 breadcrumb / main 组件共享同一折叠状态。
+@@ -96,13 +102,14 @@ const LayOutSettingStore = useLayOutSettingStore()
+
+ // 菜单选中事件
+-const handleMenuSelect = (index: string) => {
++const handleMenuSelect = async (index: string) => {
+   if (index === $route.path) return
+
+   if (index === 'logout') {
+-    // 走 store 的 logout：清除内存与本地存储(TOKEN)
+-    userStore.logout()
+-    $router
+-      .push('/login')
+-      .catch((err) => console.warn('退出登录跳转失败:', err))
++    try {
++      await userStore.endSession()
++      window.location.replace('/staff/index.html?park=1&return=screen')
++    } catch {
++      window.alert('退出失败，请检查本机服务后重试')
++    }
+     return
+   }
+@@ -176,5 +183,8 @@ $header-height: 76px; // 顶部导航高度
+         height: $header-height;
+         line-height: $header-height;
+-        transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
++        transition:
++          color 0.2s ease,
++          background-color 0.2s ease,
++          box-shadow 0.2s ease;
+         // 禁止文字换行
+         white-space: nowrap;
+@@ -187,5 +197,5 @@ $header-height: 76px; // 顶部导航高度
+           border-bottom: 0;
+           background-color: rgba(154, 168, 184, 0.08) !important;
+-          box-shadow: inset 0 -3px 0 rgba(154, 168, 184, 0.70);
++          box-shadow: inset 0 -3px 0 rgba(154, 168, 184, 0.7);
+         }
+       }
+@@ -221,5 +231,5 @@ $header-height: 76px; // 顶部导航高度
+
+           &:hover {
+-            background-color: rgba(154, 168, 184, 0.10) !important;
++            background-color: rgba(154, 168, 184, 0.1) !important;
+             color: #c6d0dc;
+           }
+@@ -241,7 +251,13 @@ $header-height: 76px; // 顶部导航高度
+         cursor: pointer;
+         border: 2px solid #7f8d9d;
+-        background: linear-gradient(135deg, rgba(154, 168, 184, 0.18), rgba(127, 141, 157, 0.14));
++        background: linear-gradient(
++          135deg,
++          rgba(154, 168, 184, 0.18),
++          rgba(127, 141, 157, 0.14)
++        );
+         box-shadow: 0 0 0 4px rgba(154, 168, 184, 0.08);
+-        transition: transform 0.2s ease, border-color 0.2s ease;
++        transition:
++          transform 0.2s ease,
++          border-color 0.2s ease;
+
+         &:hover {
+@@ -292,5 +308,9 @@ $header-height: 76px; // 顶部导航高度
+   overflow-y: auto;
+   background:
+-    radial-gradient(circle at 85% 0%, rgba(230, 162, 60, 0.11), transparent 30%),
++    radial-gradient(
++      circle at 85% 0%,
++      rgba(230, 162, 60, 0.11),
++      transparent 30%
++    ),
+     linear-gradient(135deg, rgba(7, 17, 31, 0.94), rgba(8, 31, 40, 0.9));
+
+diff --git a/src/router/index.ts b/src/router/index.ts
+index 8d73e96..cdea624 100644
+--- a/src/router/index.ts
++++ b/src/router/index.ts
+@@ -15,5 +15,14 @@ const router = createRouter({
+ const whiteList = ['/login', '/register', '/404', '/screen']
+ router.beforeEach((to, _from, next) => {
+-  // 统一从 token 工具读取，和 store / 请求拦截器保持同一数据源。
++  if (['/acl/employee', '/person/approval', '/register'].includes(to.path)) {
++    window.location.assign('/staff/index.html?park=1')
++    next(false)
++    return
++  }
++  if (to.path === '/login') {
++    window.location.replace('/staff/index.html?park=1&return=screen')
++    next(false)
++    return
++  }
+   const token = GET_TOKEN()
+   if (token) {
+diff --git a/src/main.ts b/src/main.ts
+index 92700e5..a951704 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -33,2 +33,9 @@ app.use(router)
+ //将应用挂载到挂载点上
+ app.mount('#app')
++
++window.addEventListener('storage', (event) => {
++  if (!event.key || event.key === 'TOKEN') window.location.reload()
++})
++window.addEventListener('pageshow', (event) => {
++  if (event.persisted) window.location.reload()
++})

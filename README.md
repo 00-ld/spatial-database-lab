@@ -4,15 +4,23 @@
 
 **实验报告**　[在线阅读](docs/实验报告.md) · [PDF 版](docs/空间数据库实验报告.pdf) · [Word 版](docs/空间数据库实验报告.docx) · [图纸与结果目录](docs/README.md)
 
+## 登录、退出与人员管理
+
+[人员管理启动说明](personnel/README.md) · [前端代码](personnel/src/main/resources/static/staff) · [Java 后端](personnel/src/main/java/com/at) · [三维园区接入文件](personnel/integration/README.md)
+
+空间实验和人员管理可以分别运行。启动人员模块后，可从空间查询页面右上角的“人员管理”进入登录页。管理员可以开通账号，新增、编辑和删除员工，按姓名、工号、部门及在岗状态筛选。普通账号只能查询，电话等字段在服务端隐藏。退出后原会话立即失效。
+
+![人员管理示例，使用测试数据](personnel/preview.png)
+
 报告共 15 页。第 2 至 5 页介绍数据流、局部及整体 E-R 图和关系模式，第 6 至 9 页给出数据库操作与执行计划，第 10 至 13 页说明系统设计、功能实现和测试，第 14 至 15 页为实验体会及 SQL 附录。
 
-## 一键启动课程演示
+## 一键启动空间查询
 
 1. 在 Windows 上准备 Windows PowerShell 5.1 和 **SQL Server 2019 Express LocalDB 15.x**。在终端执行 `SqlLocalDB.exe versions` 应能看到 15.x。
 2. 用 Git 克隆仓库，或在 GitHub 选择 **Code → Download ZIP** 并完整解压。若 Windows 将下载的脚本标记为来自网络，请核对源码后按本机策略解除文件阻止。
 3. 双击根目录的 **start.cmd**。脚本导入数据、执行 SQL 实验并自动打开 [本机演示页](http://localhost:8765/)。运行时请保留命令窗口，结束时在该窗口按 **Q** 关闭服务并清理临时库。
 
-不需要安装 Node.js、Java、Python、MySQL 或 GIS 服务。GitHub 托管源码，演示在本机运行。
+单独运行空间查询无需 Node.js、Java、Python、MySQL 或 GIS 服务。人员模块另需 JDK 21、Maven 和本机 MySQL。GitHub 托管源码，演示在本机运行。
 
 ![100 米查询示例](preview.png)
 

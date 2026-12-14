@@ -547,6 +547,20 @@ td[colspan] {
     padding: 6px;
   }
 }
+@media (max-width: 445px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 9px 12px;
+  }
+  nav {
+    width: 100%;
+  }
+  nav a {
+    flex: 1;
+    text-align: center;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

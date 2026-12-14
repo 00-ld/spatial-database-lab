@@ -1,4 +1,16 @@
 /results/
+/personnel/target/
+/personnel/.idea/
+*.log
+*.class
+*.jar
+*.ini
+*.pem
+*.key
+*.pfx
+*.jks
+*.keystore
+node_modules/
 *.mdf
 *.ldf
 *.ndf

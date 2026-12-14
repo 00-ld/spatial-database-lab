@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>人员管理 · 化工园区</title>
+    <link rel="stylesheet" href="./staff.css" />
+    <script defer src="./staff.js"></script>
+  </head>
+  <body>
+    <header>
+      <a id="back" href="http://localhost:8765/">← 返回空间查询</a
+      ><strong>园区人员管理</strong><span id="identity"></span
+      ><button id="logout" hidden>退出登录</button>
+    </header>
+    <div id="notice" role="status" aria-live="polite">正在连接本机服务…</div>
+    <main>
+      <section id="welcome" hidden>
+        <div class="art">
+          <svg
+            viewBox="0 0 440 280"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          >
+            <g
+              transform="translate(220 143) scale(1 .52) rotate(45)"
+              opacity=".46"
+            >
+              <rect x="-144" y="-144" width="288" height="288" rx="20" />
+              <path d="M-144 -40H144 M-144 70H144 M-65 -144V144 M58 -144V144" />
+              <rect x="-51" y="-25" width="95" height="81" />
+              <rect x="-130" y="-130" width="52" height="77" />
+              <rect x="72" y="83" width="58" height="47" />
+            </g>
+            <path
+              d="M87 178 144 148 224 190 168 220Z M87 178V125L144 95 224 137V190 M87 125 168 167 224 137 M168 167V220M174 111V40L194 50V122M174 40 192 31 211 41V130M194 50 211 41 M107 150v23m13-16v23m13-16v23m13-16v23"
+            />
+            <g transform="translate(298 99)">
+              <ellipse rx="46" ry="22" />
+              <path
+                d="M-46 0V70A46 22 0 0 0 46 70V0M-46 12A46 22 0 0 0 46 12M-46 57A46 22 0 0 0 46 57"
+              />
+            </g>
+            <path d="M65 87h77l19-10M292 51l35-19h56M275 207l24 14h70" />
+            <g fill="currentColor">
+              <circle cx="65" cy="87" r="4" />
+              <circle cx="383" cy="32" r="4" />
+              <circle cx="369" cy="221" r="4" />
+            </g>
+          </svg>
+          <h2>化工园区</h2>
+          <p>人员档案与在岗状态</p>
+        </div>
+        <form id="access">
+          <h1 id="authTitle">登录</h1>
+          <p id="authHint"></p>
+          <label
+            >账号<input
+              name="username"
+              autocomplete="username"
+              required
+              maxlength="64"
+          /></label>
+          <label
+            >密码<input
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required
+              maxlength="128"
+          /></label>
+          <label id="confirmLabel" hidden
+            >确认密码<input
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+              maxlength="128"
+          /></label>
+          <button class="primary" id="submitAccess">登录</button>
+        </form>
+      </section>
+      <section id="directory" hidden>
+        <div class="heading">
+          <div>
+            <h1>人员管理</h1>
+            <p id="scope"></p>
+          </div>
+          <div class="buttons">
+            <button id="addAccount" hidden>开通普通账号</button
+            ><button class="primary" id="add" hidden>＋ 新增员工</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div>匹配人数<b id="total">—</b></div>
+          <div>在岗<b id="present">—</b></div>
+          <div>休假<b id="onLeave">—</b></div>
+          <div>离职<b id="departed">—</b></div>
+        </div>
+        <div class="panel">
+          <form id="filters">
+            <input
+              name="keyword"
+              type="search"
+              maxlength="50"
+              placeholder="姓名、工号或部门"
+              aria-label="检索内容"
+            />
+            <select name="status" aria-label="人员状态">
+              <option value="">全部状态</option>
+              <option>在岗</option>
+              <option>休假</option>
+              <option>离职</option>
+            </select>
+            <button class="primary">查询</button
+            ><button type="reset">重置</button>
+          </form>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>工号</th>
+                  <th>姓名</th>
+                  <th>所属部门</th>
+                  <th>在岗状态</th>
+                  <th>岗位职责</th>
+                  <th id="contact" hidden>联系电话</th>
+                  <th id="operations" hidden>操作</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <footer>
+            <span id="pagination"></span><button id="prev">上一页</button
+            ><button id="next">下一页</button>
+          </footer>
+        </div>
+      </section>
+    </main>
+    <dialog id="editor">
+      <form id="profile">
+        <h2 id="editorTitle">新增员工</h2>
+        <div class="fields">
+          <label
+            >工号<input
+              type="number"
+              min="1"
+              max="2147483647"
+              name="employeeNo"
+              required
+          /></label>
+          <label>姓名<input name="name" maxlength="50" required /></label>
+          <label
+            >年龄<input type="number" name="age" min="18" max="60" required
+          /></label>
+          <label
+            >性别<select name="gender" required>
+              <option value="" disabled selected>请选择</option>
+              <option value="1">男</option>
+              <option value="2">女</option>
+            </select></label
+          >
+          <label
+            >所属部门<input name="department" required maxlength="50"
+          /></label>
+          <label
+            >联系电话<input name="phone" type="tel" required maxlength="50"
+          /></label>
+          <label
+            >在岗状态<select name="status">
+              <option>在岗</option>
+              <option>休假</option>
+              <option>离职</option>
+            </select></label
+          >
+          <label
+            >岗位职责<input name="jobDesc" required maxlength="500"
+          /></label>
+        </div>
+        <p role="alert"></p>
+        <footer>
+          <button type="button" data-close>取消</button
+          ><button class="primary">保存</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="provision">
+      <form id="account">
+        <h2>开通普通账号</h2>
+        <p>账号和员工档案分开管理。普通账号只能查询人员档案。</p>
+        <label
+          >账号<input
+            name="username"
+            autocomplete="off"
+            required
+            minlength="5"
+            maxlength="40"
+            pattern="[A-Za-z0-9._\-]+"
+        /></label>
+        <label
+          >初始密码（10 至 128 位）<input
+            type="password"
+            autocomplete="new-password"
+            name="password"
+            minlength="10"
+            maxlength="128"
+            required
+        /></label>
+        <p role="alert"></p>
+        <footer>
+          <button type="button" data-close>取消</button
+          ><button class="primary">开通</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="confirmation">
+      <form id="remove">
+        <h2>确认删除员工档案</h2>
+        <p id="warning"></p>
+        <p role="alert"></p>
+        <footer>
+          <button type="button" data-close>取消</button
+          ><button class="danger">确认删除</button>
+        </footer>
+      </form>
+    </dialog>
+  </body>
+</html>
