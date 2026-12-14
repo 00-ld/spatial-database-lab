@@ -1,0 +1,8 @@
+/results/
+*.mdf
+*.ldf
+*.ndf
+.env*
+*.docx
+*.pdf
+*.zip

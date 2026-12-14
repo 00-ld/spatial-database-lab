@@ -1,0 +1,91 @@
+#requires -Version 5.1
+$ErrorActionPreference = 'Stop'
+$instance = 'ParkLab' + [guid]::NewGuid().ToString('N').Substring(0,12)
+$outDir = Join-Path $PSScriptRoot 'results'
+[void][IO.Directory]::CreateDirectory($outDir)
+$connection = $null
+$local = (Get-Command SqlLocalDB.exe -CommandType Application).Source
+& $local create $instance 15.0
+if ($LASTEXITCODE -ne 0) { throw 'LocalDB 2019 creation failed.' }
+try {
+    $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+    $settings['Data Source'] = "(localdb)\$instance"
+    $settings['Integrated Security'] = $true
+    $settings['Pooling'] = $false
+    $settings['Connect Timeout'] = 30
+    $connection = New-Object System.Data.SqlClient.SqlConnection $settings.ConnectionString
+    $connection.Open()
+    $cmd = $connection.CreateCommand()
+    $cmd.CommandTimeout = 90
+    $cmd.CommandText = 'CREATE DATABASE ParkLab'
+    [void]$cmd.ExecuteNonQuery()
+    $connection.ChangeDatabase('ParkLab')
+    $cmd.CommandText = 'SET NOCOUNT ON; SET ARITHABORT ON; SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; SET ANSI_PADDING ON; SET ANSI_WARNINGS ON; SET CONCAT_NULL_YIELDS_NULL ON; SET NUMERIC_ROUNDABORT OFF;'
+    [void]$cmd.ExecuteNonQuery()
+    $plans = @('A','B','C','D')
+    $planIndex = 0
+    $orderedIds = @()
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'sql') -Filter '*.sql' | Sort-Object Name) {
+        Write-Output $file.Name
+        $cmd.Parameters.Clear()
+        if ($file.Name -eq '02_import.sql') {
+            foreach ($layer in 'models','devices','nodes','edges') {
+                $p = $cmd.Parameters.Add("@$layer",[Data.SqlDbType]::NVarChar,-1)
+                $p.Value = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "data/$layer.geojson"))
+            }
+        }
+        $isPlan = $file.Name -in '06_before.sql','08_after.sql'
+        if ($isPlan) {
+            $cmd.CommandText = 'SET STATISTICS XML ON'
+            [void]$cmd.ExecuteNonQuery()
+        }
+        $resultIndex = 0
+        foreach ($batch in ([IO.File]::ReadAllText($file.FullName) -split '(?im)^\s*GO\s*$')) {
+            if (-not $batch.Trim()) { continue }
+            $cmd.CommandText = $batch
+            $results = New-Object Data.DataSet
+            $adapter = New-Object Data.SqlClient.SqlDataAdapter $cmd
+            try { [void]$adapter.Fill($results) } finally { $adapter.Dispose() }
+            foreach ($table in $results.Tables) {
+                if ($isPlan -and $table.Columns.Count -eq 1 -and $table.Rows.Count -and ([string]$table.Rows[0][0]) -match 'ShowPlanXML') {
+                    $planName = $plans[$planIndex++]
+                    [IO.File]::WriteAllText((Join-Path $outDir "$planName.sqlplan"),[string]$table.Rows[0][0],[Text.Encoding]::Unicode)
+                    continue
+                }
+                $resultIndex++
+                $target = Join-Path $outDir "$($file.BaseName)_$resultIndex.csv"
+                if ($table.Rows.Count) {
+                    $table.Rows | Export-Csv -LiteralPath $target -NoTypeInformation -Encoding UTF8
+                } else {
+                    [IO.File]::WriteAllText($target,($table.Columns.ColumnName -join ','))
+                }
+                if ($isPlan) { $orderedIds += (($table.Rows | ForEach-Object { $_.device_id }) -join '|') }
+            }
+        }
+        if ($isPlan) {
+            $cmd.CommandText = 'SET STATISTICS XML OFF'
+            [void]$cmd.ExecuteNonQuery()
+        }
+    }
+    if ($orderedIds.Count -ne 4 -or ($orderedIds | Select-Object -Unique).Count -ne 1 -or
+        $orderedIds[0] -ne 'TK-003L|TK-003H|IR-TK-003|EQ-001L|EQ-002L|EQ-002H|IR-EQ-002|TK-012L' -or $planIndex -ne 4) {
+        throw 'Unexpected ordered IDs or missing plans.'
+    }
+    Write-Output 'PASS: four plans, identical ordered IDs, SQL assertions.'
+} finally {
+    try {
+        if ($connection -and $connection.State -eq 'Open') {
+            $connection.ChangeDatabase('master')
+            $cleanup = $connection.CreateCommand()
+            $cleanup.CommandTimeout = 30
+            $cleanup.CommandText = "IF DB_ID(N'ParkLab') IS NOT NULL DROP DATABASE ParkLab"
+            [void]$cleanup.ExecuteNonQuery()
+        }
+    } finally {
+        if ($connection) { $connection.Dispose() }
+        & $local stop $instance
+        if ($LASTEXITCODE -ne 0) { throw "Cannot stop isolated instance $instance" }
+        & $local delete $instance
+        if ($LASTEXITCODE -ne 0) { throw "Cannot remove isolated instance $instance" }
+    }
+}
