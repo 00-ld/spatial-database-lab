@@ -1,6 +1,40 @@
 # 化工园区监测设备与道路网络空间数据库实验
 
-用 SQL Server 2019 LocalDB 和 T-SQL 实现设备邻近查询、路段裁剪、监测覆盖面积统计与空间索引对照实验。
+用 SQL Server 2019 LocalDB 和 T-SQL 实现设备邻近查询、路段裁剪、监测覆盖面积统计与空间索引对照实验。网页展示前两项及模型相交结果，覆盖率和执行计划保存在本地 results 目录。
+
+**实验报告**　[在线阅读](docs/实验报告.md) · [PDF 版](docs/空间数据库实验报告.pdf) · [Word 版](docs/空间数据库实验报告.docx) · [图纸与结果目录](docs/README.md)
+
+报告共 15 页。第 2 至 5 页介绍数据流、局部及整体 E-R 图和关系模式，第 6 至 9 页给出数据库操作与执行计划，第 10 至 13 页说明系统设计、功能实现和测试，第 14 至 15 页为实验体会及 SQL 附录。
+
+## 一键启动课程演示
+
+1. 在 Windows 上准备 Windows PowerShell 5.1 和 **SQL Server 2019 Express LocalDB 15.x**。在终端执行 `SqlLocalDB.exe versions` 应能看到 15.x。
+2. 用 Git 克隆仓库，或在 GitHub 选择 **Code → Download ZIP** 并完整解压。若 Windows 将下载的脚本标记为来自网络，请核对源码后按本机策略解除文件阻止。
+3. 双击根目录的 **start.cmd**。脚本导入数据、执行 SQL 实验并自动打开 [本机演示页](http://localhost:8765/)。运行时请保留命令窗口，结束时在该窗口按 **Q** 关闭服务并清理临时库。
+
+不需要安装 Node.js、Java、Python、MySQL 或 GIS 服务。GitHub 托管源码，演示在本机运行。
+
+![100 米查询示例](preview.png)
+
+默认中心为 (458012.818, 3854827.461)。24 米内命中 17 台设备，按距离列出最近 8 台。点击“100 米示例”可查看 81 台设备、42 个安装坐标、544 个模型外接矩形和 4 条相交道路。点击右上角可查看 [查询 SQL](backend/query.sql) 和 [黑白 E-R 图](frontend/er.svg)。
+
+点击地图切换查询中心，用“全园”和“定位”切换视野。选中或悬停设备行可在图中定位。左侧可以独立开关底图、路网和安装点。页面沿用竞赛项目的二维彩色底图，仅保留空间数据库课程所需功能。底图与部分道路中心线有偏差，路段裁剪和长度均按 GeoJSON 导入的几何计算。
+
+| 目录或入口 | 作用 |
+|---|---|
+| [frontend](frontend) | 原生 HTML、CSS 和 JavaScript，绘制点位、道路和查询圆 |
+| [backend/server.ps1](backend/server.ps1) | 本机 HTTP 服务，校验坐标与半径并绑定 SQL 参数 |
+| [backend/query.sql](backend/query.sql) | 数据库计算距离、排序、相交及裁剪，返回 JSON |
+| [sql](sql) | 建库、导入、查询、空间索引对照、测试与导出 |
+| [start.cmd](start.cmd) | 启动网页及数据库 |
+| [run.ps1](run.ps1) | 默认只跑实验，带 `-Web` 时启动演示 |
+
+若端口占用，可在仓库目录执行以下命令改用 8766 端口。在另一个窗口执行第二条命令检查正常查询、同距排序、空结果和非法半径。
+
+```powershell
+powershell.exe -NoProfile -File .\run.ps1 -Web -Port 8766
+powershell.exe -NoProfile -File .\tests\web.ps1 -Port 8766
+```
 
 ## 数据与查询
 
@@ -23,7 +57,7 @@
 powershell.exe -NoProfile -NonInteractive -File .\run.ps1
 ```
 
-运行程序为每次实验创建一个名称随机的用户级 LocalDB 实例，在其中建立 ParkLab 数据库。它将四个本地文件作为 SQL 参数传入，依序执行脚本并导出结果。完成后关闭并移除本轮的临时数据库与实例，不连接原竞赛库。保留的数据可通过脚本重建。需要保留某次输出时，请先复制结果文件夹。
+运行程序为每次实验创建一个名称随机的用户级 LocalDB 实例和同名临时数据库。它将四个本地文件作为 SQL 参数传入，依序执行脚本并导出结果。正常退出后关闭并移除本轮的临时数据库与实例，不连接原竞赛库。需要保留某次输出时，请先复制结果文件夹。
 
 ## 脚本和验收
 

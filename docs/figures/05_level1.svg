@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="815" viewBox="0 0 1800 815">
+<rect width="100%" height="100%" fill="white"/>
+<defs><marker id="arr" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0L12 6L0 12Z" fill="black"/></marker></defs>
+<style>text{font-family:'Microsoft YaHei',sans-serif;font-size:32px;text-anchor:middle;dominant-baseline:central;fill:black} .b{font-size:36px;font-weight:bold} .line{fill:none;stroke:black;stroke-width:3;marker-end:url(#arr)} rect.box{fill:white;stroke:black;stroke-width:3}</style>
+<rect class="box" x="32" y="343" rx="0" width="270" height="110"/><text x="167" y="398">数据维护员</text>
+<rect class="box" x="537.5" y="343" rx="42" width="305" height="110"/><text x="690" y="398">1.0　导入与校验</text>
+<rect class="box" x="955" y="343" rx="42" width="310" height="110"/><text x="1110" y="398">2.0　空间查询</text>
+<rect class="box" x="1498" y="343" rx="0" width="270" height="110"/><text x="1633" y="398">查询人员</text>
+<path d="M705 54h390M705 158h390" fill="none" stroke="black" stroke-width="3"/><text x="900" y="106">D1　设备、位置与模型</text><path d="M705 638h390M705 742h390" fill="none" stroke="black" stroke-width="3"/><text x="900" y="690">D2　节点与路段</text><path d="M302 368H537" class="line"/><text x="419" y="328">四类要素文件</text>
+<path d="M537 431H302" class="line"/><text x="420" y="475">导入核验结果</text>
+<path d="M1498 368H1265" class="line"/><text x="1382" y="317">位置、半径、项目</text>
+<path d="M1265 431H1498" class="line"/><text x="1382" y="475">设备、道路、覆盖</text>
+<path d="M640 343V106H704" class="line"/><text x="440" y="222">模型、设备与安装点</text>
+<path d="M1095 106H1160V343" class="line"/><text x="1380" y="222">位置、项目和模型范围</text>
+<path d="M640 453V690H704" class="line"/><text x="498" y="579">路网节点与路段</text>
+<path d="M1095 690H1160V453" class="line"/><text x="1370" y="579">道路几何与端点</text>
+</svg>

@@ -1,4 +1,10 @@
 #requires -Version 5.1
+param(
+    [switch]$Web,
+    [switch]$NoBrowser,
+    [ValidateRange(1024,65535)][int]$Port = 8765,
+    [ValidateRange(0,86400)][int]$SessionSeconds = 0
+)
 $ErrorActionPreference = 'Stop'
 $instance = 'ParkLab' + [guid]::NewGuid().ToString('N').Substring(0,12)
 $outDir = Join-Path $PSScriptRoot 'results'
@@ -17,9 +23,10 @@ try {
     $connection.Open()
     $cmd = $connection.CreateCommand()
     $cmd.CommandTimeout = 90
-    $cmd.CommandText = 'CREATE DATABASE ParkLab'
+    # LocalDB instances share a default folder for .mdf files. Use the generated name.
+    $cmd.CommandText = "CREATE DATABASE [$instance]"
     [void]$cmd.ExecuteNonQuery()
-    $connection.ChangeDatabase('ParkLab')
+    $connection.ChangeDatabase($instance)
     $cmd.CommandText = 'SET NOCOUNT ON; SET ARITHABORT ON; SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; SET ANSI_PADDING ON; SET ANSI_WARNINGS ON; SET CONCAT_NULL_YIELDS_NULL ON; SET NUMERIC_ROUNDABORT OFF;'
     [void]$cmd.ExecuteNonQuery()
     $plans = @('A','B','C','D')
@@ -72,13 +79,16 @@ try {
         throw 'Unexpected ordered IDs or missing plans.'
     }
     Write-Output 'PASS: four plans, identical ordered IDs, SQL assertions.'
+    if ($Web) {
+        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
+    }
 } finally {
     try {
         if ($connection -and $connection.State -eq 'Open') {
             $connection.ChangeDatabase('master')
             $cleanup = $connection.CreateCommand()
             $cleanup.CommandTimeout = 30
-            $cleanup.CommandText = "IF DB_ID(N'ParkLab') IS NOT NULL DROP DATABASE ParkLab"
+            $cleanup.CommandText = "IF DB_ID(N'$instance') IS NOT NULL DROP DATABASE [$instance]"
             [void]$cleanup.ExecuteNonQuery()
         }
     } finally {

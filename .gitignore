@@ -6,3 +6,5 @@
 *.docx
 *.pdf
 *.zip
+!/docs/空间数据库实验报告.docx
+!/docs/空间数据库实验报告.pdf

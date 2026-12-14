@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="780" viewBox="0 0 1800 780"><title>图 4　道路拓扑局部 E-R 图</title>
+<rect width="100%" height="100%" fill="white"/>
+<g stroke="black" stroke-width="2.7" fill="white" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif"><style>text{fill:black;stroke:none}</style>
+<path d="M360 405 L225 215"/>
+<path d="M360 405 L480 215"/>
+<path d="M1440 405 L1310 215"/>
+<path d="M1440 405 L1560 215"/>
+<path d="M1440 405 L1440 587"/>
+<path d="M497 379 L670 308 H1130 L1303 379"/>
+<path d="M497 431 L670 502 H1130 L1303 431"/>
+<rect x="223" y="345" width="274" height="120"/>
+<rect x="223" y="345" width="50" height="46"/>
+<circle cx="248" cy="368" r="10" fill="black"/>
+<text x="360" y="403" font-size="30" font-weight="700" >路网节点</text>
+<text x="360" y="439" font-size="22" font-weight="400" >road_node</text>
+<ellipse cx="225" cy="215" rx="104" ry="39"/>
+<text x="225" y="223" font-size="26" font-weight="400" >节点编号</text>
+<path d="M173 230h104"/>
+<ellipse cx="480" cy="215" rx="104" ry="39"/>
+<text x="480" y="223" font-size="26" font-weight="400" >点几何</text>
+<rect x="1303" y="345" width="274" height="120"/>
+<rect x="1303" y="345" width="50" height="46"/>
+<path stroke-width="6" d="M1313 380l30 -24"/>
+<text x="1440" y="403" font-size="30" font-weight="700" >道路边</text>
+<text x="1440" y="439" font-size="22" font-weight="400" >road_edge</text>
+<ellipse cx="1310" cy="215" rx="104" ry="39"/>
+<text x="1310" y="223" font-size="26" font-weight="400" >路段编号</text>
+<path d="M1258 230h104"/>
+<ellipse cx="1560" cy="215" rx="104" ry="39"/>
+<text x="1560" y="223" font-size="26" font-weight="400" >路段长度</text>
+<ellipse cx="1440" cy="587" rx="104" ry="39"/>
+<text x="1440" y="595" font-size="26" font-weight="400" >线几何</text>
+<path d="M793 308l107 -58 107 58 -107 58Z"/>
+<text x="900" y="317" font-size="26" font-weight="700" >作为起点</text>
+<text x="578" y="329" font-size="28" font-weight="700" >1</text>
+<text x="1222" y="329" font-size="28" font-weight="700" >N</text>
+<path d="M793 502l107 -58 107 58 -107 58Z"/>
+<text x="900" y="511" font-size="26" font-weight="700" >作为终点</text>
+<text x="578" y="455" font-size="28" font-weight="700" >1</text>
+<text x="1222" y="455" font-size="28" font-weight="700" >N</text>
+<text x="900" y="65" font-size="36" font-weight="700" >图 4　道路拓扑局部 E-R 图</text>
+<text x="900" y="745" font-size="23" font-weight="400" >下划线表示主键　　矩形左上角表示点、线或面　　几何坐标系为 EPSG:4547　　联系两端标注最大基数</text>
+</g></svg>
