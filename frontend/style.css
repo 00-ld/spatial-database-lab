@@ -35,25 +35,54 @@ form,
   gap: 9px;
 }
 header {
-  background: #0e2532;
+  background: linear-gradient(112deg, #132e55, #0c1d37 78%);
   color: white;
-  padding: 0 22px;
-  height: 60px;
-  gap: 20px;
+  padding: 0 clamp(16px, 2.2vw, 36px);
+  height: 64px;
+  gap: clamp(16px, 2.5vw, 46px);
+  white-space: nowrap;
 }
-header strong {
-  font-size: 18px;
-}
-header span {
-  margin-right: auto;
-}
-a {
-  color: #9bf4df;
+header a {
+  color: #c6d6eb;
   text-decoration: none;
 }
-
+header .brand {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: white;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+header .brand svg {
+  width: 31px;
+  height: 31px;
+}
+header nav {
+  display: flex;
+  height: 100%;
+  gap: 4px;
+  overflow-x: auto;
+}
+header nav > * {
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(10px, 1.1vw, 20px);
+}
+header nav [aria-current] {
+  box-shadow: inset 0 -3px #5ac9ff;
+  background: linear-gradient(#257cdf12, #2d78d74d);
+  font-weight: 650;
+}
+header nav a:hover {
+  color: white;
+  background: #ffffff0e;
+}
+header a:focus-visible {
+  outline-offset: -3px;
+}
 main {
-  height: calc(100dvh - 60px);
+  height: calc(100dvh - 64px);
   padding: 18px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(320px, 29%, 410px);
@@ -472,18 +501,32 @@ pre {
   .panel {
     margin-top: 12px;
   }
-  .mapFoot small,
-  header span {
+  .mapFoot small {
     display: none;
   }
   header {
-    gap: 12px;
-    font-size: 12px;
-    justify-content: space-between;
+    height: auto;
+    flex-direction: column;
+    align-items: start;
     padding: 0 10px;
+    gap: 0;
   }
-  header strong {
-    font-size: 14px;
+  header .brand {
+    height: 48px;
+    font-size: 15px;
+  }
+  header .brand svg {
+    width: 25px;
+    height: 25px;
+  }
+  header nav {
+    height: 44px;
+    width: 100%;
+    font-size: 13px;
+    gap: 0;
+  }
+  header nav > * {
+    padding: 0 8px;
   }
   .stats {
     grid-template-columns: repeat(2, 1fr);
@@ -738,10 +781,15 @@ td:first-child {
   }
 }
 
-
 /* Compact, keyboard-accessible view of exact XY groups. */
-#devices { display: grid; gap: 8px; }
-.inspection-group { border: 1px solid var(--line); border-radius: 8px; }
+#devices {
+  display: grid;
+  gap: 8px;
+}
+.inspection-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
 .inspection-group summary {
   cursor: pointer;
   padding: 10px;
@@ -753,9 +801,24 @@ td:first-child {
   color: #5b707f;
   font-size: 11px;
 }
-.inspection-device { border-top: 1px solid var(--line); padding: 10px; overflow-wrap: anywhere; }
-.inspection-device p { margin: 4px 0; }
-.inspection-device button { margin-top: 5px; }
-#points circle[role="button"] { cursor: pointer; }
-#points circle:focus-visible { stroke: #fff; stroke-width: 3px; }
-#deviceList[inert] { opacity: .5; }
+.inspection-device {
+  border-top: 1px solid var(--line);
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.inspection-device p {
+  margin: 4px 0;
+}
+.inspection-device button {
+  margin-top: 5px;
+}
+#points circle[role="button"] {
+  cursor: pointer;
+}
+#points circle:focus-visible {
+  stroke: #fff;
+  stroke-width: 3px;
+}
+#deviceList[inert] {
+  opacity: 0.5;
+}

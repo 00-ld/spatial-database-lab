@@ -10,61 +10,52 @@
     <script defer src="/staff/staff.js"></script>
   </head>
   <body>
-    <aside id="sidebar">
-      <a class="brand" href="#map" title="化工园区管理系统"
-        ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-          <path fill="#56e1bf" d="M18 1 34 10 18 19 2 10Z" />
-          <path fill="#19ac99" d="M2 14 16 22V35L2 27Z" />
-          <path fill="#9bf4df" d="M20 22 34 14V27L20 35Z" /></svg
-        ><strong>化工园区<small>空间管理系统</small></strong></a
-      >
-      <nav aria-label="主导航">
-        <h2>空间分析</h2>
-        <a href="#map" data-page="map" title="检修范围核查"
-          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" /></svg
-          ><span>检修范围核查</span></a
-        ><a href="#scene" data-page="scene" title="三维园区" hidden
-          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" /></svg
-          ><span>三维园区</span></a
-        >
-        <h2>人员管理</h2>
-        <a href="#people" data-page="people" title="员工档案"
-          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a3 3 0 0 1 0 6M17 14a5 5 0 0 1 5 5v2"
-            /></svg
-          ><span>员工档案</span></a
-        ><a href="#teams" data-page="teams" title="部门统计"
-          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 4v16h17M9 15v-4M14 15V5M19 15V8" /></svg
-          ><span>部门统计</span></a
-        ><a href="#accounts" data-page="accounts" title="账号管理" hidden
-          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 2l9 4v6c0 5-6 9-9 10-3-1-9-5-9-10V6zM8 12l3 3 5-6"
-            /></svg
-          ><span>账号管理</span></a
-        >
-        <h2>数据管理</h2>
-        <a href="#docs" data-page="docs" title="数据库设计"
-          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 5c3-2 5-2 8 0 3-2 5-2 8 0v15c-3-2-5-2-8 0-3-2-5-2-8 0zM12 5v15"
-            /></svg
-          ><span>数据库设计</span></a
-        >
-      </nav>
-    </aside>
     <div id="workspace">
-      <header>
-        <button id="fold" aria-label="切换导航栏" aria-controls="sidebar">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 4h18v16H3zM9 4v16" />
-          </svg>
-        </button>
-        <h1 id="pageName">检修范围核查</h1>
+      <header class="topbar">
+        <a class="brand" href="#map" title="化工园区管理系统"
+          ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="#a7e9ff" d="M18 1 34 10 18 19 2 10Z" />
+            <path fill="#438bff" d="M2 14 16 22V35L2 27Z" />
+            <path fill="#54c8ff" d="M20 22 34 14V27L20 35Z" /></svg
+          ><strong>化工园区空间管理系统</strong></a
+        >
+        <nav aria-label="主导航">
+          <a href="#map" data-page="map" title="检修范围核查"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" /></svg
+            ><span>检修范围核查</span></a
+          ><a href="#scene" data-page="scene" title="三维园区" hidden
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" /></svg
+            ><span>三维园区</span></a
+          >
+          <a href="#people" data-page="people" title="员工档案"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a3 3 0 0 1 0 6M17 14a5 5 0 0 1 5 5v2"
+              /></svg
+            ><span>员工档案</span></a
+          ><a href="#teams" data-page="teams" title="部门统计"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 4v16h17M9 15v-4M14 15V5M19 15V8" /></svg
+            ><span>部门统计</span></a
+          ><a href="#accounts" data-page="accounts" title="账号管理" hidden
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 2l9 4v6c0 5-6 9-9 10-3-1-9-5-9-10V6zM8 12l3 3 5-6"
+              /></svg
+            ><span>账号管理</span></a
+          >
+          <a href="#docs" data-page="docs" title="数据库设计"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 5c3-2 5-2 8 0 3-2 5-2 8 0v15c-3-2-5-2-8 0-3-2-5-2-8 0zM12 5v15"
+              /></svg
+            ><span>数据库设计</span></a
+          >
+        </nav>
+
+        <h1 id="pageName" class="sr-only">检修范围核查</h1>
         <div class="user">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path

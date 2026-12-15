@@ -52,20 +52,8 @@ labels.set("user", "账号登录");
 const spatial = byId("spatial");
 
 const mapOrigin = "http://localhost:8765";
-const mobile = matchMedia("(max-width:760px)");
 const sceneLink = document.querySelector('[data-page="scene"]');
 if (sceneLink instanceof HTMLElement) sceneLink.hidden = !isPark;
-button("fold").onclick = () => {
-  const name = mobile.matches ? "expanded" : "compact";
-  document.body.classList.toggle(name);
-};
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") document.body.classList.remove("expanded");
-});
-document.addEventListener("click", (e) => {
-  if (e.target instanceof Element && !e.target.closest("#sidebar,#fold"))
-    document.body.classList.remove("expanded");
-});
 function currentPage() {
   const key = location.hash.slice(1);
   if (key === "scene" && !isPark) return "map";
@@ -114,7 +102,7 @@ function start() {
   }
   async function loadMap(point = null) {
     if (point) pendingMapPoint = point;
-    const task = mapReady ??= mountMap();
+    const task = (mapReady ??= mountMap());
     try {
       const inspect = await task;
       const latest = pendingMapPoint;
@@ -393,7 +381,6 @@ function start() {
   }
   async function navigate() {
     const ticket = ++version;
-    document.body.classList.remove("expanded");
     let key = currentPage();
     if (
       (key === "user" && isSignedIn) ||
@@ -408,6 +395,8 @@ function start() {
         link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
+    const activeLink = links.find((link) => link.hasAttribute("aria-current"));
+    activeLink?.scrollIntoView({ block: "nearest", inline: "nearest" });
     document.title = labels.get(key) + " · 化工园区管理系统";
     byId("pageName").textContent = labels.get(key);
     show("mapView", key === "map");

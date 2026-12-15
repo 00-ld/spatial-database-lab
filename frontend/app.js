@@ -433,7 +433,8 @@ export function mountInspection(root, origin, initialPoint = null) {
     };
     function invalidateActions(message) {
       current = false;
-      for (const key of ["list", "download"]) byId(key).disabled = true;
+      for (const key of ["list", "download"])
+        byId(key).toggleAttribute("disabled", true);
       byId("deviceList").inert = true;
       if (message) status.textContent = message;
     }
@@ -576,8 +577,8 @@ export function mountInspection(root, origin, initialPoint = null) {
         );
         current = true;
         byId("deviceList").inert = false;
-        byId("list").disabled = false;
-        byId("download").disabled = false;
+        for (const key of ["list", "download"])
+          byId(key).toggleAttribute("disabled", false);
         status.textContent = `X ${center.x}　Y ${center.y}　半径 ${center.radius} 米`;
       } catch (error) {
         if (id !== requestId) return;

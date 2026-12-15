@@ -10,10 +10,24 @@
   </head>
   <body>
     <header>
-      <strong>化工园区管理系统</strong><span>检修范围核查</span
-      ><a id="portal" href="http://127.0.0.1:8081/staff/index.html#people"
-        >人员管理</a
-      ><a href="/er.svg" target="_blank" rel="noopener">数据库设计 ↗</a>
+      <a class="brand" href="/" title="化工园区管理系统"
+        ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#a7e9ff" d="M18 1 34 10 18 19 2 10Z" />
+          <path fill="#438bff" d="M2 14 16 22V35L2 27Z" />
+          <path fill="#54c8ff" d="M20 22 34 14V27L20 35Z" /></svg
+        ><strong>化工园区空间管理系统</strong></a
+      >
+
+      <nav aria-label="主导航">
+        <span aria-current="page">检修范围核查</span>
+        <a
+          id="portal"
+          href="http://127.0.0.1:8081/staff/index.html#people"
+          title="需另行启动人员服务"
+          >人员管理 ↗</a
+        >
+        <a href="/er.svg" target="_blank" rel="noopener">数据库设计 ↗</a>
+      </nav>
     </header>
     <main>
       <section class="workspace">
@@ -207,7 +221,7 @@
           </details>
           <div class="guide">单击地图更换检修点</div>
           <div class="legend">
-            <span>查询中心</span><span>设备安装点</span><span>范围内道路</span>
+            <span>查询中心</span><span>平面坐标组</span><span>范围内道路</span>
           </div>
           <div class="scale"><span id="scale"></span></div>
         </section>
@@ -228,7 +242,7 @@
           ><button id="tabRoads" aria-pressed="false">道路参考</button>
         </div>
         <div id="deviceList" tabindex="-1" inert>
-          <p>选择坐标组或地图标记，查看每台设备的编号、安装高度和监测指标。</p>
+          <p>按平面坐标分组。楼层、入口和可达性需逐台到现场核对。</p>
           <div id="devices"></div>
         </div>
         <div id="roadList" hidden>

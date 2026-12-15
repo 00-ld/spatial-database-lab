@@ -9,8 +9,6 @@
   --muted: #5d7382;
   --line: #dce6ec;
   --teal: #275cc6;
-  --deep: #101b34;
-  --rail: 208px;
   font:
     14px/1.55 "Segoe UI",
     "Microsoft YaHei",
@@ -25,8 +23,6 @@ p {
   margin: 0;
 }
 body {
-  display: grid;
-  grid-template-columns: var(--rail) minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
@@ -89,82 +85,75 @@ body {
     stroke-linejoin: round;
     flex: none;
   }
-  #sidebar {
-    background: linear-gradient(158deg, #172d54 0%, #101e39 40%, #0b182e 100%);
-    color: #c5d4df;
+  .topbar {
     display: flex;
-    flex-direction: column;
-    padding: 0 14px;
-    overflow: auto;
+    align-items: center;
+    gap: clamp(16px, 2.5vw, 46px);
+    padding: 0 clamp(16px, 2.2vw, 36px);
+    background: linear-gradient(112deg, #132e55, #0c1d37 78%);
+    color: #d4e3f7;
+    box-shadow: 0 2px 8px #153c6510;
+    white-space: nowrap;
   }
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     color: white;
-    padding: 25px 10px 27px;
-    font-size: 19px;
-    line-height: 1.3;
-    letter-spacing: 2px;
+    font-size: 17px;
+    letter-spacing: 0.04em;
   }
   .brand svg {
-    flex: none;
+    width: 31px;
+    height: 31px;
   }
-  .brand small {
-    display: block;
-    color: #9fbbc7;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 4px;
-    margin-top: 3px;
+  .topbar nav {
+    display: flex;
+    align-self: stretch;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #5381af transparent;
   }
-  nav {
-    flex: 1;
-  }
-  nav h2 {
-    font-size: 12px;
-    color: #90aab9;
-    font-weight: 500;
-    letter-spacing: 1px;
-    margin: 28px 14px 10px;
-  }
-  nav h2:first-child {
-    margin-top: 12px;
-  }
-  nav a {
+  .topbar nav a {
     display: flex;
     align-items: center;
-    gap: 13px;
-    height: 45px;
-    margin: 5px 0;
-    padding: 0 15px;
-    border-radius: 8px;
-    color: inherit;
+    gap: 8px;
+    padding: 0 clamp(10px, 1.1vw, 20px);
+    color: #c6d6eb;
     font-weight: 500;
-    transition: background 0.18s;
+    transition: background-color 0.15s;
   }
-  nav a:hover {
-    background: #1f3946;
+  .topbar nav a:hover {
+    background-color: #ffffff0e;
     color: white;
   }
-  nav a[aria-current] {
-    background: #203f73;
-    color: #bde4ff;
+  .topbar nav a[aria-current] {
+    color: white;
+    background: linear-gradient(#257cdf12, #2d78d74d);
+    box-shadow: inset 0 -3px #5ac9ff;
     font-weight: 650;
-    box-shadow: inset 3px 0 #59c9ff;
   }
-
+  .topbar nav a:focus-visible {
+    outline-offset: -3px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   #workspace {
     min-width: 0;
     display: grid;
     grid-template-rows: 64px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     height: 100dvh;
     position: relative;
   }
-  header,
   .user,
   #logout,
-  #fold,
   .heading,
   .buttons,
   #filters,
@@ -173,27 +162,9 @@ body {
     align-items: center;
     gap: 10px;
   }
-  header {
-    background: white;
-    border-bottom: 1px solid var(--line);
-    padding: 0 24px;
-    gap: 19px;
-  }
-  header h1 {
-    font-size: 18px;
-    letter-spacing: 0.7px;
-    white-space: nowrap;
-  }
-  header button {
-    border: 0;
-    padding: 4px;
-  }
-  #fold {
-    color: var(--muted);
-  }
   .user {
     margin-left: auto;
-    color: #405765;
+    color: #d6e3f4;
     min-width: 0;
   }
   #identity {
@@ -204,11 +175,16 @@ body {
   #signIn,
   #logout {
     font-size: 13px;
-    color: var(--teal);
-    white-space: nowrap;
-    border-left: 1px solid var(--line);
+    color: #9adcff;
+    border: 0;
+    border-left: 1px solid #ffffff38;
     border-radius: 0;
-    padding-left: 18px;
+    padding: 5px 0 5px 16px;
+    background: transparent;
+  }
+  #logout:hover:not(:disabled) {
+    color: white;
+    background: transparent;
   }
   #logout .icon {
     width: 16px;
@@ -460,21 +436,54 @@ body {
     min-width: 0;
     margin: 7px 0;
   }
-  @media (min-width: 761px) {
-    :scope.compact {
-      --rail: 75px;
+  @media (max-width: 1080px) {
+    .topbar {
+      gap: 12px;
+      padding: 0 16px;
     }
-    :scope.compact :is(.brand strong, nav span) {
+    .topbar nav a {
+      padding: 0 10px;
+    }
+    .topbar nav .icon {
       display: none;
     }
-    :scope.compact nav h2 {
-      font-size: 0;
-      border-top: 1px solid #34505b;
-      margin: 18px 4px;
+    .brand {
+      font-size: 15px;
     }
-    :scope.compact :is(.brand, nav a) {
-      justify-content: center;
-      padding-inline: 0;
+  }
+  @media (max-width: 940px) {
+    #workspace {
+      grid-template-rows: 94px minmax(0, 1fr);
+    }
+    .topbar {
+      flex-wrap: wrap;
+      align-content: center;
+      row-gap: 0;
+    }
+    .brand {
+      height: 50px;
+      font-size: 15px;
+      gap: 6px;
+    }
+    .brand svg {
+      width: 25px;
+      height: 25px;
+    }
+    .topbar nav {
+      order: 1;
+      width: 100%;
+      height: 44px;
+      gap: 0;
+    }
+    .topbar nav a {
+      font-size: 13px;
+      padding: 0 11px;
+    }
+    #notice:not(:empty) {
+      top: 92px;
+    }
+    #identity {
+      max-width: 22vw;
     }
   }
   @media (max-width: 1020px) {
@@ -487,29 +496,16 @@ body {
     }
   }
   @media (max-width: 760px) {
-    :scope {
-      display: block;
+    .topbar {
+      padding: 0 9px;
+      gap: 0 8px;
     }
-    #workspace {
-      grid-template-rows: 54px minmax(0, 1fr);
+    .topbar nav a {
+      padding: 0 8px;
     }
-    #sidebar {
-      display: none;
-      position: fixed;
-      inset: 54px auto 0 0;
-      width: 215px;
-      z-index: 5;
-      box-shadow: 18px 15px 40px #081c3044;
-    }
-    :scope.expanded #sidebar {
-      display: flex;
-    }
-    header {
-      padding: 0 10px;
-      gap: 9px;
-    }
-    header h1 {
-      font-size: 16px;
+    .brand {
+      font-size: 14px;
+      letter-spacing: 0;
     }
     #signIn,
     #logout {
@@ -555,28 +551,6 @@ body {
     display: none;
   }
 
-  #sidebar .brand path:first-of-type {
-    fill: #a7e9ff;
-  }
-  #sidebar .brand path:nth-of-type(2) {
-    fill: #438bff;
-  }
-  #sidebar .brand path:last-of-type {
-    fill: #54c8ff;
-  }
-  header {
-    box-shadow: 0 2px 9px #173c6905;
-  }
-  #sidebar nav a:hover {
-    background: #203757;
-  }
-  #sidebar nav a[aria-current] {
-    background: linear-gradient(100deg, #265da5, #204478);
-    color: #fff;
-  }
-  nav h2 {
-    color: #9fb4cf;
-  }
   .art {
     background: radial-gradient(ellipse at top, #235390, #10203f);
     color: #a2ddff;
@@ -588,21 +562,4 @@ body {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-}
-@media (max-width: 760px) {
-  body {
-    display: block;
-  }
-  body.expanded #sidebar {
-    display: flex;
-  }
-}
-@media (min-width: 761px) {
-  body.compact {
-    --rail: 75px;
-  }
-  body.compact nav span,
-  body.compact .brand strong {
-    display: none;
-  }
 }

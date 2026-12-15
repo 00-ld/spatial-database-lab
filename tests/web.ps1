@@ -5,6 +5,39 @@ $base = "http://localhost:$Port/api/query"
 function Read-Sample([string]$query) {
     Invoke-RestMethod -Uri ($base + '?' + $query) -TimeoutSec 20
 }
+# Check identities against the supplied GeoJSON, independently of SQL ordering.
+$source = (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '../data/devices.geojson') | ConvertFrom-Json).features
+function Assert-Inspection($sample, [int]$radius, [int]$expectedTotal) {
+    $expected = @{}
+    foreach ($feature in $source) {
+        $x, $y = $feature.geometry.coordinates
+        $dx = $x - 458012.818
+        $dy = $y - 3854827.461
+        if ($dx * $dx + $dy * $dy -le $radius * $radius) {
+            $expected.Add($feature.properties.SensorID, $feature)
+        }
+    }
+    if ($expected.Count -ne $expectedTotal -or $sample.total -ne $expectedTotal -or
+        $sample.checklist.Count -ne $expectedTotal) { throw "Incomplete $radius m snapshot." }
+
+    $points = @{}
+    foreach ($point in $sample.points) {
+        $points.Add($point.group_id, $point)
+    }
+    foreach ($row in $sample.checklist) {
+        $feature = $expected[$row.device_id]
+        $point = $points[$row.group_id]
+        if (!$feature -or !$point -or $row.device_id -cne $feature.properties.SensorID -or
+            $row.x -ne $feature.geometry.coordinates[0] -or $row.y -ne $feature.geometry.coordinates[1] -or
+            $row.x -ne $point.x -or $row.y -ne $point.y -or $null -eq $row.height_m -or
+            $row.height_m -ne [double]$feature.properties.InstallHeight) {
+            throw "Duplicate, unexpected or mismatched device in $radius m snapshot."
+        }
+        $expected.Remove($row.device_id)
+    }
+    if ($expected.Count) { throw "Missing devices in $radius m snapshot." }
+}
+
 $near = Read-Sample 'x=458012.818&y=3854827.461&radius=24'
 if ($near.total -ne 17 -or $near.points.Count -ne 8 -or $near.nearest.Count -ne 8 -or
     $near.nearest[-1].device_id -ne 'TK-012L' -or $null -eq $near.roads -or $near.roads.Count) {
@@ -22,6 +55,7 @@ if ($wide.checklist.Count -ne 50 -or $nextPage.checklist.Count -ne 31 -or
     throw 'Incomplete inspection checklist.'
 }
 $inspection = Read-Sample 'x=458012.818&y=3854827.461&radius=100&mode=inspection'
+Assert-Inspection $inspection 100 81
 if ($inspection.total -ne 81 -or $inspection.points.Count -ne 42 -or
     $inspection.checklist.Count -ne 81 -or
     ($inspection.checklist.device_id -join ',') -cne ($allDevices.device_id -join ',')) {
@@ -62,6 +96,8 @@ $second = Read-Sample 'x=458026.711&y=3854908.125&radius=24'
 if ($second.total -ne 6 -or $second.nearest.Count -ne 6) { throw 'Second location mismatch.' }
 $large = Read-Sample 'x=458012.818&y=3854827.461&radius=500'
 if ($large.total -le 81 -or $large.nearest.Count -ne 8) { throw 'Large response mismatch.' }
+$full = Read-Sample 'x=458012.818&y=3854827.461&radius=500&mode=inspection'
+Assert-Inspection $full 500 986
 $empty = Read-Sample 'x=456000&y=3853000&radius=1'
 foreach ($key in 'points','nearest','roads') {
     if ($null -eq $empty.$key -or $empty.$key.Count) { throw "Expected an empty array: $key" }
