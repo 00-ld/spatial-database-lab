@@ -186,6 +186,7 @@ function start() {
   function showAccess(setup) {
     isSetup = setup;
     loginForm.reset();
+    loginForm.querySelector('[role="alert"]').textContent = "";
     show("directory", false);
     show("business", false);
     show("welcome", true);
@@ -232,13 +233,53 @@ function start() {
     if (isDanger) el.className = "danger";
     return el;
   }
+  function renderMessage(table, columns, message, title, handler) {
+    table.replaceChildren();
+    const cell = table.insertRow().insertCell();
+    cell.colSpan = columns;
+    cell.textContent = message;
+    if (title) cell.append(action(title, handler));
+  }
+  async function readTable(table, columns, ticket, read, retry) {
+    note("");
+    table.setAttribute("aria-busy", "true");
+    table.inert = true;
+    try {
+      return await read();
+    } catch (error) {
+      if (ticket !== version) return;
+      renderMessage(
+        table,
+        columns,
+        "列表读取失败，请检查连接。",
+        "重试",
+        retry,
+      );
+      throw error;
+    } finally {
+      if (ticket === version) {
+        table.removeAttribute("aria-busy");
+        table.inert = false;
+      }
+    }
+  }
   function renderRows(employees) {
     const table = element("rows", HTMLTableSectionElement);
     table.replaceChildren();
     if (!employees.length) {
-      const cell = table.insertRow().insertCell();
-      cell.colSpan = isAdmin ? 7 : 5;
-      cell.textContent = "暂无匹配员工";
+      const filtered = applied.keyword || applied.department || applied.status;
+      renderMessage(
+        table,
+        isAdmin ? 7 : 5,
+        filtered ? "没有符合筛选条件的员工。" : "还没有员工档案。",
+        filtered ? "清空筛选" : isAdmin ? "新增员工" : "刷新名单",
+        () =>
+          filtered
+            ? filters.reset()
+            : isAdmin
+              ? openEditor(null)
+              : filters.requestSubmit(),
+      );
     }
     for (const emp of employees) {
       const row = table.insertRow();
@@ -250,12 +291,16 @@ function start() {
         emp.jobDesc,
       ])
         row.insertCell().textContent = value ?? "—";
-      row.cells[3].className =
+      const badge = document.createElement("span");
+      badge.textContent = row.cells[3].textContent;
+      row.cells[3].replaceChildren(badge);
+      badge.className =
         emp.status === "在岗"
           ? "active"
           : emp.status === "休假"
             ? "leave"
             : "off";
+      badge.classList.add("badge");
       if (isAdmin) {
         row.insertCell().textContent = emp.phone ?? "—";
         row.insertCell().append(
@@ -274,13 +319,25 @@ function start() {
       }
     }
   }
+  function titleCells(table) {
+    for (const cell of table.querySelectorAll("td:not([colspan])")) {
+      if (!cell.childElementCount) cell.title = cell.textContent;
+    }
+  }
   async function loadPage(targetPage) {
     const ticket = ++version;
-    const result = await request("/api/employee/page", "GET", undefined, {
-      ...applied,
-      page: String(targetPage),
-      size: String(size),
-    });
+    const result = await readTable(
+      element("rows", HTMLTableSectionElement),
+      isAdmin ? 7 : 5,
+      ticket,
+      () =>
+        request("/api/employee/page", "GET", undefined, {
+          ...applied,
+          page: String(targetPage),
+          size: String(size),
+        }),
+      () => loadPage(targetPage).catch((error) => note(error.message, true)),
+    );
     if (ticket !== version) return;
     const pages = Math.max(1, Math.ceil(result.counts.total / size));
     if (targetPage > pages) return loadPage(pages);
@@ -288,6 +345,7 @@ function start() {
     for (const key of ["total", "present", "onLeave", "departed"])
       byId(key).textContent = result.counts[key];
     renderRows(result.rows);
+    titleCells(byId("rows"));
     byId("pagination").textContent =
       `第 ${page} / ${pages} 页 · 共 ${result.counts.total} 人`;
     button("prev").disabled = page === 1;
@@ -309,11 +367,18 @@ function start() {
   async function loadGroup(key, target) {
     const ticket = ++version;
     const teams = key === "teams";
-    const list = await request(
-      teams ? "/api/employee/departments" : "/api/auth/accounts",
-      "GET",
-      undefined,
-      { page: String(target) },
+    const list = await readTable(
+      element(key + "Rows", HTMLTableSectionElement),
+      teams ? 7 : 3,
+      ticket,
+      () =>
+        request(
+          teams ? "/api/employee/departments" : "/api/auth/accounts",
+          "GET",
+          undefined,
+          { page: String(target) },
+        ),
+      () => loadGroup(key, target).catch((error) => note(error.message, true)),
     );
     if (ticket !== version) return;
     if (!list.length && target > 1) return loadGroup(key, target - 1);
@@ -321,9 +386,16 @@ function start() {
     const body = element(key + "Rows", HTMLTableSectionElement);
     body.replaceChildren();
     if (!list.length) {
-      const cell = body.insertRow().insertCell();
-      cell.colSpan = teams ? 7 : 3;
-      cell.textContent = "暂无数据";
+      renderMessage(
+        body,
+        teams ? 7 : 3,
+        teams ? "暂无可统计的部门。" : "当前没有可显示的账号。",
+        teams ? "查看员工" : "刷新账号",
+        () => {
+          if (teams) location.hash = "people";
+          else navigate().catch((error) => note(error.message, true));
+        },
+      );
     }
     for (const item of list.slice(0, 10)) {
       const row = body.insertRow();
@@ -364,6 +436,7 @@ function start() {
           row.insertCell().textContent = value;
       }
     }
+    titleCells(body);
     byId(key + "Page").textContent = "第 " + target + " 页";
     button(key + "Prev").disabled = target === 1;
     button(key + "Next").disabled = list.length <= 10;
@@ -390,6 +463,7 @@ function start() {
       key = "people";
     }
     note("");
+    show("accessState", false);
     for (const link of links) {
       if (link.getAttribute("data-page") === key)
         link.setAttribute("aria-current", "page");
@@ -416,8 +490,27 @@ function start() {
     }
     if (key === "docs") return;
     if (!isSignedIn) {
-      const setup = await request("/api/auth/setup");
-      if (ticket === version) showAccess(setup);
+      const state = byId("accessState");
+      state.classList.remove("error");
+      state.setAttribute("aria-busy", "true");
+      show("accessState", true);
+      show("retryAccess", false);
+      byId("accessMessage").textContent = "正在连接人员服务…";
+      try {
+        const setup = await request("/api/auth/setup");
+        if (ticket !== version) return;
+        show("accessState", false);
+        showAccess(setup);
+      } catch (error) {
+        if (ticket !== version) return;
+        state.classList.add("error");
+        byId("accessMessage").textContent =
+          "人员服务连接失败，请检查本机服务后重试。";
+        show("retryAccess", true);
+        throw error;
+      } finally {
+        if (ticket === version) state.removeAttribute("aria-busy");
+      }
       return;
     }
     show("business", true);
@@ -445,6 +538,8 @@ function start() {
       await loadPage(page);
     } else await loadGroup(key, pages[key]);
   }
+  button("retryAccess").onclick = () =>
+    navigate().catch((error) => note(error.message, true));
   function syncDepartment() {
     show("filterDept", !!applied.department);
     byId("filterDept").textContent = applied.department + " ×";
@@ -463,19 +558,30 @@ function start() {
           ? target.querySelector("button.primary,button.danger")
           : target;
       if (submit?.disabled) return;
-      if (submit) submit.disabled = true;
+      if (submit) {
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+      }
+      const alert = target.querySelector('[role="alert"]');
+      if (alert) alert.textContent = "";
       note("");
       try {
         await operation();
       } catch (error) {
-        const alert = target.querySelector('[role="alert"]');
         const message =
           error instanceof Error ? error.message : "操作失败，请重试";
-        if (alert && target.closest("dialog[open]"))
+        if (
+          alert &&
+          (target.closest("dialog[open]") ||
+            (target === loginForm && !byId("welcome").hidden))
+        )
           alert.textContent = message;
         else note(message, true);
       } finally {
-        if (submit) submit.disabled = false;
+        if (submit) {
+          submit.disabled = false;
+          submit.removeAttribute("aria-busy");
+        }
       }
     };
   }
@@ -511,6 +617,18 @@ function start() {
     modal
       .querySelector("[data-close]")
       .addEventListener("click", () => modal.close());
+    modal.addEventListener("click", (event) => {
+      if (event.target !== modal || modal.querySelector("[aria-busy=true]"))
+        return;
+      const bounds = modal.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        modal.close();
+    });
     modal.onclose = () => {
       modal.querySelector("form").reset();
       modal.querySelector('[role="alert"]').textContent = "";

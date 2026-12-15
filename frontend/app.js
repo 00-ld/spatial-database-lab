@@ -10,37 +10,88 @@ export function inspectionGroups(result) {
   const ordered = new Set();
   for (const device of result.checklist) {
     const group = groups.get(device.group_id);
-    if (!group || !device.device_id || seen.has(device.device_id) ||
-        device.x !== group.x || device.y !== group.y)
+    if (
+      !group ||
+      !device.device_id ||
+      seen.has(device.device_id) ||
+      device.x !== group.x ||
+      device.y !== group.y
+    )
       throw new Error("设备清单和地图坐标组不一致");
     seen.add(device.device_id);
     group.rows.push(device);
     ordered.add(group);
   }
-  if (seen.size !== result.total || ordered.size !== groups.size ||
-      [...groups.values()].some((group) => group.rows.length !== group.devices))
+  if (
+    seen.size !== result.total ||
+    ordered.size !== groups.size ||
+    [...groups.values()].some((group) => group.rows.length !== group.devices)
+  )
     throw new Error("设备清单不完整");
-  return [...ordered].map((group, i) => ({ ...group, label: "坐标组 " + (i + 1) }));
+  return [...ordered].map((group, i) => ({
+    ...group,
+    label: "坐标组 " + (i + 1),
+  }));
 }
 
 export function inspectionCsv({ center, groups, selectedDevice }) {
   const rows = [
-    ["核查中心", selectedDevice?.device_id ?? "地图选点", "中心 X", center.x,
-      "中心 Y", center.y, "半径（米）", center.radius, "坐标系", "EPSG:4547"],
+    [
+      "核查中心",
+      selectedDevice?.device_id ?? "地图选点",
+      "中心 X",
+      center.x,
+      "中心 Y",
+      center.y,
+      "半径（米）",
+      center.radius,
+      "坐标系",
+      "EPSG:4547",
+    ],
     ["分组说明", "按平面坐标分组；现场位置待核对"],
-    ["坐标组", "组标识", "设备 X（米）", "设备 Y（米）", "设备编号", "关联模型",
-      "监测指标", "安装高度（米）", "平面距离（米）", "核对结果", "备注"],
-    ...groups.flatMap((group) => group.rows.map((device) => [
-      group.label, group.group_id, device.x, device.y, device.device_id,
-      device.model_name ?? "", device.indicators ?? "", device.height_m ?? "",
-      device.distance_m.toFixed(3), "", "",
-    ])),
+    [
+      "坐标组",
+      "组标识",
+      "设备 X（米）",
+      "设备 Y（米）",
+      "设备编号",
+      "关联模型",
+      "监测指标",
+      "安装高度（米）",
+      "平面距离（米）",
+      "核对结果",
+      "备注",
+    ],
+    ...groups.flatMap((group) =>
+      group.rows.map((device) => [
+        group.label,
+        group.group_id,
+        device.x,
+        device.y,
+        device.device_id,
+        device.model_name ?? "",
+        device.indicators ?? "",
+        device.height_m ?? "",
+        device.distance_m.toFixed(3),
+        "",
+        "",
+      ]),
+    ),
   ];
-  return "\ufeff" + rows.map((row) => row.map((value) => {
-    const raw = String(value);
-    const safe = /^[\s\uFEFF]*[=+@-]/.test(raw) ? "'" + raw : raw;
-    return '"' + safe.replaceAll('"', '""') + '"';
-  }).join(",")).join("\r\n");
+  return (
+    "\ufeff" +
+    rows
+      .map((row) =>
+        row
+          .map((value) => {
+            const raw = String(value);
+            const safe = /^[\s\uFEFF]*[=+@-]/.test(raw) ? "'" + raw : raw;
+            return '"' + safe.replaceAll('"', '""') + '"';
+          })
+          .join(","),
+      )
+      .join("\r\n")
+  );
 }
 
 /** @param {Document|ShadowRoot} root @param {string} origin */
@@ -174,9 +225,9 @@ export function mountInspection(root, origin, initialPoint = null) {
         cx: px,
         cy: py,
         r: isOverview ? 3 : 5.5,
-        stroke: "#0a3537",
+        stroke: "#143f32",
         "stroke-width": 2,
-        fill: "#57ffca",
+        fill: "#a3f3cb",
         tabindex: "0",
         role: "button",
         "data-group-id": point.group_id,
@@ -211,7 +262,8 @@ export function mountInspection(root, origin, initialPoint = null) {
         clearFocus();
         byId("road-" + result.roads[index].edge_id)?.classList.add("highlight");
       },
-      locateGroup: (group) => highlight(group, group.label + " · " + group.devices + " 台设备"),
+      locateGroup: (group) =>
+        highlight(group, group.label + " · " + group.devices + " 台设备"),
       pick: (px, py) => [
         x + (px - originX) / factor,
         y - (py - originY) / factor,
@@ -220,7 +272,9 @@ export function mountInspection(root, origin, initialPoint = null) {
   }
   async function fetchJson(url, signal) {
     const timeout = AbortSignal.timeout(20000);
-    const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+    const response = await fetch(url, {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
     if (!response.ok)
       throw new Error(
         response.status === 400
@@ -250,6 +304,17 @@ export function mountInspection(root, origin, initialPoint = null) {
     )
       throw new Error("查询面板缺失");
     const drawer = panel;
+    drawer.addEventListener("click", (event) => {
+      if (event.target !== drawer) return;
+      const bounds = drawer.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        drawer.close();
+    });
     const initial = new URLSearchParams(location.search);
     if (initial.has("x") || initial.has("y")) {
       for (const name of ["x", "y"])
@@ -272,7 +337,9 @@ export function mountInspection(root, origin, initialPoint = null) {
           snapshot.center.y +
           "　半径 " +
           snapshot.center.radius +
-          " 米　·　相交模型外接矩形 " + snapshot.result.models + " 个（实验指标）"
+          " 米　·　相交模型外接矩形 " +
+          snapshot.result.models +
+          " 个（实验指标）"
         : "尚无成功的查询";
       byId("code").textContent = "正在读取 SQL…";
       drawer.showModal();
@@ -353,7 +420,15 @@ export function mountInspection(root, origin, initialPoint = null) {
     function render() {
       if (!snapshot || map.clientWidth < 1 || map.clientHeight < 1) return;
       const { result, groups, center } = snapshot;
-      view = drawMap(edges, result, groups, center, zoom, isOverview, openGroup);
+      view = drawMap(
+        edges,
+        result,
+        groups,
+        center,
+        zoom,
+        isOverview,
+        openGroup,
+      );
     }
     function changeZoom(value, overview = false) {
       zoom = Math.max(0.25, Math.min(4, value));
@@ -369,6 +444,35 @@ export function mountInspection(root, origin, initialPoint = null) {
     )
       throw new Error("设备搜索不可用");
     const keyword = searchField;
+    const layerMenu = byId("layerMenu");
+    root.addEventListener("click", (event) => {
+      if (event.target instanceof Node && !layerMenu.contains(event.target))
+        layerMenu.removeAttribute("open");
+    });
+    root.addEventListener("keydown", (event) => {
+      if (!(event instanceof KeyboardEvent) || drawer.open) return;
+      if (event.key === "Escape") {
+        if (!matches.hidden) {
+          closeMatches();
+          keyword.focus();
+        }
+        for (const popover of [coords, layerMenu]) {
+          if (!popover.hasAttribute("open")) continue;
+          popover.removeAttribute("open");
+          popover.querySelector("summary").focus();
+        }
+      }
+      if (matches.hidden || !(event.target instanceof HTMLElement)) return;
+      if (event.target !== keyword && !matches.contains(event.target)) return;
+      const options = Array.from(matches.querySelectorAll("button"));
+      if (!options.length || !["ArrowDown", "ArrowUp"].includes(event.key))
+        return;
+      event.preventDefault();
+      const index = options.findIndex((option) => option === event.target);
+      const next = index + (event.key === "ArrowDown" ? 1 : -1);
+      if (next < 0) keyword.focus();
+      else options[Math.min(next, options.length - 1)].focus();
+    });
     let searchId = 0;
     function closeMatches() {
       matches.hidden = true;
@@ -424,18 +528,35 @@ export function mountInspection(root, origin, initialPoint = null) {
           matches.append(item);
         }
       } catch {
-        if (id === searchId) matches.textContent = "查找失败，请检查空间服务。";
+        if (id !== searchId) return;
+        const retry = document.createElement("button");
+        retry.textContent = "设备查找失败，点击重试";
+        retry.onclick = () => searchDevices(page);
+        matches.replaceChildren(retry);
       }
     }
     search.onsubmit = (e) => {
       e.preventDefault();
       searchDevices(1);
     };
+    function showQueryState(state, message = "") {
+      const loading = state === "loading";
+      const notice = byId("queryState");
+      byId("query").setAttribute("aria-busy", String(loading));
+      byId("query").toggleAttribute("disabled", loading);
+      byId("skeleton").hidden = !loading;
+      notice.hidden = !message;
+      notice.classList.toggle("error", state === "error");
+      byId("feedback").textContent = message;
+    }
+    byId("retryQuery").onclick = () => executeQuery();
+    byId("skipMap").onclick = () => byId("panelTitle").focus();
     function invalidateActions(message) {
       current = false;
       for (const key of ["list", "download"])
         byId(key).toggleAttribute("disabled", true);
       byId("deviceList").inert = true;
+      byId("roadList").inert = true;
       if (message) status.textContent = message;
     }
     function markEdited() {
@@ -443,6 +564,7 @@ export function mountInspection(root, origin, initialPoint = null) {
       pending?.abort();
       pending = undefined;
       status.classList.remove("error");
+      showQueryState("edited", "参数已修改，请重新核查后导出。");
       invalidateActions("参数已修改，结果未更新。请重新核查。");
     }
     function openGroup(id) {
@@ -467,7 +589,10 @@ export function mountInspection(root, origin, initialPoint = null) {
         item.dataset.groupId = group.group_id;
         groupNodes.set(group.group_id, item);
         const summary = document.createElement("summary");
-        summary.textContent = group.label + " · " + group.devices + " 台设备";
+        item.open = group === groups[0];
+        const count = document.createElement("span");
+        count.textContent = group.devices + " 台设备";
+        summary.append(group.label, count);
         const coordinates = document.createElement("small");
         coordinates.textContent = "X " + group.x + "，Y " + group.y;
         summary.append(coordinates);
@@ -481,20 +606,30 @@ export function mountInspection(root, origin, initialPoint = null) {
           title.textContent = entry.device_id;
           const description = document.createElement("p");
           description.textContent =
-            (entry.model_name ?? "未关联模型") + " · 高度 " + (entry.height_m ?? "—") +
-            " 米 · 平面距离 " + entry.distance_m.toFixed(3) + " 米";
+            (entry.model_name ?? "未关联模型") +
+            " · 高度 " +
+            (entry.height_m ?? "—") +
+            " 米 · 平面距离 " +
+            entry.distance_m.toFixed(3) +
+            " 米";
           const indicators = document.createElement("p");
-          indicators.textContent = "监测指标：" + (entry.indicators ?? "未记录");
+          indicators.textContent =
+            "监测指标：" + (entry.indicators ?? "未记录");
           const centerButton = document.createElement("button");
           centerButton.type = "button";
-          centerButton.textContent = "以此设备为核查中心";
+          centerButton.textContent = "设为中心";
+          centerButton.setAttribute(
+            "aria-label",
+            "以 " + entry.device_id + " 为核查中心",
+          );
           centerButton.onclick = () => pickPoint(entry);
           row.append(title, description, indicators, centerButton);
           item.append(row);
         }
         list.append(item);
       }
-      if (!groups.length) list.textContent = "范围内没有匹配设备";
+      byId("empty").hidden = groups.length !== 0;
+      byId("deviceList").scrollTop = 0;
     }
     byId("list").onclick = () => {
       if (!current) return;
@@ -502,13 +637,23 @@ export function mountInspection(root, origin, initialPoint = null) {
       if (snapshot.groups.length) openGroup(snapshot.groups[0].group_id);
       else byId("deviceList").focus();
     };
+    let toastTimer;
     byId("download").onclick = () => {
       if (!current) return;
       const { radius } = snapshot.center;
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([inspectionCsv(snapshot)], { type: "text/csv;charset=utf-8" }));
+      link.href = URL.createObjectURL(
+        new Blob([inspectionCsv(snapshot)], { type: "text/csv;charset=utf-8" }),
+      );
       link.download = "设备点位核对-" + radius + "米.csv";
       link.click();
+      const toast = byId("toast");
+      toast.textContent =
+        "已生成 " + snapshot.result.total + " 台设备的核对清单";
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toast.textContent = "";
+      }, 2800);
       window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
 
@@ -537,25 +682,32 @@ export function mountInspection(root, origin, initialPoint = null) {
       const queriedDevice = selectedDevice;
       coords.removeAttribute("open");
       status.classList.remove("error");
+      showQueryState("loading");
       invalidateActions("正在执行空间查询…");
       try {
         const url = new URL("/api/query", origin);
         url.search = params.toString();
         const [result, roads] = await Promise.all([
           fetchJson(url, controller.signal),
-          edges ?? fetchJson(new URL("/edges.geojson", origin), controller.signal)
-            .then((r) => r.features),
+          edges ??
+            fetchJson(
+              new URL("/edges.geojson", origin),
+              controller.signal,
+            ).then((r) => r.features),
         ]);
         if (id !== requestId) return;
         const groups = inspectionGroups(result);
         edges = roads;
         snapshot = { result, groups, center, selectedDevice: queriedDevice };
         byId("target").textContent = queriedDevice
-          ? "核查中心　" + queriedDevice.device_id + "　/　" +
-            (queriedDevice.model_name ?? "未关联模型") + "　·　清单包含中心设备"
-          : "地图选点　·　按平面距离筛选设备，按精确平面坐标分组。";
-        byId("summary").textContent = groups.length + " 个平面坐标组 · " +
-          result.total + " 台设备。现场位置待核对。";
+          ? "中心设备  " +
+            queriedDevice.device_id +
+            "  /  " +
+            (queriedDevice.model_name ?? "未关联模型") +
+            "  ·  含中心设备"
+          : "搜索设备或在地图选点，按平面距离筛选附近设备。";
+        byId("summary").textContent =
+          result.total + " 台设备  ·  " + groups.length + " 个坐标组";
         records.unshift({
           selectedDevice: queriedDevice,
           center,
@@ -566,7 +718,8 @@ export function mountInspection(root, origin, initialPoint = null) {
         renderGroups(groups);
         changeZoom(1);
         byId("radius").textContent = "半径 " + center.radius + " 米";
-        byId("roads").textContent = "范围内道路共 " +
+        byId("roads").textContent =
+          "范围内道路共 " +
           result.roads.reduce((sum, row) => sum + row.inside_m, 0).toFixed(2) +
           " 米，仅作地图参考。";
         showRows(
@@ -576,14 +729,24 @@ export function mountInspection(root, origin, initialPoint = null) {
           (index) => view?.locateRoad(index),
         );
         current = true;
+        showQueryState("ready");
         byId("deviceList").inert = false;
+        byId("roadList").inert = false;
         for (const key of ["list", "download"])
           byId(key).toggleAttribute("disabled", false);
         status.textContent = `X ${center.x}　Y ${center.y}　半径 ${center.radius} 米`;
       } catch (error) {
         if (id !== requestId) return;
         status.classList.add("error");
-        invalidateActions("核查失败。上次图示仅供参考，不能导出。 " + error.message);
+        const reason =
+          "核查失败，" +
+          (error.name === "TimeoutError"
+            ? "请求超时，请重试。"
+            : error instanceof TypeError
+              ? "无法连接空间服务，请检查服务后重试。"
+              : error.message);
+        showQueryState("error", reason);
+        invalidateActions(snapshot ? "上次图示仅供参考，不能导出。" : reason);
       } finally {
         if (id === requestId) pending = undefined;
       }
@@ -598,7 +761,9 @@ export function mountInspection(root, origin, initialPoint = null) {
       keyword.value = "";
       markEdited();
       const id = requestId;
-      setTimeout(() => { if (requestId === id) executeQuery(); }, 0);
+      setTimeout(() => {
+        if (requestId === id) executeQuery();
+      }, 0);
     });
     byId("example").onclick = () => {
       field("radius").value = "100";

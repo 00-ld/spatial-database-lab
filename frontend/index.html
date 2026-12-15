@@ -12,60 +12,96 @@
     <header>
       <a class="brand" href="/" title="化工园区管理系统"
         ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-          <path fill="#a7e9ff" d="M18 1 34 10 18 19 2 10Z" />
-          <path fill="#438bff" d="M2 14 16 22V35L2 27Z" />
-          <path fill="#54c8ff" d="M20 22 34 14V27L20 35Z" /></svg
+          <path fill="#95C2AB" d="M18 1 34 10 18 19 2 10Z" />
+          <path fill="#265D50" d="M2 14 16 22V35L2 27Z" />
+          <path fill="#488470" d="M20 22 34 14V27L20 35Z" /></svg
         ><strong>化工园区空间管理系统</strong></a
       >
 
       <nav aria-label="主导航">
-        <span aria-current="page">检修范围核查</span>
+        <span aria-current="page"
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16" /></svg
+          >检修核查</span
+        >
         <a
           id="portal"
           href="http://127.0.0.1:8081/staff/index.html#people"
           title="需另行启动人员服务"
-          >人员管理 ↗</a
-        >
-        <a href="/er.svg" target="_blank" rel="noopener">数据库设计 ↗</a>
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M9 3a4 4 0 1 0 .01 0M17 4a4 4 0 0 1 0 7.5M22 21v-2a5 5 0 0 0-4-4.9"
+            /></svg
+          >人员管理<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 18 18 6M7 6h11v11" /></svg
+        ></a>
+        <a href="/er.svg" target="_blank" rel="noopener"
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 1 0 16 0V6M4 12a8 3 0 1 0 16 0"
+            /></svg
+          >数据库设计<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 18 18 6M7 6h11v11" /></svg
+        ></a>
       </nav>
     </header>
     <main>
-      <section class="workspace">
-        <div class="lookup">
-          <form id="search">
-            <label for="keyword">检修点</label>
-            <div class="box">
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
-              >
-                <circle cx="10" cy="10" r="7" />
-                <path d="m15 15 6 6" /></svg
-              ><input
-                id="keyword"
-                type="search"
-                required
-                maxlength="64"
-                placeholder="输入设备编号或模型名，如 TK-003L"
-                autocomplete="off"
-              />
-            </div>
-            <button>查找设备</button>
-          </form>
-          <div id="matches" hidden></div>
-          <p id="target">
-            在地图选点或搜索设备，核对检修范围内的监测点和道路。
-          </p>
+      <div class="pageTitle">
+        <div>
+          <h1>检修范围核查</h1>
+          <p id="target">搜索设备或在地图选点，按平面距离筛选附近设备。</p>
         </div>
+        <div class="actions">
+          <button id="history">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 5v5h5M3.2 10a9 9 0 1 1 2 8M12 7v5l3 2" /></svg
+            >查询记录</button
+          ><button id="sql">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" /></svg
+            >查看 SQL
+          </button>
+        </div>
+      </div>
+      <section class="workspace" aria-label="核查范围">
         <div class="bar">
+          <div class="lookup">
+            <form id="search">
+              <label for="keyword">设备编号或模型名</label>
+              <div class="box">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  aria-hidden="true"
+                >
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="m15 15 6 6" /></svg
+                ><input
+                  id="keyword"
+                  type="search"
+                  required
+                  maxlength="64"
+                  placeholder="设备编号或模型名，如 TK-003L"
+                  autocomplete="off"
+                />
+              </div>
+              <button>查找</button>
+            </form>
+            <div id="matches" aria-live="polite" hidden></div>
+          </div>
           <form id="params">
             <details id="coords">
-              <summary>中心坐标</summary>
+              <summary aria-label="中心坐标" title="中心坐标">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13ZM12 6a3 3 0 1 0 .01 0"
+                  /></svg
+                ><span>坐标</span>
+              </summary>
               <div class="coords">
                 <label
                   >中心 X<span>米</span
@@ -92,8 +128,9 @@
               </div>
             </details>
             <label class="range"
-              >核查半径<span>米</span
+              >半径<span>米</span
               ><input
+                aria-label="核查半径（米）"
                 name="radius"
                 type="number"
                 min="1"
@@ -104,18 +141,32 @@
             /></label>
             <div class="presets">
               <button type="button" id="example">100 米</button
-              ><button type="submit">核查范围</button>
+              ><button type="submit" id="query">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M12 8a4 4 0 1 0 .01 0"
+                  /></svg
+                >核查范围
+              </button>
             </div>
           </form>
 
-          <button type="reset" form="params" title="恢复初始参数">重置</button>
-          <button id="history">查询记录</button
-          ><button id="sql">查看 SQL</button>
+          <button
+            type="reset"
+            form="params"
+            title="恢复初始参数"
+            aria-label="重置"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" />
+            </svg>
+          </button>
         </div>
         <section class="canvas" aria-label="园区地图">
+          <button id="skipMap" type="button">跳过地图，前往核对清单</button>
           <svg
             id="map"
-            role="img"
+            role="group"
             aria-label="园区底图、范围内设备和相交道路，北向上"
           >
             <defs>
@@ -127,11 +178,7 @@
               >
                 <path d="M40 0H0V40" fill="none" stroke="#ffffff10" />
               </pattern>
-              <radialGradient id="area">
-                <stop stop-color="#051f30" stop-opacity=".18" />
-                <stop offset=".85" stop-color="#088b90" stop-opacity=".24" />
-                <stop offset="1" stop-color="#43fff1" stop-opacity=".38" />
-              </radialGradient>
+
               <clipPath id="clip"><circle id="cut" /></clipPath>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
@@ -146,8 +193,9 @@
             ></g>
             <circle
               id="zone"
-              fill="url(#area)"
-              stroke="#6bffef"
+              fill="#77c7a7"
+              fill-opacity=".18"
+              stroke="#d2ffe9"
               stroke-width="2"
             />
             <g
@@ -159,8 +207,8 @@
             ></g>
             <g id="points"></g>
             <g id="pin" pointer-events="none">
-              <circle r="14" fill="#101f2e" stroke="white" stroke-width="2" />
-              <circle r="7" fill="#ff976b" />
+              <circle r="14" fill="#48382b" stroke="white" stroke-width="2" />
+              <circle r="7" fill="#ffac69" />
               <circle
                 class="pulse"
                 r="15"
@@ -183,7 +231,7 @@
                 width="132"
                 height="29"
                 rx="6"
-                fill="#071924"
+                fill="#223b32"
               />
               <text
                 id="tip"
@@ -196,12 +244,34 @@
           </svg>
 
           <div class="tools">
-            <button id="zoomIn" aria-label="放大地图">＋</button
-            ><button id="zoomOut" aria-label="缩小地图">−</button
-            ><button id="fit">全园</button><button id="locate">定位</button>
+            <button id="zoomIn" aria-label="放大地图" title="放大地图">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14M12 5v14" />
+              </svg></button
+            ><button id="zoomOut" aria-label="缩小地图" title="缩小地图">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg></button
+            ><button id="fit" title="查看全园" aria-label="查看全园">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+              </svg></button
+            ><button id="locate" title="回到核查中心" aria-label="回到核查中心">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 3a9 9 0 1 0 .01 0M12 1v4m0 14v4M1 12h4m14 0h4M12 9a3 3 0 1 0 .01 0"
+                />
+              </svg>
+            </button>
           </div>
-          <details class="layer">
-            <summary>图层</summary>
+          <details class="layer" id="layerMenu">
+            <summary>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2 2 7l10 5 10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"
+                /></svg
+              >图层
+            </summary>
             <div class="layers">
               <h3>地图图层</h3>
               <label
@@ -219,9 +289,14 @@
               >
             </div>
           </details>
-          <div class="guide">单击地图更换检修点</div>
+          <div class="north" aria-label="指北针">
+            N<svg viewBox="0 0 20 20" aria-hidden="true">
+              <path fill="#243d32" d="M10 0 2 19l8-5Z" />
+              <path fill="#86a599" d="m10 0 8 19-8-5Z" />
+            </svg>
+          </div>
           <div class="legend">
-            <span>查询中心</span><span>平面坐标组</span><span>范围内道路</span>
+            <span>核查中心</span><span>坐标组</span><span>范围内道路</span>
           </div>
           <div class="scale"><span id="scale"></span></div>
         </section>
@@ -231,19 +306,44 @@
         </div>
       </section>
       <aside class="right panel">
-        <h2>设备点位核对 <small id="radius">—</small></h2>
-        <p id="summary" aria-live="polite">核查后生成设备清单。</p>
-        <div class="report">
-          <button id="list" disabled>查看核对清单</button
-          ><button id="download" disabled>导出核对 CSV</button>
+        <div class="panelHead">
+          <h2 id="panelTitle" tabindex="-1">设备核对清单</h2>
+          <button id="download" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+            >导出 CSV
+          </button>
+        </div>
+        <div class="resultMeta">
+          <p id="summary" aria-live="polite">核查后生成设备清单</p>
+          <small id="radius">—</small>
         </div>
         <div class="tabs">
           <button id="tabDevices" aria-pressed="true">按坐标分组</button
-          ><button id="tabRoads" aria-pressed="false">道路参考</button>
+          ><button id="tabRoads" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3 3 21M16 3l5 18M12 3v4m0 4v3m0 4v3" /></svg
+            >道路参考
+          </button>
         </div>
+        <div id="queryState" role="status" hidden>
+          <p id="feedback"></p>
+          <button id="retryQuery">重新核查</button>
+        </div>
+        <div id="skeleton" aria-hidden="true" hidden><i></i><i></i><i></i></div>
         <div id="deviceList" tabindex="-1" inert>
-          <p>按平面坐标分组。楼层、入口和可达性需逐台到现场核对。</p>
           <div id="devices"></div>
+          <div id="empty" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M12 8a4 4 0 1 0 .01 0"
+              />
+            </svg>
+            <p>范围内没有设备。可扩大半径或更换中心。</p>
+            <button id="emptyReset" type="reset" form="params">
+              恢复初始范围
+            </button>
+          </div>
         </div>
         <div id="roadList" hidden>
           <p id="roads">道路仅作地图参考，不代表可通行路线。</p>
@@ -257,12 +357,27 @@
             <tbody id="segments"></tbody>
           </table>
         </div>
+        <div class="panelFoot">
+          <p>同坐标设备的楼层、入口与可达性需现场核对。</p>
+          <button id="list" title="查看核对清单，定位首组" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3a9 9 0 1 0 .01 0M12 1v4m0 14v4M1 12h4m14 0h4M12 9a3 3 0 1 0 .01 0"
+              /></svg
+            >定位首组
+          </button>
+        </div>
       </aside>
+      <div id="toast" role="status"></div>
     </main>
-    <dialog id="drawer">
+    <dialog id="drawer" aria-labelledby="drawerTitle">
       <div class="title">
         <h2 id="drawerTitle"></h2>
-        <button id="close">关闭</button>
+        <button id="close" aria-label="关闭">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M6 18 18 6" />
+          </svg>
+        </button>
       </div>
       <p id="hint"></p>
       <pre id="code"></pre>

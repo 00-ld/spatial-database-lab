@@ -14,16 +14,16 @@
       <header class="topbar">
         <a class="brand" href="#map" title="化工园区管理系统"
           ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-            <path fill="#a7e9ff" d="M18 1 34 10 18 19 2 10Z" />
-            <path fill="#438bff" d="M2 14 16 22V35L2 27Z" />
-            <path fill="#54c8ff" d="M20 22 34 14V27L20 35Z" /></svg
+            <path fill="#95C2AB" d="M18 1 34 10 18 19 2 10Z" />
+            <path fill="#265D50" d="M2 14 16 22V35L2 27Z" />
+            <path fill="#488470" d="M20 22 34 14V27L20 35Z" /></svg
           ><strong>化工园区空间管理系统</strong></a
         >
         <nav aria-label="主导航">
           <a href="#map" data-page="map" title="检修范围核查"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" /></svg
-            ><span>检修范围核查</span></a
+            ><span>检修核查</span></a
           ><a href="#scene" data-page="scene" title="三维园区" hidden
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" /></svg
@@ -72,6 +72,10 @@
       </header>
       <div id="notice" role="status" aria-live="polite"></div>
       <main>
+        <div id="accessState" hidden role="status">
+          <p id="accessMessage"></p>
+          <button type="button" id="retryAccess" hidden>重新连接</button>
+        </div>
         <section id="mapView" class="view" hidden>
           <div id="mapWait">
             <h2>正在连接园区地图…</h2>
@@ -92,8 +96,9 @@
               </p>
             </div>
             <a href="./spatial/er.svg" target="_blank" rel="noopener"
-              >查看原图 ↗</a
-            >
+              >查看原图<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 18 18 6M7 6h11v11" /></svg
+            ></a>
           </div>
           <div class="panel">
             <img
@@ -176,6 +181,7 @@
                 autocomplete="new-password"
                 maxlength="128"
             /></label>
+            <p role="alert"></p>
             <button class="primary" id="submitAccess">登录</button>
           </form>
         </section>
@@ -186,8 +192,13 @@
               <p id="scope"></p>
             </div>
             <div class="buttons">
-              <button id="addAccount" hidden>开通普通账号</button
-              ><button class="primary" id="add" hidden>＋ 新增员工</button>
+              <button class="primary" id="addAccount" hidden>
+                开通普通账号</button
+              ><button class="primary" id="add" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14M12 5v14" /></svg
+                >新增员工
+              </button>
             </div>
           </div>
           <section id="teams" class="page" hidden>
@@ -202,7 +213,7 @@
                       <th>休假</th>
                       <th>离职</th>
                       <th>在岗占比</th>
-                      <th></th>
+                      <th>操作</th>
                     </tr>
                   </thead>
                   <tbody id="teamsRows"></tbody>
@@ -287,7 +298,7 @@
         </section>
       </main>
     </div>
-    <dialog id="editor">
+    <dialog id="editor" aria-labelledby="editorTitle">
       <form id="profile">
         <h2 id="editorTitle">新增员工</h2>
         <div class="fields">
@@ -334,7 +345,7 @@
         </footer>
       </form>
     </dialog>
-    <dialog id="provision">
+    <dialog id="provision" aria-label="开通普通账号">
       <form id="account">
         <h2>开通普通账号</h2>
         <p>账号和员工档案分开管理。普通账号只能查询人员档案。</p>
@@ -363,7 +374,7 @@
         </footer>
       </form>
     </dialog>
-    <dialog id="confirmation">
+    <dialog id="confirmation" aria-label="确认删除员工档案">
       <form id="remove">
         <h2>确认删除员工档案</h2>
         <p id="warning"></p>
