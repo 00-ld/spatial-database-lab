@@ -37,113 +37,127 @@ function readValues(form) {
     [...new FormData(form)].map(([key, val]) => [key, String(val)]),
   );
 }
-const loginForm = getForm("access");
+
 const filters = getForm("filters");
 const profile = getForm("profile");
 const account = getForm("account");
-const isPark =
-  location.port === "5173" &&
-  new URLSearchParams(location.search).get("park") === "1";
+const isPark = location.port === "5173";
 const links = Array.from(document.querySelectorAll("nav a[data-page]"));
 const labels = new Map(
   links.map((link) => [link.getAttribute("data-page"), link.textContent]),
 );
-labels.set("user", "账号登录");
+
 const spatial = byId("spatial");
 
-const mapOrigin = "http://localhost:8765";
+const spatialOrigin = "http://localhost:8765";
 const sceneLink = document.querySelector('[data-page="scene"]');
 if (sceneLink instanceof HTMLElement) sceneLink.hidden = !isPark;
 function currentPage() {
   const key = location.hash.slice(1);
-  if (key === "scene" && !isPark) return "map";
-  return labels.has(key) ? key : isPark ? "map" : "people";
+  if (key === "map") return "flow";
+  if (key === "scene" && !isPark) return "flow";
+  return labels.has(key) ? key : isPark ? "flow" : "people";
 }
 
 function start() {
-  let isSetup = false,
-    isAdmin = false,
+  let isAdmin = false,
     selectedId = 0,
     page = 1,
     version = 0,
     applied = { keyword: "", status: "", department: "" };
   const size = 10;
-  let isSignedIn = false;
+
   const pages = { teams: 1, accounts: 1 };
-  let mapReady, pendingMapPoint;
+  let patrolReady;
   const root = spatial.attachShadow({ mode: "open" });
-  async function mountMap() {
+  async function mountPatrol() {
     const [template, modules] = await Promise.all([
       fetch("./spatial/index.html", { signal: AbortSignal.timeout(8000) }),
-      import("./spatial/app.js"),
+      import("./spatial/patrol.js"),
     ]);
-    if (!template.ok) throw new Error("缺少空间查询组件");
+    if (!template.ok) throw new Error("缺少巡检组件");
     const fragment = new DOMParser().parseFromString(
       await template.text(),
       "text/html",
     );
     const panel = fragment.querySelector("main");
-    const drawer = fragment.querySelector("dialog");
-    if (!panel || !drawer) throw new Error("地图组件未就绪");
+    if (!panel) throw new Error("巡检组件未就绪");
+    panel.removeAttribute("hidden");
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = "./spatial/style.css";
-    panel.querySelector("#park").setAttribute("href", "./spatial/park.webp");
-    root.replaceChildren(
-      style,
-      document.importNode(panel, true),
-      document.importNode(drawer, true),
-    );
+    style.href = "./spatial/patrol.css";
+    root.replaceChildren(style, document.importNode(panel, true));
+    await modules.mountPatrol(root, requestRoads, queryCoverage);
     show("mapWait", false);
     show("spatial", true);
-    const initialPoint = pendingMapPoint;
-    pendingMapPoint = undefined;
-    return modules.mountInspection(root, mapOrigin, initialPoint);
   }
-  async function loadMap(point = null) {
-    if (point) pendingMapPoint = point;
-    const task = (mapReady ??= mountMap());
+  async function loadPatrol() {
     try {
-      const inspect = await task;
-      const latest = pendingMapPoint;
-      pendingMapPoint = undefined;
-      if (latest) inspect(latest);
+      patrolReady ??= mountPatrol();
+      await patrolReady;
     } catch (error) {
-      if (task !== mapReady) return;
-      mapReady = undefined;
+      patrolReady = undefined;
       show("mapWait", true);
       show("spatial", false);
-      byId("mapWait").querySelector("h2").textContent = "地图加载失败，请重试";
+      byId("mapWait").querySelector("h2").textContent = "路网加载失败，请重试";
       note(error.message, true);
     }
   }
-  window.addEventListener("park:pick", (event) => {
-    if (!isPark || !(event instanceof CustomEvent)) return;
-    const { x, y } = event.detail;
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      location.hash = "map";
-      loadMap({ x, y });
+  button("retryMap").onclick = async () => {
+    const retry = button("retryMap");
+    retry.disabled = true;
+    note("");
+    try {
+      await loadPatrol();
+    } finally {
+      retry.disabled = false;
     }
-  });
-  button("retryMap").onclick = () => loadMap();
-  function clearSession() {
-    localStorage.removeItem("TOKEN");
-    window.dispatchEvent(new Event("park:session"));
+  };
+  const session = localStorage.getItem("TOKEN");
+  let isLeaving = false;
+  function goToLogin() {
+    if (isLeaving) return;
+    isLeaving = true;
     version++;
-    isAdmin = false;
-    isSignedIn = false;
-    show("signIn", true);
-    show("business", false);
-    byId("teamsRows").replaceChildren();
-    byId("accountsRows").replaceChildren();
-    document.querySelector('[data-page="accounts"]').setAttribute("hidden", "");
-    selectedId = 0;
-    byId("rows").replaceChildren();
-    byId("identity").textContent = "访客";
-    show("directory", false);
-    show("logout", false);
+    show("workspace", false);
     for (const modal of document.querySelectorAll("dialog[open]"))
       if (modal instanceof HTMLDialogElement) modal.close();
+    window.dispatchEvent(new Event("park:session"));
+    if (localStorage.getItem("TOKEN") === session)
+      localStorage.removeItem("TOKEN");
+    const page = new URL("./login.html", location.href);
+    page.hash = currentPage();
+    location.replace(page.href);
+  }
+  function checkResponse(response) {
+    if (response.status === 401) {
+      goToLogin();
+      throw new Error("登录已失效，请重新登录");
+    }
+  }
+  async function queryCoverage(params, signal) {
+    const url = new URL("/api/patrol/coverage", spatialOrigin);
+    url.search = new URLSearchParams(params).toString();
+    const response = await fetch(url, {
+      headers: { token: session },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    });
+    checkResponse(response);
+    if (!response.ok) throw new Error("巡检覆盖查询失败");
+    return response.json();
+  }
+  async function requestRoads() {
+    const response = await fetch(new URL("/api/patrol", spatialOrigin), {
+      headers: { token: session },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(12000),
+    });
+    checkResponse(response);
+    if (!response.ok) throw new Error("巡检路网暂不可用，请检查空间数据服务");
+    return response.json();
   }
   async function request(
     path,
@@ -154,11 +168,8 @@ function start() {
     const url = new URL(path, location.origin);
     if (params) url.search = new URLSearchParams(params).toString();
     const headers = new Headers();
-    const token = localStorage.getItem("TOKEN");
-    if (token) headers.set("token", token);
+    headers.set("token", session);
     if (body) headers.set("Content-Type", "application/json");
-    if (path === "/api/auth/setup" && method === "POST")
-      headers.set("X-Park-Action", "setup");
     const response = await fetch(url, {
       method,
       headers,
@@ -166,46 +177,13 @@ function start() {
       cache: "no-store",
       signal: AbortSignal.timeout(15000),
     });
+    checkResponse(response);
     if (!response.headers.get("content-type")?.includes("application/json"))
       throw new Error("无法读取接口响应，请检查本机后端");
     const result = await response.json();
-    if (
-      response.status === 401 &&
-      token &&
-      token === localStorage.getItem("TOKEN")
-    ) {
-      clearSession();
-      if (!["map", "docs", "scene"].includes(currentPage())) showAccess(false);
-      if (path === "/api/auth/logout") return;
-      throw new Error("登录已失效，请重新登录");
-    }
     if (!response.ok || result.code !== 200)
       throw new Error(result.message || "请求未完成");
     return result.data;
-  }
-  function showAccess(setup) {
-    isSetup = setup;
-    loginForm.reset();
-    loginForm.querySelector('[role="alert"]').textContent = "";
-    show("directory", false);
-    show("business", false);
-    show("welcome", true);
-    show("signIn", false);
-    byId("authTitle").textContent = setup ? "创建首位管理员" : "登录园区";
-    byId("authHint").textContent = setup
-      ? "本机首次使用。账号为 5 至 40 位字母、数字、点、下划线或短横线。请设置至少 10 位密码。"
-      : "使用管理员开通的账号登录。";
-    show("confirmLabel", setup);
-    const confirm = field(loginForm, "confirm");
-    confirm.disabled = !setup;
-    confirm.required = setup;
-    const secret = field(loginForm, "password");
-    secret.setAttribute("minlength", setup ? "10" : "1");
-    secret.setAttribute(
-      "autocomplete",
-      setup ? "new-password" : "current-password",
-    );
-    byId("submitAccess").textContent = setup ? "创建管理员并登录" : "登录";
   }
   function openEditor(employee) {
     selectedId = employee?.id ?? 0;
@@ -353,7 +331,7 @@ function start() {
   }
   async function enterDirectory() {
     const user = await request("/api/auth/me");
-    isSignedIn = true;
+    if (!user?.username || !user.role) throw new Error("登录信息不完整");
     isAdmin = user.role === "admin";
     byId("identity").textContent =
       user.username + (isAdmin ? " · 管理员" : " · 普通用户");
@@ -362,7 +340,6 @@ function start() {
       .toggleAttribute("hidden", !isAdmin);
     for (const id of ["contact", "operations"]) show(id, isAdmin);
     show("logout", true);
-    show("signIn", false);
   }
   async function loadGroup(key, target) {
     const ticket = ++version;
@@ -454,16 +431,15 @@ function start() {
   }
   async function navigate() {
     const ticket = ++version;
+    await enterDirectory();
+    if (ticket !== version || isLeaving) return;
     let key = currentPage();
-    if (
-      (key === "user" && isSignedIn) ||
-      (key === "accounts" && isSignedIn && !isAdmin)
-    ) {
+    if (key === "accounts" && !isAdmin) {
       history.replaceState(null, "", "#people");
       key = "people";
     }
     note("");
-    show("accessState", false);
+    show("workspace", true);
     for (const link of links) {
       if (link.getAttribute("data-page") === key)
         link.setAttribute("aria-current", "page");
@@ -473,14 +449,13 @@ function start() {
     activeLink?.scrollIntoView({ block: "nearest", inline: "nearest" });
     document.title = labels.get(key) + " · 化工园区管理系统";
     byId("pageName").textContent = labels.get(key);
-    show("mapView", key === "map");
+    show("mapView", key === "flow");
     show("sceneView", key === "scene");
     show("design", key === "docs");
-    show("signIn", !isSignedIn);
-    show("welcome", false);
+
     show("business", false);
-    if (key === "map") {
-      await loadMap();
+    if (key === "flow") {
+      await loadPatrol();
       return;
     }
     if (key === "scene") {
@@ -489,30 +464,6 @@ function start() {
       return;
     }
     if (key === "docs") return;
-    if (!isSignedIn) {
-      const state = byId("accessState");
-      state.classList.remove("error");
-      state.setAttribute("aria-busy", "true");
-      show("accessState", true);
-      show("retryAccess", false);
-      byId("accessMessage").textContent = "正在连接人员服务…";
-      try {
-        const setup = await request("/api/auth/setup");
-        if (ticket !== version) return;
-        show("accessState", false);
-        showAccess(setup);
-      } catch (error) {
-        if (ticket !== version) return;
-        state.classList.add("error");
-        byId("accessMessage").textContent =
-          "人员服务连接失败，请检查本机服务后重试。";
-        show("retryAccess", true);
-        throw error;
-      } finally {
-        if (ticket === version) state.removeAttribute("aria-busy");
-      }
-      return;
-    }
     show("business", true);
     show("directory", key === "people");
     show("teams", key === "teams");
@@ -538,8 +489,6 @@ function start() {
       await loadPage(page);
     } else await loadGroup(key, pages[key]);
   }
-  button("retryAccess").onclick = () =>
-    navigate().catch((error) => note(error.message, true));
   function syncDepartment() {
     show("filterDept", !!applied.department);
     byId("filterDept").textContent = applied.department + " ×";
@@ -570,11 +519,7 @@ function start() {
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "操作失败，请重试";
-        if (
-          alert &&
-          (target.closest("dialog[open]") ||
-            (target === loginForm && !byId("welcome").hidden))
-        )
+        if (alert && target.closest("dialog[open]"))
           alert.textContent = message;
         else note(message, true);
       } finally {
@@ -585,31 +530,9 @@ function start() {
       }
     };
   }
-  loginForm.onsubmit = guard(async () => {
-    const { username, password, confirm } = readValues(loginForm);
-    const input = { username: username.trim(), password };
-    if (isSetup) {
-      if (password !== confirm) throw new Error("两次输入的密码不一致");
-      await request("/api/auth/setup", "POST", input);
-      showAccess(false);
-    }
-    const token = await request("/api/auth/login", "POST", input);
-    loginForm.reset();
-    localStorage.setItem("TOKEN", token);
-    window.dispatchEvent(new Event("park:session"));
-    await enterDirectory();
-    await navigate();
-  });
   button("logout").onclick = guard(async () => {
     await request("/api/auth/logout", "POST");
-    clearSession();
-    resetSearch();
-    page = 1;
-    pages.teams = pages.accounts = 1;
-
-    history.replaceState(null, "", "#user");
-    await navigate();
-    note("已退出登录");
+    goToLogin();
   });
   button("add").onclick = () => openEditor(null);
   button("addAccount").onclick = () => dialog("provision").showModal();
@@ -709,29 +632,40 @@ function start() {
     loadPage(page - 1).catch((error) => note(error.message, true));
   button("next").onclick = () =>
     loadPage(page + 1).catch((error) => note(error.message, true));
+  if (!session) {
+    goToLogin();
+    return;
+  }
+  const refreshPage = () =>
+    navigate().catch((error) => {
+      if (byId("workspace").hidden) goToLogin();
+      else note(error.message, true);
+    });
   window.addEventListener("storage", (event) => {
-    if (!event.key || event.key === "TOKEN") location.reload();
+    if (!event.key || event.key === "TOKEN") {
+      show("workspace", false);
+      location.reload();
+    }
   });
+  window.addEventListener("pagehide", () => show("workspace", false));
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) location.reload();
   });
-  async function init() {
-    window.addEventListener("hashchange", () =>
-      navigate().catch((error) => note(error.message, true)),
-    );
-    if (localStorage.getItem("TOKEN")) {
-      try {
-        await enterDirectory();
-      } catch (error) {
-        if (localStorage.getItem("TOKEN")) {
-          await navigate();
-          note(error.message, true);
-          return;
-        }
-      }
+  window.addEventListener("hashchange", refreshPage);
+  let isChecking = false;
+  async function revalidate() {
+    if (isLeaving || isChecking || document.hidden) return;
+    isChecking = true;
+    try {
+      await request("/api/auth/me");
+    } catch {
+      goToLogin();
+    } finally {
+      isChecking = false;
     }
-    await navigate();
   }
-  init().catch((error) => note(error.message, true));
+  document.addEventListener("visibilitychange", revalidate);
+  window.setInterval(revalidate, 60000);
+  refreshPage();
 }
 start();

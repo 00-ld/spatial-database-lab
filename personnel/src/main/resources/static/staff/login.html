@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>登录 · 化工园区空间管理系统</title>
+    <link rel="stylesheet" href="./login.css" />
+    <script defer src="./login.js"></script>
+  </head>
+  <body>
+    <main>
+      <section class="landscape" aria-label="化工园区空间管理系统">
+        <div class="brand">
+          <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#73b898" d="M24 2 46 13 24 24 2 13Z" />
+            <path fill="#155246" d="M2 17 22 27V46L2 36Z" />
+            <path fill="#29866c" d="M26 27 46 17V36L26 46Z" />
+          </svg>
+          <div>化工园区空间管理系统<small>Industrial Park GIS</small></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="box">
+          <h1 id="authTitle">账号登录</h1>
+          <p id="authHint">正在连接账号服务…</p>
+          <form id="access" method="post" hidden>
+            <div class="field">
+              <label for="username">账号</label>
+              <div class="input">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="7.5" r="4" />
+                  <path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1" />
+                </svg>
+                <input
+                  id="username"
+                  name="username"
+                  autocomplete="username"
+                  required
+                  maxlength="64"
+                  autocapitalize="none"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label for="password">密码</label>
+              <div class="input">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="10" width="16" height="11" rx="2.6" />
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3" />
+                </svg>
+                <input
+                  id="password"
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                  required
+                  maxlength="128"
+                />
+                <button
+                  type="button"
+                  class="eye"
+                  aria-label="显示密码"
+                  aria-controls="password"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12Q12-2 22 12Q12 26 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path class="slash" d="M3 3l18 18" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="confirmLabel" class="field" hidden>
+              <label for="confirm">确认密码</label>
+              <div class="input">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="10" width="16" height="11" rx="2.6" />
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3M9.5 15.5l2 2 3.5-4" />
+                </svg>
+                <input
+                  id="confirm"
+                  name="confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="再次输入密码"
+                  maxlength="128"
+                />
+                <button
+                  type="button"
+                  class="eye"
+                  aria-label="显示确认密码"
+                  aria-controls="confirm"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12Q12-2 22 12Q12 26 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path class="slash" d="M3 3l18 18" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p id="error" role="alert"></p>
+            <button class="primary" id="submitAccess" type="submit">
+              登录
+            </button>
+          </form>
+          <button id="retry" type="button" class="primary" hidden>
+            重新连接
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -10,10 +10,10 @@
 |---|---|
 | [场景入口](parkPortal.ts) | src/parkPortal.ts |
 | [统一页面](portal.html) | staff/index.html |
-| [界面脚本与样式](../src/main/resources/static/staff) 中的 staff.js 和 staff.css | public/staff/ |
-| [地图组件](../../frontend) 下全部文件 | public/staff/spatial/ |
+| [界面脚本与样式](../src/main/resources/static/staff) 中的 staff.js、staff.css、login.html、login.css、login.js 和 campus.svg | public/staff/ |
+| [巡检组件](../../frontend) 下全部文件 | public/staff/spatial/ |
 
-通过 [统一入口](http://127.0.0.1:5173/staff/index.html?park=1#map) 打开系统。Vue 直接挂载三维场景，地图组件使用独立样式作用域，二者共享同一文档。路由仅由主导航改变。切换模块保留选点与半径，退出时卸载场景。请勿将含本机配置的三维工程直接部署到公网。
+通过 [统一入口](http://127.0.0.1:5173/staff/index.html?park=1#flow) 打开系统。未登录时进入独立登录页，验证成功后再显示导航和业务内容。Vue 直接挂载三维场景，巡检组件使用独立样式作用域，二者共享同一文档。路由仅由主导航改变。切换模块保留当前路线，退出时卸载场景。请勿将含本机配置的三维工程直接部署到公网。
 
 ## Java 服务
 
@@ -27,9 +27,9 @@
 
 执行 Maven 测试和打包后，停止本副本原 Java 进程，备份并替换运行包的 app/backend.jar，再用原启动器启动。新旧 Java 服务都使用 8081 端口，不要同时运行。
 
-## 三维点选与课程实验
+## 巡检规划与课程实验
 
-需要从三维选点进入查询时，在课程仓库根目录验证并应用 [course.patch](course.patch)。运行 `powershell.exe -NoProfile -File .\run.ps1 -Web -NoBrowser`，由本机 5173 端口的园区前端访问只读空间接口。选点时传递投影坐标，SQL Server 只查询课程数据快照。完整演示依赖原工程已发布的超图服务和场景。
+需要用 -OpenPark 联合启动时，在课程仓库根目录验证并应用 [course.patch](course.patch)。运行 `powershell.exe -NoProfile -File .\run.ps1 -Web -NoBrowser`，由本机 5173 端口的园区前端访问只读空间接口。巡检页通过 /api/patrol 读取配准路网，通过 /api/patrol/coverage 获取设备覆盖对照和补巡建议，/api/flow 保留逐帧速度接口，由 8081 端口的账号服务验证会话。完整演示依赖原工程已发布的超图服务和场景。
 
 ## 回滚
 

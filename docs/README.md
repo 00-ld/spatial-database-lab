@@ -12,14 +12,15 @@
 | 第 3 页 | [监测设备 E-R 图](figures/02_devices.png) · [道路网络 E-R 图](figures/03_roads.png) | [设备](figures/02_devices.svg) · [路网](figures/03_roads.svg) |
 | 第 4 页 | [整体 E-R 图](figures/01_overview.png) | [整体图](figures/01_overview.svg) |
 | 第 7 页 | [矩形初筛与圆形判定](figures/06_range.png) | [范围图](figures/06_range.svg) |
-| 第 10 页 | [系统设计图](figures/07_arch.png) | [系统设计](figures/07_arch.svg) |
-| 第 11 页 | [24 米查询](figures/08_near.png) · [100 米查询](../preview.png) | 浏览器实机截图 |
+| 第 10 页 | [三维表关系](figures/07_flow_schema.png) | 见 12_flow.sql |
+| 第 11 页 | [巡检路径规划](../preview.png) · [设备覆盖](figures/10_patrol_coverage.png) | [路网核对](evidence/14_patrol_1.csv) · [安装点和路段距离](evidence/15_patrol_distance_1.csv) |
+| 第 12 页 | [索引耗时图](figures/09_flow_index.png) | [中位数](evidence/12_flow_3.csv) |
 
 ![整体 E-R 图](figures/01_overview.png)
 
 ## 结果复核
 
-[实验结果目录](evidence)内含 24 份 CSV 和 4 份实际执行计划。重新运行时生成的 results 文件夹与本目录分开。不同机器上的耗时和优化器选择可能不同。
+[实验结果目录](evidence)内含 29 份 CSV 和 10 份实际执行计划。重新运行时生成的 results 文件夹与本目录分开。不同机器上的耗时和优化器选择可能不同。
 
 | 检查项 | 实验依据 |
 |---|---|
@@ -27,6 +28,7 @@
 | 索引创建前 | [基线结果](evidence/06_before_1.csv) · [条件提前](evidence/06_before_2.csv) · [计划 A](evidence/A.sqlplan) · [计划 B](evidence/B.sqlplan) |
 | 索引创建后 | [索引目录](evidence/07_index_1.csv) · [自动选择](evidence/08_after_1.csv) · [指定索引](evidence/08_after_2.csv) · [计划 C](evidence/C.sqlplan) · [计划 D](evidence/D.sqlplan) |
 | 空间分析 | [点位筛选](evidence/09_spatial_1.csv) · [相交矩形](evidence/09_spatial_3.csv) · [路段裁剪](evidence/09_spatial_4.csv) · [端点偏差](evidence/09_spatial_5.csv) · [覆盖面积](evidence/09_spatial_6.csv) |
+| 三维计时 | [分层](evidence/12_flow_1.csv) · [原始记录](evidence/12_flow_2.csv) · [页占用](evidence/12_flow_4.csv) · [断言](evidence/13_flow_tests_1.csv) |
 | 约束与导出 | [SQL 测试](evidence/10_tests_1.csv) · [设备 WKT](evidence/11_export_1.csv) · [网页接口回归脚本](../tests/web.ps1) |
 
 用 SSMS 打开 .sqlplan 后可查看各算子的实际行数和逻辑读。若浏览器预览不了文件，下载仓库 ZIP 后本地打开即可。

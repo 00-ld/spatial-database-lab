@@ -1,6 +1,7 @@
 #requires -Version 5.1
 param(
     [switch]$Web,
+    [switch]$CheckCoverage,
     [switch]$Portal,
     [switch]$NoBrowser,
     [ValidateRange(1024,65535)][int]$Port = 8765,
@@ -32,6 +33,7 @@ try {
     [void]$cmd.ExecuteNonQuery()
     $plans = @('A','B','C','D')
     $planIndex = 0
+    $flowPlanIndex = 0
     $orderedIds = @()
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'sql') -Filter '*.sql' | Sort-Object Name) {
         Write-Output $file.Name
@@ -42,6 +44,13 @@ try {
                 $p.Value = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "data/$layer.geojson"))
             }
         }
+        if ($file.Name -eq '14_patrol.sql') {
+            $cmd.Parameters.Add('@patrol',[Data.SqlDbType]::NVarChar,-1).Value =
+                [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'data/patrol.json'))
+        }
+        if ($file.Name -eq '12_flow.sql') {
+            $flowJson = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'data/flow.json'))
+        }
         $isPlan = $file.Name -in '06_before.sql','08_after.sql'
         if ($isPlan) {
             $cmd.CommandText = 'SET STATISTICS XML ON'
@@ -50,11 +59,34 @@ try {
         $resultIndex = 0
         foreach ($batch in ([IO.File]::ReadAllText($file.FullName) -split '(?im)^\s*GO\s*$')) {
             if (-not $batch.Trim()) { continue }
+            if ($file.Name -eq '12_flow.sql') {
+                $cmd.Parameters.Clear()
+                if ($batch.Contains('@flow')) {
+                    $cmd.Parameters.Add('@flow',[Data.SqlDbType]::NVarChar,-1).Value = $flowJson
+                }
+            }
+            $isFlowPlan = $batch.Contains('-- FLOW_PLAN')
+            if ($isFlowPlan) {
+                $cmd.CommandText = 'SET STATISTICS XML ON'
+                [void]$cmd.ExecuteNonQuery()
+            }
             $cmd.CommandText = $batch
             $results = New-Object Data.DataSet
             $adapter = New-Object Data.SqlClient.SqlDataAdapter $cmd
             try { [void]$adapter.Fill($results) } finally { $adapter.Dispose() }
+            if ($isFlowPlan) {
+                $cmd.CommandText = 'SET STATISTICS XML OFF'
+                [void]$cmd.ExecuteNonQuery()
+            }
             foreach ($table in $results.Tables) {
+                if ($isFlowPlan) {
+                    $plan = [string]$table.Rows[0][0]
+                    if ($plan -match 'ShowPlanXML' -and $plan -match 'flow_point') {
+                        $flowPlanIndex++
+                        [IO.File]::WriteAllText((Join-Path $outDir "flow-$flowPlanIndex.sqlplan"),$plan,[Text.Encoding]::Unicode)
+                    }
+                    continue
+                }
                 if ($isPlan -and $table.Columns.Count -eq 1 -and $table.Rows.Count -and ([string]$table.Rows[0][0]) -match 'ShowPlanXML') {
                     $planName = $plans[$planIndex++]
                     [IO.File]::WriteAllText((Join-Path $outDir "$planName.sqlplan"),[string]$table.Rows[0][0],[Text.Encoding]::Unicode)
@@ -79,7 +111,11 @@ try {
         $orderedIds[0] -ne 'TK-003L|TK-003H|IR-TK-003|EQ-001L|EQ-002L|EQ-002H|IR-EQ-002|TK-012L' -or $planIndex -ne 4) {
         throw 'Unexpected ordered IDs or missing plans.'
     }
-    Write-Output 'PASS: four plans, identical ordered IDs, SQL assertions.'
+    if ($flowPlanIndex -ne 6) { throw "Expected 6 flow plans, got $flowPlanIndex." }
+    Write-Output 'PASS: six flow plans, four plans, identical ordered IDs, SQL assertions.'
+    if ($CheckCoverage) {
+        & (Join-Path $PSScriptRoot 'tests/coverage.ps1') -Connection $connection
+    }
     if ($Web) {
         & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
     }

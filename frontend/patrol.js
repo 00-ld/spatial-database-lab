@@ -1,0 +1,393 @@
+import { buildNetwork, planRoute } from "./routing.js";
+import { createCoverage } from "./coverage.js";
+import { createPatrolMap } from "./patrol-map.js";
+
+const circuits = [
+  [15, 3, 24, 23, 17],
+  [1, 9, 19, 16, 8],
+  [24, 23, 29, 33, 24],
+  [8, 27, 24, 11, 13],
+];
+const names = [
+  "西北角",
+  "北路西口",
+  "北路中口",
+  "北路东口",
+  "北路东二口",
+  "东北路口",
+  "北路东端",
+  "西南角",
+  "南路西口",
+  "南路中口",
+  "南路东口",
+  "南路东二口",
+  "东南路口",
+  "南路东端",
+  "西侧中路口",
+  "西侧南路口",
+  "东侧中路口",
+  "西支路西端",
+  "西支路东端",
+  "中路西口",
+  "中路中央口",
+  "中路东口",
+  "中路东二口",
+  "南区西口",
+  "南区中央口",
+  "南区东口",
+  "南区东二口",
+  "东南支路口",
+  "中心西路口",
+  "中心路口",
+  "南支路西口",
+  "中心东路口",
+  "南支路东口",
+  "中心东端",
+];
+const nameOf = (id) => id.slice(-2) + " · " + names[Number(id.slice(2)) - 1];
+const preset = (i) => circuits[i].map((n) => "n-" + String(n).padStart(3, "0"));
+const lengthLabel = (m) => Math.round(m).toLocaleString("zh-CN") + " 米";
+const legName = (road) =>
+  road.id.slice(-2) + " · " + road.from.slice(-2) + " ↔ " + road.to.slice(-2);
+const option = (text, value) => new Option(text, value);
+
+export async function mountPatrol(root, requestRoads, queryCoverage) {
+  const el = (id) => root.getElementById(id);
+  const network = buildNetwork(await requestRoads());
+  const car = el("car"),
+    barrier = el("barrier"),
+    scrub = el("scrub"),
+    play = el("play");
+  let stops = preset(0),
+    mode = "visit",
+    isOptimal = true,
+    route,
+    distance = 0,
+    animation = 0,
+    lastTick = 0;
+  const blocked = new Set();
+  const map = createPatrolMap(el, network, nameOf, pick);
+  el("summary").textContent =
+    network.places.size + " 个路口　/　" + network.roads.size + " 条路段";
+  const speed = () => Number(el("speed").value) / 3.6;
+  const status = (text) => {
+    el("hint").textContent = text;
+  };
+  const refreshCoverage = createCoverage({
+    root,
+    network,
+    query: queryCoverage,
+    addStop,
+    nameOf,
+    pause,
+    locate(device) {
+      map.locate(device);
+      status(
+        device.id +
+          " · 距当前路线 " +
+          device.meters.toFixed(2) +
+          " 米，红点为设备位置。",
+      );
+    },
+  });
+  function setMode(value) {
+    mode = value;
+    for (const b of root.querySelectorAll("[data-mode]"))
+      b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    status(
+      {
+        visit: "点击白色路口添加巡检点，滚轮缩放，拖动平移。",
+        start: "点击路口设置出发位置。",
+        end: "点击路口设置终点，选择起点可规划往返巡检。",
+        block: "点击道路封闭或恢复通行，路线会自动重算。",
+      }[mode],
+    );
+  }
+  function addStop(id) {
+    if (stops.length >= 8) return status("最多可设置 6 个巡检点。");
+    if (stops.includes(id)) return status("该路口已在任务中，请选择其他路口。");
+    stops.splice(stops.length - 1, 0, id);
+    replan();
+  }
+  function pick(id, road) {
+    if (mode === "block") {
+      if (!road) return status("请点选路段中部，也可在任务面板选择路段。");
+      toggleBlock(road);
+      return;
+    }
+    if (!id) return status("请点选白色路口，或在任务面板选择位置。");
+    if (mode === "visit") return addStop(id);
+    if (stops.slice(1, -1).includes(id))
+      return status("该位置已设为巡检点，请先移除。");
+    stops[mode === "start" ? 0 : stops.length - 1] = id;
+    setMode("visit");
+    replan();
+  }
+  function toggleBlock(id) {
+    const isClosed = blocked.has(id);
+    if (isClosed) blocked.delete(id);
+    else blocked.add(id);
+    replan();
+    if (route)
+      status(
+        (isClosed ? "已恢复 " : "已封闭 ") +
+          legName(network.roads.get(id)) +
+          "，已重新规划。",
+      );
+  }
+  function drawStops(order) {
+    const list = el("stops");
+    list.replaceChildren();
+    order.forEach((id, i) => {
+      const last = i === order.length - 1,
+        mid = i > 0 && !last;
+      const index = last ? stops.length - 1 : stops.indexOf(id);
+      const row = document.createElement("div"),
+        badge = document.createElement("span"),
+        select = document.createElement("select");
+      row.className = "stop";
+      badge.textContent = i === 0 ? "起" : last ? "终" : String(i);
+      select.setAttribute(
+        "aria-label",
+        mid ? "巡检点 " + i : last ? "终点" : "起点",
+      );
+      for (const key of network.places.keys()) {
+        const o = option(nameOf(key), key);
+        o.disabled =
+          key !== id &&
+          (mid ? stops.includes(key) : stops.slice(1, -1).includes(key));
+        select.add(o);
+      }
+      select.value = id;
+      select.onchange = () => {
+        stops[index] = select.value;
+        replan();
+      };
+      row.append(badge, select);
+      if (mid) {
+        const remove = document.createElement("button");
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "移除巡检点 " + i);
+        remove.onclick = () => {
+          stops.splice(index, 1);
+          replan();
+        };
+        row.append(remove);
+      }
+      list.append(row);
+    });
+    el("addStop").disabled = stops.length >= 8;
+    el("addStop").onclick = () => {
+      setMode("visit");
+      status("请在地图上点选新的白色路口，或从列表选择。");
+      el("newStop").hidden = false;
+      el("newStop").focus();
+    };
+    const select = el("newStop");
+    select.hidden = true;
+    select.replaceChildren(option("请选择新增路口", ""));
+    for (const key of network.places.keys())
+      if (!stops.includes(key)) select.add(option(nameOf(key), key));
+    select.onchange = () => {
+      if (select.value) addStop(select.value);
+    };
+  }
+  function describe() {
+    el("length").textContent = route ? lengthLabel(route.meters) : "不可达";
+    const minutes = route ? route.meters / speed() / 60 : 0;
+    el("duration").textContent = route ? minutes.toFixed(1) + " 分钟" : "—";
+    let text = "当前路线不可达，请解除封路或调整任务。";
+    if (route) {
+      const best = isOptimal ? route : planRoute(network, stops, blocked, true);
+      const saved = route.originalMeters - best.meters;
+      text =
+        saved > 0.5
+          ? (isOptimal ? "比添加顺序少走 " : "调整顺序可少走 ") +
+            lengthLabel(saved) +
+            "（" +
+            ((100 * saved) / route.originalMeters).toFixed(1) +
+            "%）"
+          : "当前顺序已是最短路线";
+      if (!route.meters) text = "起终点重合，请添加巡检点或更改终点。";
+      if (blocked.size && route.meters) {
+        const base = planRoute(network, stops, new Set(), isOptimal);
+        const extra = route.meters - base.meters;
+        text +=
+          extra > 0.5
+            ? "。封路绕行增加 " + lengthLabel(extra)
+            : "。封路未增加里程";
+      }
+    }
+    el("comparison").textContent = text;
+  }
+  function replan() {
+    distance = 0;
+    pause();
+    route = planRoute(network, stops, blocked, isOptimal);
+    const order = route?.order ?? stops;
+    drawStops(order);
+    map.render(order, route, blocked);
+    refreshCoverage(stops, blocked, isOptimal, route);
+    el("manual").setAttribute("aria-pressed", String(!isOptimal));
+    el("optimal").setAttribute("aria-pressed", String(isOptimal));
+    barrier.replaceChildren(
+      option(blocked.size ? "已封闭 " + blocked.size + " 段" : "全部通行", ""),
+    );
+    for (const road of network.roads.values())
+      barrier.add(
+        option(
+          (blocked.has(road.id) ? "恢复 " : "封闭 ") + legName(road),
+          road.id,
+        ),
+      );
+    el("clearBlocked").hidden = !blocked.size;
+    const legs = el("legs");
+    legs.replaceChildren();
+    for (const leg of route?.legs ?? []) {
+      const item = document.createElement("li");
+      item.textContent =
+        leg.from.slice(-2) +
+        " → " +
+        leg.to.slice(-2) +
+        "　" +
+        lengthLabel(leg.meters) +
+        " · " +
+        leg.roads.map((id) => "R" + id.slice(-2)).join(" / ");
+      legs.append(item);
+    }
+    el("download").disabled = play.disabled = scrub.disabled = !route?.meters;
+    describe();
+    refreshVehicle();
+    setMode(mode);
+    if (!route) status("路网已断开，红色虚线为封闭路段。");
+  }
+  function refreshVehicle() {
+    if (!route?.meters) {
+      el("progress").textContent = "暂无可行路线";
+      el("odo").textContent = "";
+      scrub.value = "0";
+      return;
+    }
+    map.move(route, distance);
+    const next = route.legs.find((leg) => leg.arrival > distance);
+    const message = next ? "下一站　" + nameOf(next.to) : "已到达终点";
+    if (el("progress").textContent !== message)
+      el("progress").textContent = message;
+    el("odo").textContent =
+      Math.round(distance) + " / " + lengthLabel(route.meters);
+    scrub.value = String(Math.round((distance / route.meters) * 1000));
+  }
+  function updatePlay() {
+    play.querySelector("span").textContent = animation
+      ? "暂停模拟"
+      : !distance
+        ? "开始模拟"
+        : distance >= route?.meters
+          ? "重新模拟"
+          : "继续模拟";
+    play
+      .querySelector("path")
+      .setAttribute(
+        "d",
+        animation ? "M6 5h4v14H6zM15 5h4v14h-4z" : "M6 4v16l14-8Z",
+      );
+  }
+  function pause() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    updatePlay();
+  }
+  function tick(now) {
+    if (document.hidden || !el("patrol").getClientRects().length) {
+      pause();
+      return;
+    }
+    distance = Math.min(
+      route.meters,
+      distance + ((now - lastTick) / 1000) * speed() * Number(el("rate").value),
+    );
+    lastTick = now;
+    refreshVehicle();
+    if (distance >= route.meters) pause();
+    else animation = requestAnimationFrame(tick);
+  }
+  play.onclick = () => {
+    if (animation) {
+      pause();
+      return;
+    }
+    if (distance >= route.meters) distance = 0;
+    lastTick = performance.now();
+    animation = requestAnimationFrame(tick);
+    updatePlay();
+  };
+  scrub.oninput = () => {
+    distance = (route.meters * Number(scrub.value)) / 1000;
+    pause();
+    refreshVehicle();
+  };
+  for (const b of root.querySelectorAll("[data-mode]"))
+    b.onclick = () => setMode(b.dataset.mode);
+  el("manual").onclick = () => {
+    isOptimal = false;
+    replan();
+  };
+  el("optimal").onclick = () => {
+    isOptimal = true;
+    replan();
+  };
+  el("swap").onclick = () => {
+    stops.reverse();
+    replan();
+  };
+  barrier.onchange = () => {
+    if (barrier.value) toggleBlock(barrier.value);
+  };
+  el("clearBlocked").onclick = () => {
+    blocked.clear();
+    replan();
+  };
+  el("speed").onchange = describe;
+  function reset() {
+    stops = preset(car.selectedIndex);
+    isOptimal = true;
+    mode = "visit";
+    el("speed").value = "10";
+    el("rate").value = "20";
+    el("fit").click();
+    replan();
+  }
+  car.onchange = reset;
+  el("restore").onclick = () => {
+    blocked.clear();
+    reset();
+  };
+  el("download").onclick = () => {
+    const task = {
+      car: car.selectedIndex + 1,
+      coordinateFrame: "MODEL_ALGORITHM_METERS",
+      speedKmh: Number(el("speed").value),
+      seconds: route.meters / speed(),
+      blocked: [...blocked],
+      ...route,
+    };
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(task, null, 2)], { type: "application/json" }),
+    );
+    link.download = "巡检路线.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && animation) pause();
+  });
+  replan();
+}
+
+if (document.getElementById("patrol")) {
+  const target = new URL("/staff/index.html", location.origin);
+  if (location.port === "5173") target.searchParams.set("park", "1");
+  target.hash = "flow";
+  location.replace(target.href);
+}

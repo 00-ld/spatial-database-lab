@@ -1,804 +1,313 @@
-// Every surface uses the same complete, server-keyed result. Do not round to group.
-export function inspectionGroups(result) {
-  const groups = new Map();
-  for (const point of result.points) {
-    if (!point.group_id || groups.has(point.group_id))
-      throw new Error("坐标组标识重复或缺失");
-    groups.set(point.group_id, { ...point, rows: [] });
-  }
-  const seen = new Set();
-  const ordered = new Set();
-  for (const device of result.checklist) {
-    const group = groups.get(device.group_id);
-    if (
-      !group ||
-      !device.device_id ||
-      seen.has(device.device_id) ||
-      device.x !== group.x ||
-      device.y !== group.y
-    )
-      throw new Error("设备清单和地图坐标组不一致");
-    seen.add(device.device_id);
-    group.rows.push(device);
-    ordered.add(group);
-  }
-  if (
-    seen.size !== result.total ||
-    ordered.size !== groups.size ||
-    [...groups.values()].some((group) => group.rows.length !== group.devices)
-  )
-    throw new Error("设备清单不完整");
-  return [...ordered].map((group, i) => ({
-    ...group,
-    label: "坐标组 " + (i + 1),
-  }));
+/** @typedef {{id:number,x:number,y:number,z:number,u:number,v:number,w:number}} FlowPoint */
+/** @param {FlowPoint} point */
+function magnitude(point) {
+  return Math.hypot(point.u, point.v, point.w);
 }
-
-export function inspectionCsv({ center, groups, selectedDevice }) {
-  const rows = [
-    [
-      "核查中心",
-      selectedDevice?.device_id ?? "地图选点",
-      "中心 X",
-      center.x,
-      "中心 Y",
-      center.y,
-      "半径（米）",
-      center.radius,
-      "坐标系",
-      "EPSG:4547",
-    ],
-    ["分组说明", "按平面坐标分组；现场位置待核对"],
-    [
-      "坐标组",
-      "组标识",
-      "设备 X（米）",
-      "设备 Y（米）",
-      "设备编号",
-      "关联模型",
-      "监测指标",
-      "安装高度（米）",
-      "平面距离（米）",
-      "核对结果",
-      "备注",
-    ],
-    ...groups.flatMap((group) =>
-      group.rows.map((device) => [
-        group.label,
-        group.group_id,
-        device.x,
-        device.y,
-        device.device_id,
-        device.model_name ?? "",
-        device.indicators ?? "",
-        device.height_m ?? "",
-        device.distance_m.toFixed(3),
-        "",
-        "",
-      ]),
-    ),
-  ];
+/** @param {FlowPoint} point @param {number} angle @param {boolean} isSlice */
+export function projectPoint(point, angle, isSlice) {
+  const x = (point.x - 458037.93) / 20,
+    y = (point.y - 3854594.9) / 20;
+  if (isSlice) return { x, y: -y };
+  return {
+    x: x * Math.cos(angle) - y * Math.sin(angle),
+    y:
+      -0.28 * (x * Math.sin(angle) + y * Math.cos(angle)) -
+      (point.z - 28.5) * 0.245,
+  };
+}
+function color(t) {
+  const a = t < 0.5 ? [173, 202, 208] : [65, 183, 172],
+    b = t < 0.5 ? [65, 183, 172] : [0, 102, 91];
   return (
-    "\ufeff" +
-    rows
-      .map((row) =>
-        row
-          .map((value) => {
-            const raw = String(value);
-            const safe = /^[\s\uFEFF]*[=+@-]/.test(raw) ? "'" + raw : raw;
-            return '"' + safe.replaceAll('"', '""') + '"';
-          })
-          .join(","),
-      )
-      .join("\r\n")
+    "rgb(" +
+    a
+      .map((v, i) => Math.round(v + (b[i] - v) * (t < 0.5 ? t * 2 : t * 2 - 1)))
+      .join(",") +
+    ")"
   );
 }
-
+function renderTimings(target, timings) {
+  const max = Math.max(...timings.map((t) => t.median_us));
+  target.replaceChildren(
+    ...["单层局部", "双层局部", "全部四层"].map((label, i) => {
+      const pair = timings.filter((t) => t.scenario === i + 1);
+      const [before, after] = ["before", "after"].map(
+        (phase) => pair.find((t) => t.phase === phase).median_us,
+      );
+      const group = document.createElement("article"),
+        title = document.createElement("div"),
+        change = document.createElement("em");
+      change.textContent =
+        (after > before ? "增加 " : "减少 ") +
+        Math.abs(100 * (after / before - 1)).toFixed(1) +
+        "%";
+      if (after > before) change.className = "slower";
+      title.append(label + " · " + pair[0].hits + " 点", change);
+      group.append(title);
+      [before, after].forEach((value, j) => {
+        const line = document.createElement("div"),
+          bar = document.createElement("progress"),
+          num = document.createElement("span");
+        bar.max = max;
+        bar.value = value;
+        bar.className = j ? "after" : "before";
+        bar.setAttribute("aria-label", label + (j ? "建索引后" : "建索引前"));
+        num.textContent = value.toFixed(3);
+        line.append(bar, num);
+        group.append(line);
+      });
+      return group;
+    }),
+  );
+}
 /** @param {Document|ShadowRoot} root @param {string} origin */
-export function mountInspection(root, origin, initialPoint = null) {
-  const byId = (id) => root.getElementById(id);
-  const form = /** @type {HTMLFormElement} */ (
-    root.querySelector("form#params")
-  );
-  const map = byId("map");
-  function field(name) {
-    const input = form.elements.namedItem(name);
-    if (!(input instanceof HTMLInputElement)) throw new Error("找不到查询参数");
-    return input;
-  }
-  const layers = [
-    ["showBase", "park"],
-    ["showLines", "lines", "inside"],
-    ["showPoints", "points"],
-  ];
-  // 竞赛版模型原点 (457527.93, 3854574.9)，底图向西延伸 80 米、向北延伸 420 米。
-  const park = Object.freeze({
-    west: 457447.93,
-    north: 3854994.9,
-    width: 1000,
-    height: 540,
-  });
-
-  function showRows(id, rows, columnCount, onFocus) {
-    const body = byId(id);
-    if (!(body instanceof HTMLTableSectionElement))
-      throw new Error("缺少结果表");
-    body.replaceChildren();
-    if (!rows.length) {
-      const cell = body.insertRow().insertCell();
-      cell.colSpan = columnCount;
-      cell.textContent = "范围内没有匹配记录";
-    }
-    rows.forEach((values, index) => {
-      const row = body.insertRow();
-      for (const value of values) row.insertCell().textContent = value;
-      if (onFocus) {
-        row.tabIndex = 0;
-        row.onclick = row.onmouseenter = row.onfocus = () => onFocus(index);
-        row.onkeydown = (event) => {
-          if (event.key === "Enter") onFocus(index);
-        };
-        row.onmouseleave = row.onblur = () => clearFocus();
-      }
-    });
-  }
-  function clearFocus() {
-    byId("focus").setAttribute("visibility", "hidden");
-    root
-      .querySelectorAll(".highlight")
-      .forEach((item) => item.classList.remove("highlight"));
-  }
-  function setAttrs(shape, attributes) {
-    for (const [key, value] of Object.entries(attributes))
-      shape.setAttribute(key, String(value));
-  }
-  function shape(parent, name, attributes) {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", name);
-    setAttrs(el, attributes);
-    byId(parent).append(el);
-    return el;
-  }
-  function syncLayers() {
-    for (const [checkbox, ...groups] of layers) {
-      const toggle = byId(checkbox);
-      if (!(toggle instanceof HTMLInputElement))
-        throw new Error("缺少图层开关");
-      for (const id of groups)
-        byId(id).setAttribute(
-          "visibility",
-          toggle.checked ? "visible" : "hidden",
-        );
-    }
-  }
-  function drawMap(edges, result, groups, center, zoom, isOverview, onGroup) {
-    const left = 0,
-      right = map.clientWidth;
-    const width = right - left,
-      height = map.clientHeight;
-    const originX = (left + right) / 2,
-      originY = height / 2;
-    const x = isOverview ? park.west + park.width / 2 : center.x;
-    const y = isOverview ? park.north - park.height / 2 : center.y;
-    const factor = isOverview
-      ? Math.min(width / 1050, (height - 156) / 560)
-      : (zoom * Math.min(width - 44, height - 170)) /
-        Math.max(2.3 * center.radius, 150);
-    const project = (px, py) => [
-      originX + (px - x) * factor,
-      originY - (py - y) * factor,
-    ];
-    const [bx, by] = project(park.west, park.north);
-    setAttrs(byId("park"), {
-      x: bx,
-      y: by,
-      width: park.width * factor,
-      height: park.height * factor,
-    });
-    const [cx, cy] = project(center.x, center.y);
-    for (const id of ["zone", "cut"])
-      setAttrs(byId(id), { cx, cy, r: center.radius * factor });
-    byId("pin").setAttribute("transform", `translate(${cx} ${cy})`);
-    const hits = new Set(result.roads.map((r) => r.edge_id));
-    for (const id of ["lines", "inside", "points"]) byId(id).replaceChildren();
-    for (const edge of edges) {
-      const points = edge.geometry.coordinates
-        .map(([px, py]) => project(px, py).join(","))
-        .join(" ");
-      shape("lines", "polyline", { points });
-      if (hits.has(edge.properties.id))
-        shape("inside", "polyline", {
-          points,
-          id: "road-" + edge.properties.id,
-        });
-    }
-    const highlight = (point, label) => {
-      const [u, v] = project(point.x, point.y);
-      setAttrs(byId("focus"), {
-        visibility: "visible",
-        transform: `translate(${u} ${v})`,
-      });
-      byId("tip").textContent = label;
-    };
-    for (const point of groups) {
-      const [px, py] = project(point.x, point.y);
-      const dot = shape("points", "circle", {
-        cx: px,
-        cy: py,
-        r: isOverview ? 3 : 5.5,
-        stroke: "#143f32",
-        "stroke-width": 2,
-        fill: "#a3f3cb",
-        tabindex: "0",
-        role: "button",
-        "data-group-id": point.group_id,
-        "aria-label": point.label + "，" + point.devices + " 台设备",
-      });
-      dot.addEventListener("mouseenter", () =>
-        highlight(point, point.devices + " 台设备"),
-      );
-      dot.addEventListener("click", (event) => {
-        event.stopPropagation();
-        onGroup(point.group_id);
-      });
-      dot.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onGroup(point.group_id);
-        }
-      });
-      dot.addEventListener("mouseleave", () =>
-        byId("focus").setAttribute("visibility", "hidden"),
-      );
-    }
-    byId("focus").setAttribute("visibility", "hidden");
-    const meters = Math.pow(2, Math.floor(Math.log2(86 / factor)));
-    byId("scale").textContent = meters + " 米";
-    byId("scale").style.width = meters * factor + "px";
-    byId("fit").setAttribute("aria-pressed", String(isOverview));
-    byId("zoomIn").toggleAttribute("disabled", !isOverview && zoom >= 4);
-    byId("zoomOut").toggleAttribute("disabled", isOverview || zoom <= 0.25);
-    return {
-      locateRoad: (index) => {
-        clearFocus();
-        byId("road-" + result.roads[index].edge_id)?.classList.add("highlight");
-      },
-      locateGroup: (group) =>
-        highlight(group, group.label + " · " + group.devices + " 台设备"),
-      pick: (px, py) => [
-        x + (px - originX) / factor,
-        y - (py - originY) / factor,
-      ],
-    };
-  }
-  async function fetchJson(url, signal) {
-    const timeout = AbortSignal.timeout(20000);
-    const response = await fetch(url, {
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
-    if (!response.ok)
-      throw new Error(
-        response.status === 400
-          ? "参数越界或小数超过六位"
-          : "请求失败 " + response.status,
-      );
-    return response.json();
-  }
-  function start() {
-    let snapshot,
-      view,
-      edges,
-      selectedDevice = null;
-    const records = [];
-    const pickPoint = (point) => {
-      selectedDevice = point.device_id ? point : null;
-      keyword.value = selectedDevice?.device_id ?? "";
-      field("x").value = point.x.toFixed(6);
-      field("y").value = point.y.toFixed(6);
-      executeQuery();
-    };
-    const panel = byId("drawer");
-    const coords = byId("coords");
-    if (
-      !(panel instanceof HTMLDialogElement) ||
-      !(coords instanceof HTMLDetailsElement)
+export function mountFlow(root, origin, loadFrame) {
+  const el = (id) => root.getElementById(id);
+  const slider = el("frame"),
+    grid = el("grid"),
+    prev = el("prevFrame"),
+    next = el("nextFrame");
+  if (
+    !(
+      slider instanceof HTMLInputElement &&
+      grid instanceof HTMLCanvasElement &&
+      prev instanceof HTMLButtonElement &&
+      next instanceof HTMLButtonElement
     )
-      throw new Error("查询面板缺失");
-    const drawer = panel;
-    drawer.addEventListener("click", (event) => {
-      if (event.target !== drawer) return;
-      const bounds = drawer.getBoundingClientRect();
-      if (
-        event.clientX < bounds.left ||
-        event.clientX > bounds.right ||
-        event.clientY < bounds.top ||
-        event.clientY > bounds.bottom
-      )
-        drawer.close();
-    });
-    const initial = new URLSearchParams(location.search);
-    if (initial.has("x") || initial.has("y")) {
-      for (const name of ["x", "y"])
-        field(name).value = initial.get(name) ?? "";
-      if (!form.checkValidity()) coords.open = true;
-    }
-    drawer.addEventListener("close", () => {
-      byId("sheet").hidden = true;
-      byId("sheet").replaceChildren();
-    });
-    byId("close").onclick = () => drawer.close();
-    byId("sql").onclick = async () => {
-      byId("code").hidden = false;
-      byId("drawerTitle").textContent = "空间查询 SQL";
-      byId("saved").replaceChildren();
-      byId("hint").textContent = snapshot
-        ? "当前结果参数 · X " +
-          snapshot.center.x +
-          "　Y " +
-          snapshot.center.y +
-          "　半径 " +
-          snapshot.center.radius +
-          " 米　·　相交模型外接矩形 " +
-          snapshot.result.models +
-          " 个（实验指标）"
-        : "尚无成功的查询";
-      byId("code").textContent = "正在读取 SQL…";
-      drawer.showModal();
-      try {
-        const response = await fetch(new URL("/query.sql", origin), {
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!response.ok) throw new Error("SQL 文件读取失败");
-        const sql = await response.text();
-        if (!byId("code").hidden) byId("code").textContent = sql;
-      } catch (error) {
-        byId("code").textContent = error.message;
-      }
-    };
-    byId("history").onclick = () => {
-      byId("drawerTitle").textContent = "查询记录";
-      byId("code").hidden = true;
-      byId("hint").textContent = records.length
-        ? "仅保留本次打开页面后的最近 10 次成功查询。选择一条重新执行。"
-        : "还没有成功的查询。";
-      byId("saved").replaceChildren();
-      for (const record of records) {
-        const item = document.createElement("button");
-        const { center, total, roads } = record;
-        item.textContent =
-          "半径 " +
-          center.radius +
-          " 米　·　" +
-          total +
-          " 台设备　·　" +
-          roads +
-          " 条路段　　X " +
-          center.x +
-          "　Y " +
-          center.y;
-        item.onclick = () => {
-          for (const key of ["x", "y", "radius"])
-            field(key).value = String(center[key]);
-          drawer.close();
-          selectedDevice = record.selectedDevice;
-          keyword.value = selectedDevice?.device_id ?? "";
-          executeQuery();
-        };
-        byId("saved").append(item);
-      }
-      drawer.showModal();
-    };
-    for (const [id, isDevices] of [
-      ["tabDevices", true],
-      ["tabRoads", false],
-    ]) {
-      byId(id).onclick = () => {
-        byId("deviceList").hidden = !isDevices;
-        byId("roadList").hidden = !!isDevices;
-        byId("tabDevices").setAttribute("aria-pressed", String(isDevices));
-        byId("tabRoads").setAttribute("aria-pressed", String(!isDevices));
-        clearFocus();
-      };
-    }
-    form.addEventListener(
-      "invalid",
-      (e) => {
-        if (e.target instanceof Node && coords.contains(e.target))
-          coords.open = true;
-      },
-      true,
+  )
+    throw new Error("缺少流场控件");
+  const pen = grid.getContext("2d");
+  if (!pen) throw new Error("画布不可用");
+  const heights = [13, 20, 30, 44];
+  const initialAngle = -0.52;
+  let angle = initialAngle,
+    height = 0,
+    selectedId = 0,
+    version = 0;
+  /** @type {FlowPoint[]} */
+  let points = [];
+  /** @type {{x:number,y:number,point:FlowPoint}[]} */
+  let cells = [];
+  const visible = () => points.filter((p) => !height || p.z === height);
+  const draw = () => {
+    const width = grid.clientWidth,
+      h = grid.clientHeight;
+    if (!width || !h || !points.length) return;
+    const scale = Math.min(devicePixelRatio, 2);
+    grid.width = Math.round(width * scale);
+    grid.height = Math.round(h * scale);
+    pen.setTransform(scale, 0, 0, scale, 0, 0);
+    const unit = Math.min(
+      width / (height ? 15 : width < 480 ? 25 : 23),
+      h / (height ? 15 : 13.8),
     );
-    root.addEventListener("click", (e) => {
-      if (e.target instanceof Node && !coords.contains(e.target))
-        coords.removeAttribute("open");
-    });
-    let zoom = 1,
-      isOverview = false,
-      requestId = 0,
-      pending,
-      current = false;
-    const status = byId("status");
-    function render() {
-      if (!snapshot || map.clientWidth < 1 || map.clientHeight < 1) return;
-      const { result, groups, center } = snapshot;
-      view = drawMap(
-        edges,
-        result,
-        groups,
-        center,
-        zoom,
-        isOverview,
-        openGroup,
-      );
-    }
-    function changeZoom(value, overview = false) {
-      zoom = Math.max(0.25, Math.min(4, value));
-      isOverview = overview;
-      render();
-    }
-    const matches = byId("matches");
-    const search = root.querySelector("#search");
-    const searchField = byId("keyword");
-    if (
-      !(searchField instanceof HTMLInputElement) ||
-      !(search instanceof HTMLFormElement)
-    )
-      throw new Error("设备搜索不可用");
-    const keyword = searchField;
-    const layerMenu = byId("layerMenu");
-    root.addEventListener("click", (event) => {
-      if (event.target instanceof Node && !layerMenu.contains(event.target))
-        layerMenu.removeAttribute("open");
-    });
-    root.addEventListener("keydown", (event) => {
-      if (!(event instanceof KeyboardEvent) || drawer.open) return;
-      if (event.key === "Escape") {
-        if (!matches.hidden) {
-          closeMatches();
-          keyword.focus();
-        }
-        for (const popover of [coords, layerMenu]) {
-          if (!popover.hasAttribute("open")) continue;
-          popover.removeAttribute("open");
-          popover.querySelector("summary").focus();
-        }
-      }
-      if (matches.hidden || !(event.target instanceof HTMLElement)) return;
-      if (event.target !== keyword && !matches.contains(event.target)) return;
-      const options = Array.from(matches.querySelectorAll("button"));
-      if (!options.length || !["ArrowDown", "ArrowUp"].includes(event.key))
-        return;
-      event.preventDefault();
-      const index = options.findIndex((option) => option === event.target);
-      const next = index + (event.key === "ArrowDown" ? 1 : -1);
-      if (next < 0) keyword.focus();
-      else options[Math.min(next, options.length - 1)].focus();
-    });
-    let searchId = 0;
-    function closeMatches() {
-      matches.hidden = true;
-      searchId++;
-    }
-    root.addEventListener("click", (e) => {
-      if (e.target instanceof Element && !e.target.closest(".lookup"))
-        closeMatches();
-    });
-    keyword.addEventListener("input", closeMatches);
-    keyword.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeMatches();
-    });
-    async function searchDevices(page) {
-      const text = keyword.value.trim();
-      const id = ++searchId;
-      matches.hidden = false;
-      if (!text) {
-        matches.textContent = "请输入设备编号或模型名";
-        return;
-      }
-      const url = new URL("/api/devices", origin);
-      url.searchParams.set("keyword", text);
-      url.searchParams.set("page", String(page));
-      matches.textContent = "正在检索…";
-      try {
-        const found = await fetchJson(url);
-        if (id !== searchId) return;
-        matches.textContent = found.length
-          ? ""
-          : page === 1
-            ? "未找到匹配设备，请换一个编号。"
-            : "没有更多设备";
-        for (const row of found) {
-          const item = document.createElement("button");
-          item.textContent = [
-            row.device_id,
-            row.model_name ?? "未关联",
-            row.kind,
-          ].join("　·　");
-          item.onclick = () => {
-            closeMatches();
-            keyword.value = row.device_id;
-            pickPoint(row);
-          };
-          matches.append(item);
-        }
-        for (const n of [page - 1, page + 1]) {
-          if (n < 1 || (n > page && found.length < 12)) continue;
-          const item = document.createElement("button");
-          item.textContent = n < page ? "上一页" : "下一页";
-          item.onclick = () => searchDevices(n);
-          matches.append(item);
-        }
-      } catch {
-        if (id !== searchId) return;
-        const retry = document.createElement("button");
-        retry.textContent = "设备查找失败，点击重试";
-        retry.onclick = () => searchDevices(page);
-        matches.replaceChildren(retry);
-      }
-    }
-    search.onsubmit = (e) => {
-      e.preventDefault();
-      searchDevices(1);
-    };
-    function showQueryState(state, message = "") {
-      const loading = state === "loading";
-      const notice = byId("queryState");
-      byId("query").setAttribute("aria-busy", String(loading));
-      byId("query").toggleAttribute("disabled", loading);
-      byId("skeleton").hidden = !loading;
-      notice.hidden = !message;
-      notice.classList.toggle("error", state === "error");
-      byId("feedback").textContent = message;
-    }
-    byId("retryQuery").onclick = () => executeQuery();
-    byId("skipMap").onclick = () => byId("panelTitle").focus();
-    function invalidateActions(message) {
-      current = false;
-      for (const key of ["list", "download"])
-        byId(key).toggleAttribute("disabled", true);
-      byId("deviceList").inert = true;
-      byId("roadList").inert = true;
-      if (message) status.textContent = message;
-    }
-    function markEdited() {
-      requestId++;
-      pending?.abort();
-      pending = undefined;
-      status.classList.remove("error");
-      showQueryState("edited", "参数已修改，请重新核查后导出。");
-      invalidateActions("参数已修改，结果未更新。请重新核查。");
-    }
-    function openGroup(id) {
-      if (!current) return;
-      const group = snapshot.groups.find((entry) => entry.group_id === id);
-      const panel = groupNodes.get(id);
-      if (!group || !panel) return;
-      byId("tabDevices").click();
-      panel.open = true;
-      panel.querySelector("summary").focus();
-      panel.scrollIntoView({ block: "nearest" });
-      view?.locateGroup(group);
-    }
-    const groupNodes = new Map();
-    function renderGroups(groups) {
-      const list = byId("devices");
-      list.replaceChildren();
-      groupNodes.clear();
-      for (const group of groups) {
-        const item = document.createElement("details");
-        item.className = "inspection-group";
-        item.dataset.groupId = group.group_id;
-        groupNodes.set(group.group_id, item);
-        const summary = document.createElement("summary");
-        item.open = group === groups[0];
-        const count = document.createElement("span");
-        count.textContent = group.devices + " 台设备";
-        summary.append(group.label, count);
-        const coordinates = document.createElement("small");
-        coordinates.textContent = "X " + group.x + "，Y " + group.y;
-        summary.append(coordinates);
-        summary.addEventListener("focus", () => view?.locateGroup(group));
-        item.append(summary);
-        for (const entry of group.rows) {
-          const row = document.createElement("div");
-          row.className = "inspection-device";
-          row.dataset.deviceId = entry.device_id;
-          const title = document.createElement("strong");
-          title.textContent = entry.device_id;
-          const description = document.createElement("p");
-          description.textContent =
-            (entry.model_name ?? "未关联模型") +
-            " · 高度 " +
-            (entry.height_m ?? "—") +
-            " 米 · 平面距离 " +
-            entry.distance_m.toFixed(3) +
-            " 米";
-          const indicators = document.createElement("p");
-          indicators.textContent =
-            "监测指标：" + (entry.indicators ?? "未记录");
-          const centerButton = document.createElement("button");
-          centerButton.type = "button";
-          centerButton.textContent = "设为中心";
-          centerButton.setAttribute(
-            "aria-label",
-            "以 " + entry.device_id + " 为核查中心",
-          );
-          centerButton.onclick = () => pickPoint(entry);
-          row.append(title, description, indicators, centerButton);
-          item.append(row);
-        }
-        list.append(item);
-      }
-      byId("empty").hidden = groups.length !== 0;
-      byId("deviceList").scrollTop = 0;
-    }
-    byId("list").onclick = () => {
-      if (!current) return;
-      byId("tabDevices").click();
-      if (snapshot.groups.length) openGroup(snapshot.groups[0].group_id);
-      else byId("deviceList").focus();
-    };
-    let toastTimer;
-    byId("download").onclick = () => {
-      if (!current) return;
-      const { radius } = snapshot.center;
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(
-        new Blob([inspectionCsv(snapshot)], { type: "text/csv;charset=utf-8" }),
-      );
-      link.download = "设备点位核对-" + radius + "米.csv";
-      link.click();
-      const toast = byId("toast");
-      toast.textContent =
-        "已生成 " + snapshot.result.total + " 台设备的核对清单";
-      window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => {
-        toast.textContent = "";
-      }, 2800);
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    };
-
-    async function executeQuery() {
-      if (!form.reportValidity()) {
-        markEdited();
-        return;
-      }
-      const id = ++requestId;
-      pending?.abort();
-      const controller = new AbortController();
-      pending = controller;
-      const params = new URLSearchParams({ mode: "inspection" });
-      for (const key of ["x", "y", "radius"]) params.set(key, field(key).value);
-      const center = {
-        x: field("x").valueAsNumber,
-        y: field("y").valueAsNumber,
-        radius: field("radius").valueAsNumber,
+    const project = (p) => {
+      const q = projectPoint(p, angle, !!height);
+      return {
+        x: width / 2 + (!height && width < 480 ? 9 : 0) + q.x * unit,
+        y: h / 2 + q.y * unit,
       };
-      if (
-        selectedDevice &&
-        (center.x !== Number(selectedDevice.x.toFixed(6)) ||
-          center.y !== Number(selectedDevice.y.toFixed(6)))
-      )
-        selectedDevice = null;
-      const queriedDevice = selectedDevice;
-      coords.removeAttribute("open");
-      status.classList.remove("error");
-      showQueryState("loading");
-      invalidateActions("正在执行空间查询…");
-      try {
-        const url = new URL("/api/query", origin);
-        url.search = params.toString();
-        const [result, roads] = await Promise.all([
-          fetchJson(url, controller.signal),
-          edges ??
-            fetchJson(
-              new URL("/edges.geojson", origin),
-              controller.signal,
-            ).then((r) => r.features),
-        ]);
-        if (id !== requestId) return;
-        const groups = inspectionGroups(result);
-        edges = roads;
-        snapshot = { result, groups, center, selectedDevice: queriedDevice };
-        byId("target").textContent = queriedDevice
-          ? "中心设备  " +
-            queriedDevice.device_id +
-            "  /  " +
-            (queriedDevice.model_name ?? "未关联模型") +
-            "  ·  含中心设备"
-          : "搜索设备或在地图选点，按平面距离筛选附近设备。";
-        byId("summary").textContent =
-          result.total + " 台设备  ·  " + groups.length + " 个坐标组";
-        records.unshift({
-          selectedDevice: queriedDevice,
-          center,
-          total: result.total,
-          roads: result.roads.length,
-        });
-        if (records.length > 10) records.pop();
-        renderGroups(groups);
-        changeZoom(1);
-        byId("radius").textContent = "半径 " + center.radius + " 米";
-        byId("roads").textContent =
-          "范围内道路共 " +
-          result.roads.reduce((sum, row) => sum + row.inside_m, 0).toFixed(2) +
-          " 米，仅作地图参考。";
-        showRows(
-          "segments",
-          result.roads.map((r) => [r.edge_id, r.inside_m.toFixed(2)]),
-          2,
-          (index) => view?.locateRoad(index),
-        );
-        current = true;
-        showQueryState("ready");
-        byId("deviceList").inert = false;
-        byId("roadList").inert = false;
-        for (const key of ["list", "download"])
-          byId(key).toggleAttribute("disabled", false);
-        status.textContent = `X ${center.x}　Y ${center.y}　半径 ${center.radius} 米`;
-      } catch (error) {
-        if (id !== requestId) return;
-        status.classList.add("error");
-        const reason =
-          "核查失败，" +
-          (error.name === "TimeoutError"
-            ? "请求超时，请重试。"
-            : error instanceof TypeError
-              ? "无法连接空间服务，请检查服务后重试。"
-              : error.message);
-        showQueryState("error", reason);
-        invalidateActions(snapshot ? "上次图示仅供参考，不能导出。" : reason);
-      } finally {
-        if (id === requestId) pending = undefined;
+    };
+    const active = visible();
+    let selected = active.find((p) => p.id === selectedId);
+    if (!selected) {
+      const old = points.find((p) => p.id === selectedId);
+      selected =
+        active.find((p) => p.x === old?.x && p.y === old?.y) ??
+        active.reduce((a, b) => (magnitude(a) >= magnitude(b) ? a : b));
+      selectedId = selected.id;
+    }
+    const peak = Math.max(...points.map(magnitude));
+    cells = [];
+    for (const z of heights) {
+      if (height && height !== z) continue;
+      const layer = active.filter((p) => p.z === z);
+      const toScreen = (x, y) =>
+        project({ x: 458037.93 + x * 20, y: 3854594.9 + y * 20, z });
+      const corners = [
+        toScreen(-6.5, -7),
+        toScreen(6.5, -7),
+        toScreen(6.5, 7),
+        toScreen(-6.5, 7),
+      ];
+      pen.beginPath();
+      for (const c of corners) pen.lineTo(c.x, c.y);
+      pen.closePath();
+      pen.fillStyle = "rgba(215,237,234,0.52)";
+      pen.fill();
+      pen.strokeStyle = "#92bfba";
+      pen.lineWidth = 1;
+      pen.stroke();
+      if (!height) {
+        const edge = corners.reduce((a, b) => (a.x < b.x ? a : b));
+        pen.font = "600 12px sans-serif";
+        pen.fillStyle = "#3c605c";
+        pen.textAlign = "right";
+        pen.fillText(z + " m", edge.x - 6, edge.y + 4);
+      }
+      for (const point of layer) {
+        const { x, y } = project(point);
+        cells.push({ x, y, point });
+        const speed = magnitude(point);
+        pen.fillStyle = color(peak ? speed / peak : 0);
+        pen.beginPath();
+        pen.arc(x, y, unit * (height ? 0.34 : 0.135), 0, Math.PI * 2);
+        pen.fill();
+        const planar = Math.hypot(point.u, point.v);
+        if (height && planar > 0) {
+          pen.save();
+          pen.translate(x, y);
+          pen.rotate(Math.atan2(-point.v, point.u));
+          pen.scale(unit, unit);
+          pen.beginPath();
+          pen.moveTo(-0.2, 0);
+          pen.lineTo(0.19, 0);
+          pen.moveTo(0.04, -0.13);
+          pen.lineTo(0.19, 0);
+          pen.lineTo(0.04, 0.13);
+          pen.strokeStyle = "#fff";
+          pen.lineWidth = 0.055;
+          pen.stroke();
+          pen.restore();
+        }
       }
     }
-    form.addEventListener("input", markEdited);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      executeQuery();
-    });
-    form.addEventListener("reset", () => {
-      selectedDevice = null;
-      keyword.value = "";
-      markEdited();
-      const id = requestId;
-      setTimeout(() => {
-        if (requestId === id) executeQuery();
-      }, 0);
-    });
-    byId("example").onclick = () => {
-      field("radius").value = "100";
-      executeQuery();
+    const pos = project(selected);
+    pen.beginPath();
+    pen.arc(pos.x, pos.y, unit * (height ? 0.43 : 0.25), 0, Math.PI * 2);
+    pen.lineWidth = 5;
+    pen.strokeStyle = "white";
+    pen.stroke();
+    pen.lineWidth = 2.8;
+    pen.strokeStyle = "#e07b22";
+    pen.stroke();
+    el("peak").textContent = peak.toFixed(3);
+    el("point").textContent = "#" + selected.id;
+    for (const k of ["x", "y", "z"])
+      el(k).textContent = selected[k].toFixed(k === "z" ? 0 : 2) + " m";
+    for (const k of ["u", "v", "w"]) el(k).textContent = selected[k].toFixed(4);
+    el("speed").textContent = magnitude(selected).toFixed(4);
+    el("hint").textContent = height
+      ? "北向上，箭头表示水平方向"
+      : "拖动旋转 · 高度方向放大显示";
+    for (const btn of el("levels").querySelectorAll("button"))
+      btn.setAttribute("aria-pressed", String(Number(btn.value) === height));
+  };
+  for (const z of [0, ...heights]) {
+    const button = document.createElement("button");
+    button.textContent = z ? z + " m" : "三维";
+    button.value = String(z);
+    button.onclick = () => {
+      height = z;
+      draw();
     };
-    byId("fit").onclick = () => changeZoom(1, true);
-    byId("locate").onclick = () => changeZoom(1);
-    byId("zoomIn").onclick = () => changeZoom(isOverview ? 1 : zoom * 2);
-    byId("zoomOut").onclick = () => changeZoom(zoom / 2);
-    for (const [key] of layers) byId(key).onchange = syncLayers;
-    map.addEventListener("click", (event) => {
-      if (!view || !(event instanceof MouseEvent)) return;
-      const rect = map.getBoundingClientRect();
-      const [x, y] = view.pick(
-        event.clientX - rect.left,
-        event.clientY - rect.top,
-      );
-      if (x < 456000 || x > 459000 || y < 3853000 || y > 3856000) {
-        status.classList.add("error");
-        status.textContent = "选点超出查询范围，已保留当前结果。";
-        return;
-      }
-      selectedDevice = null;
-      keyword.value = "";
-      field("x").value = x.toFixed(3);
-      field("y").value = y.toFixed(3);
-      executeQuery();
-    });
-    new ResizeObserver(render).observe(map);
-    syncLayers();
-    if (initialPoint) pickPoint(initialPoint);
-    else executeQuery();
-    return pickPoint;
+    el("levels").append(button);
   }
-  return start();
+  el("reset").onclick = () => {
+    height = 0;
+    angle = initialAngle;
+    selectedId = 0;
+    draw();
+  };
+  el("maxPoint").onclick = () => {
+    selectedId = visible().reduce((a, b) =>
+      magnitude(a) >= magnitude(b) ? a : b,
+    ).id;
+    draw();
+  };
+  let drag;
+  grid.onpointerdown = (e) => {
+    grid.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, angle };
+  };
+  grid.onpointermove = (e) => {
+    if (!drag || height) return;
+    angle = drag.angle + (e.clientX - drag.x) * 0.012;
+    draw();
+  };
+  grid.onpointercancel = () => {
+    drag = undefined;
+  };
+  grid.onpointerup = (e) => {
+    if (drag && Math.abs(e.clientX - drag.x) < 5 && cells.length) {
+      const distance = (c) => Math.hypot(e.offsetX - c.x, e.offsetY - c.y);
+      const nearest = cells.reduce((a, b) =>
+        distance(a) < distance(b) ? a : b,
+      );
+      if (distance(nearest) < 20) {
+        selectedId = nearest.point.id;
+        draw();
+      }
+    }
+    drag = undefined;
+  };
+  grid.onkeydown = (e) => {
+    if (!e.key.startsWith("Arrow") || !cells.length) return;
+    e.preventDefault();
+    if (!height && ["ArrowLeft", "ArrowRight"].includes(e.key))
+      angle += e.key === "ArrowLeft" ? -0.15 : 0.15;
+    else {
+      const i = cells.findIndex((c) => c.point.id === selectedId);
+      selectedId =
+        cells[
+          (i +
+            cells.length +
+            (["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : -1)) %
+            cells.length
+        ].point.id;
+    }
+    draw();
+  };
+  new ResizeObserver(draw).observe(grid);
+  const render = async () => {
+    const ticket = ++version;
+    const frame = Number(slider.value);
+    prev.disabled = frame === 0;
+    next.disabled = frame === 9;
+    el("frameNo").textContent = String(frame).padStart(3, "0");
+    el("status").textContent = "正在读取三维点…";
+    try {
+      const url = new URL("/api/flow", origin);
+      url.searchParams.set("frame", String(frame));
+      const response = await loadFrame(url);
+      if (!response.ok) throw new Error("服务响应 " + response.status);
+      const result = await response.json();
+      if (ticket !== version) return;
+      if (
+        result.frame !== frame ||
+        result.points.length !== 728 ||
+        result.timings.length !== 6
+      )
+        throw new Error("记录不完整");
+      points = result.points;
+      renderTimings(el("times"), result.timings);
+      el("content").hidden = false;
+      el("status").textContent = "";
+      draw();
+    } catch (error) {
+      if (ticket !== version) return;
+      el("content").hidden = true;
+      const retry = document.createElement("button");
+      retry.textContent = "重新连接";
+      retry.onclick = render;
+      el("status").replaceChildren("流场读取失败，请检查本机实验服务。", retry);
+      console.error("流场读取失败", error);
+    }
+  };
+  slider.oninput = render;
+  prev.onclick = () => {
+    slider.stepDown();
+    void render();
+  };
+  next.onclick = () => {
+    slider.stepUp();
+    void render();
+  };
+  return render();
 }
-if (typeof document !== "undefined" && document.getElementById("params"))
-  mountInspection(document, location.origin);
+if (typeof document !== "undefined" && document.getElementById("flow")) {
+  const target = new URL("/staff/index.html", location.origin);
+  if (location.port === "5173") target.searchParams.set("park", "1");
+  target.hash = "flow";
+  location.replace(target.href);
+}

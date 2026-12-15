@@ -1,0 +1,70 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { projectPoint } from "../frontend/app.js";
+
+const points = JSON.parse(
+  readFileSync(new URL("../data/flow.json", import.meta.url), "utf8"),
+);
+test("grid retains every unique XYZ, 10 complete vectors and source IDs", () => {
+  assert.equal(new Set(points.map((p) => p.id)).size, 728);
+  assert.equal(new Set(points.map((p) => [p.x, p.y, p.z].join(","))).size, 728);
+  for (const p of points) {
+    assert.equal(p.frames.length, 10);
+    for (const frame of p.frames) {
+      assert.equal(frame.length, 3);
+      assert.ok(frame.every(Number.isFinite));
+    }
+  }
+  for (const z of [13, 20, 30, 44])
+    assert.equal(points.filter((p) => p.z === z).length, 182);
+});
+test("same XY is a vertical column in 3D and a single location on north-up slices", () => {
+  const base = points[0],
+    column = points
+      .filter((p) => p.x === base.x && p.y === base.y)
+      .sort((a, b) => a.z - b.z);
+  assert.equal(column.length, 4);
+  for (const angle of [0, Math.PI / 3, -Math.PI]) {
+    const screen = column.map((p) => projectPoint(p, angle, false));
+    assert.ok(
+      screen.every(
+        (p, i) => p.x === screen[0].x && (!i || p.y < screen[i - 1].y),
+      ),
+    );
+    assert.deepEqual(
+      projectPoint(column[3], angle, true),
+      projectPoint(base, 0, true),
+    );
+  }
+  assert.ok(
+    projectPoint({ ...base, y: base.y + 20 }, 0, true).y <
+      projectPoint(base, 0, true).y,
+  );
+});
+test("closed XYZ windows include their boundary points and exclude the gap", () => {
+  assert.equal(
+    points.filter(
+      (p) =>
+        p.z === 20 &&
+        p.x >= 458017.93 &&
+        p.x <= 458057.93 &&
+        p.y >= 3854564.9 &&
+        p.y <= 3854604.9,
+    ).length,
+    9,
+  );
+  assert.equal(
+    points.filter(
+      (p) =>
+        p.z >= 20 &&
+        p.z <= 30 &&
+        p.x >= 457977.93 &&
+        p.x <= 458097.93 &&
+        p.y >= 3854524.9 &&
+        p.y <= 3854644.9,
+    ).length,
+    98,
+  );
+  assert.equal(points.filter((p) => p.z > 20 && p.z < 30).length, 0);
+});

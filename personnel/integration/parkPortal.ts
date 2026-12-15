@@ -16,11 +16,19 @@ function connectScene() {
   let pending = false
   async function openScene() {
     if (!mount || scene || pending || location.hash !== '#scene') return
+    if (document.getElementById('workspace')?.hidden !== false || !GET_TOKEN())
+      return
     pending = true
     mount.textContent = '正在加载三维园区…'
     try {
       const { default: Screen } = await import('@/views/screen/index.vue')
       await router.replace('/screen')
+      if (
+        router.currentRoute.value.path !== '/screen' ||
+        !GET_TOKEN() ||
+        document.getElementById('workspace')?.hidden !== false
+      )
+        return
       const app = createApp(Screen)
       app.use(pinia)
       useUserStore(pinia).token = GET_TOKEN() || ''

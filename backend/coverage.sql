@@ -1,0 +1,77 @@
+-- @plans is a bounded JSON object of route numbers and ordered arrays of road IDs.
+-- 0 = current, -1 = alternate order, positive = additional stop. All distances come from SQL.
+SET NOCOUNT ON;
+IF ISJSON(@plans)<>1 OR @radius NOT IN (10,25,50,100) OR @page NOT BETWEEN 1 AND 134
+   OR @scope NOT IN ('missed','covered','lost')
+    THROW 51051,'Invalid coverage parameters.',1;
+IF (SELECT COUNT(*) FROM OPENJSON(@plans)) NOT BETWEEN 2 AND 36 OR EXISTS (
+    SELECT 1 FROM OPENJSON(@plans)
+    WHERE [type]<>4 OR TRY_CONVERT(int,[key]) IS NULL OR TRY_CONVERT(int,[key]) NOT BETWEEN -1 AND 34
+) OR EXISTS (SELECT 1 FROM OPENJSON(@plans) GROUP BY TRY_CONVERT(int,[key]) HAVING COUNT(*)>1)
+    THROW 51051,'Invalid route list.',1;
+
+DECLARE @legs TABLE (plan_id int,road int);
+INSERT @legs
+SELECT CAST(p.[key] AS int),TRY_CONVERT(int,r.value)
+FROM OPENJSON(@plans) p CROSS APPLY OPENJSON(p.value) r
+WHERE r.[type]=2;
+IF NOT EXISTS(SELECT 1 FROM @legs WHERE plan_id=0)
+   OR NOT EXISTS(SELECT 1 FROM @legs WHERE plan_id=-1)
+   OR EXISTS(SELECT 1 FROM @legs WHERE road IS NULL OR road NOT BETWEEN 1 AND 46)
+   OR EXISTS(SELECT 1 FROM OPENJSON(@plans) p
+       WHERE (SELECT COUNT(*) FROM OPENJSON(p.value)) NOT BETWEEN 1 AND 231
+          OR EXISTS(SELECT 1 FROM OPENJSON(p.value) r WHERE r.[type]<>2))
+    THROW 51051,'Invalid road list.',1;
+
+-- A repeated traversal adds mileage but cannot count the same device twice.
+DECLARE @cost TABLE (plan_id int PRIMARY KEY, meters float);
+INSERT @cost
+SELECT l.plan_id,SUM(e.shape.STLength())
+FROM @legs l JOIN dbo.patrol_edge e ON CAST(RIGHT(e.id,3) AS int)=l.road
+GROUP BY l.plan_id;
+
+SELECT roads.plan_id,d.device_id,MIN(d.meters) AS meters
+INTO #nearest
+FROM (SELECT DISTINCT plan_id,road FROM @legs) roads
+JOIN #patrol_distance d ON d.road=roads.road
+WHERE roads.plan_id=0 OR d.meters<=@radius
+GROUP BY roads.plan_id,d.device_id;
+CREATE UNIQUE CLUSTERED INDEX ix_nearest ON #nearest(plan_id,device_id);
+
+DECLARE @total int=(SELECT COUNT(*) FROM #patrol_site),
+        @covered int=(SELECT COUNT(*) FROM #nearest WHERE plan_id=0 AND meters<=@radius),
+        @alternate int=(SELECT COUNT(*) FROM #nearest WHERE plan_id=-1),
+        @length float=(SELECT meters FROM @cost WHERE plan_id=0);
+SELECT n.device_id,n.meters,d.kind,m.model_name,s.x,s.y,
+       CASE WHEN a.device_id IS NULL THEN 0 ELSE 1 END AS on_alternate
+INTO #devices
+FROM #nearest n JOIN #patrol_site s ON s.device_id=n.device_id
+JOIN dbo.device d ON d.device_id=n.device_id LEFT JOIN dbo.model m ON m.model_id=d.model_id
+LEFT JOIN #nearest a ON a.plan_id=-1 AND a.device_id=n.device_id
+WHERE n.plan_id=0;
+DECLARE @lost int=(SELECT COUNT(*) FROM #devices WHERE meters>@radius AND on_alternate=1);
+
+SELECT @total AS total,@covered AS covered,@alternate AS alternate,@lost AS lost,
+       (SELECT COUNT(*) FROM dbo.installation)-@total AS outside,
+       JSON_QUERY((
+         SELECT TOP (1) n.plan_id AS stop,COUNT(*)-@covered AS net,
+                SUM(CASE WHEN d.meters>@radius THEN 1 ELSE 0 END) AS gained,
+                @covered-SUM(CASE WHEN d.meters<=@radius THEN 1 ELSE 0 END) AS dropped,
+                ROUND(c.meters-@length,1) AS extraMeters
+         FROM #nearest n JOIN #devices d ON d.device_id=n.device_id
+         JOIN @cost c ON c.plan_id=n.plan_id WHERE n.plan_id>0
+         GROUP BY n.plan_id,c.meters HAVING COUNT(*)>@covered
+         ORDER BY COUNT(*) DESC,c.meters,n.plan_id
+         FOR JSON PATH,WITHOUT_ARRAY_WRAPPER
+       )) AS suggestion,
+       JSON_QUERY((
+         SELECT d.device_id AS id,d.kind,d.model_name AS model,ROUND(d.meters,2) AS meters,
+                ROUND(d.x,3) AS x,ROUND(d.y,3) AS y
+         FROM #devices d
+         WHERE (@scope='covered' AND d.meters<=@radius)
+            OR (@scope='missed' AND d.meters>@radius)
+            OR (@scope='lost' AND d.meters>@radius AND d.on_alternate=1)
+         ORDER BY d.meters,d.device_id OFFSET ((@page-1)*8) ROWS FETCH NEXT 8 ROWS ONLY
+         FOR JSON PATH
+       )) AS devices
+FOR JSON PATH,WITHOUT_ARRAY_WRAPPER;

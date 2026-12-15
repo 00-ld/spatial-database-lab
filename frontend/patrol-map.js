@@ -1,0 +1,211 @@
+import { positionAt } from "./routing.js";
+
+function svg(tag, attrs, parent) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs))
+    element.setAttribute(key, String(value));
+  parent.append(element);
+  return element;
+}
+const pathFor = (points) =>
+  points.map(({ x, y }, i) => (i ? "L" : "M") + x + " " + y).join("");
+const transform = ({ x, y }) => "translate(" + x + " " + y + ")";
+
+function edgeDistance(p, road) {
+  let distance = Infinity;
+  for (let i = 1; i < road.points.length; i++) {
+    const a = road.points[i - 1],
+      b = road.points[i],
+      dx = b.x - a.x,
+      dy = b.y - a.y;
+    const ratio =
+      ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1);
+    const t = Math.min(1, Math.max(0, ratio));
+    distance = Math.min(
+      distance,
+      Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy),
+    );
+  }
+  return distance;
+}
+
+export function createPatrolMap(el, network, nameOf, pick) {
+  const park = el("park"),
+    roads = el("roads"),
+    junctions = el("junctions"),
+    pins = el("pins"),
+    planned = el("planned");
+  const segments = new Map();
+  for (const road of network.roads.values()) {
+    const line = svg("path", { d: pathFor(road.points) }, roads);
+    svg("title", {}, line).textContent =
+      road.id + " · " + Math.round(road.lengthMeters) + " 米";
+    segments.set(road.id, line);
+  }
+  for (const node of network.places.values()) {
+    const dot = svg("circle", { cx: node.x, cy: node.y, r: 6 }, junctions);
+    svg("title", {}, dot).textContent = nameOf(node.id);
+  }
+  function render(order, route, blocked) {
+    el("deviceMark").setAttribute("visibility", "hidden");
+    for (const [id, line] of segments)
+      line.classList.toggle("closed", blocked.has(id));
+    planned.replaceChildren();
+    pins.replaceChildren();
+    if (route && route.meters > 0) {
+      for (const [stroke, width] of [
+        ["white", 15],
+        ["#1861da", 10],
+      ]) {
+        svg(
+          "path",
+          {
+            d: pathFor(route.points),
+            stroke,
+            "stroke-width": width,
+            fill: "none",
+            "stroke-linejoin": "round",
+            "stroke-linecap": "round",
+          },
+          planned,
+        );
+      }
+      for (let m = 52; m < route.meters - 20; m += 80) {
+        const p = positionAt(route, m);
+        svg(
+          "path",
+          {
+            d: "M-4 -4L2 0L-4 4",
+            transform: transform(p) + " rotate(" + p.angle + ")",
+            stroke: "white",
+            "stroke-width": 3,
+            fill: "none",
+          },
+          planned,
+        );
+      }
+    }
+    order.forEach((id, i) => {
+      const node = network.places.get(id),
+        start = i === 0,
+        end = i === order.length - 1;
+      if (end && id === order[0]) return;
+      const label = start
+        ? order.at(-1) === id
+          ? "环"
+          : "起"
+        : end
+          ? "终"
+          : i;
+      const color = start ? "#08705c" : end ? "#c65522" : "#185acc";
+      const pin = svg("g", { transform: transform(node) }, pins);
+      const y = start ? -48 : -27;
+      svg(
+        "path",
+        {
+          d: "M-9 " + (y + 10) + "L0 -1L9 " + (y + 10),
+          stroke: "white",
+          "stroke-width": 2,
+          fill: color,
+        },
+        pin,
+      );
+      svg(
+        "circle",
+        { cy: y, r: 18, fill: color, stroke: "white", "stroke-width": 3 },
+        pin,
+      );
+      svg("text", { y: y + 6 }, pin).textContent = label;
+      svg("title", {}, pin).textContent = nameOf(id);
+      pin.dataset.node = id;
+    });
+    el("vehicle").setAttribute(
+      "transform",
+      transform(network.places.get(order[0])),
+    );
+    el("vehicle").style.display = route ? "" : "none";
+  }
+  function move(route, distance) {
+    const p = positionAt(route, distance);
+    el("vehicle").setAttribute("transform", transform(p));
+    el("chassis").setAttribute("transform", "rotate(" + p.angle + ")");
+  }
+  let zoom = 1,
+    x = -36,
+    y = -40,
+    drag;
+  function view(scale, cx = x + 536 / zoom, cy = y + 310 / zoom) {
+    zoom = Math.max(1, Math.min(6, scale));
+    x = Math.min(1036 - 1072 / zoom, Math.max(-36, cx - 536 / zoom));
+    y = Math.min(580 - 620 / zoom, Math.max(-40, cy - 310 / zoom));
+    park.setAttribute("viewBox", [x, y, 1072 / zoom, 620 / zoom].join(" "));
+    el("less").disabled = zoom === 1;
+    el("more").disabled = zoom === 6;
+  }
+  view(1);
+  el("more").onclick = () => view(zoom * 1.6);
+  el("less").onclick = () => view(zoom / 1.6);
+  el("fit").onclick = () => view(1);
+  const local = (e) =>
+    new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      park.getScreenCTM().inverse(),
+    );
+  park.onwheel = (e) => {
+    e.preventDefault();
+    const p = local(e);
+    view(zoom * (e.deltaY > 0 ? 0.8 : 1.25), p.x, p.y);
+  };
+  park.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    drag = {
+      cx: e.clientX,
+      cy: e.clientY,
+      x,
+      y,
+      scale: park.getScreenCTM().a,
+      node: e.target.closest("[data-node]")?.dataset.node,
+    };
+    park.setPointerCapture(e.pointerId);
+  };
+  park.onpointermove = (e) => {
+    if (!drag || !e.isPrimary) return;
+    const dx = e.clientX - drag.cx,
+      dy = e.clientY - drag.cy;
+    if (Math.hypot(dx, dy) > 5) drag.moved = true;
+    if (drag.moved)
+      view(
+        zoom,
+        drag.x + 536 / zoom - dx / drag.scale,
+        drag.y + 310 / zoom - dy / drag.scale,
+      );
+  };
+  park.onpointercancel = () => {
+    drag = null;
+  };
+  park.onpointerup = (e) => {
+    if (!drag || !e.isPrimary) return;
+    const pointer = drag;
+    drag = null;
+    if (pointer.moved) return;
+    const p = local(e);
+    const closest = (items, metric) =>
+      Array.from(items).sort((a, b) => metric(a) - metric(b))[0];
+    const dist = (node) => Math.hypot(node.x - p.x, node.y - p.y);
+    const node = closest(network.places.values(), dist),
+      road = closest(network.roads.values(), (r) => edgeDistance(p, r));
+    const tolerance = Math.max(12, 18 / pointer.scale);
+    pick(
+      pointer.node ?? (dist(node) < tolerance ? node.id : null),
+      edgeDistance(p, road) < tolerance ? road.id : null,
+    );
+  };
+  function locate(device) {
+    const marker = el("deviceMark");
+    marker.setAttribute("cx", String(device.x));
+    marker.setAttribute("cy", String(device.y));
+    marker.setAttribute("visibility", "visible");
+    view(1.8, device.x, device.y);
+    park.scrollIntoView({ block: "nearest" });
+  }
+  return { render, move, locate };
+}

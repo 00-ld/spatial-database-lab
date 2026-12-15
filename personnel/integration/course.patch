@@ -1,35 +1,34 @@
 diff --git a/backend/server.ps1 b/backend/server.ps1
 --- a/backend/server.ps1
 +++ b/backend/server.ps1
-@@ -4,5 +4,5 @@ param(
+@@ -4,5 +4,5 @@
      [int]$Port,
      [switch]$NoBrowser,
 -    [switch]$Portal,
 +    [switch]$OpenPark,
      [int]$SessionSeconds
  )
-@@ -63,5 +63,5 @@ try {
-     $listener.Start()
-     Write-Host "Spatial database lab: $baseUrl  Press Q to stop."
--    $entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#map' } else { $baseUrl }
-+    $entry = if ($OpenPark) { 'http://127.0.0.1:5173/staff/index.html?park=1#map' } else { $baseUrl }
-     if (-not $NoBrowser) { Start-Process -FilePath $entry }
-     $clock = [Diagnostics.Stopwatch]::StartNew()
+@@ -12,5 +12,5 @@
+ $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
+ $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
+-$entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#flow' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
++$entry = 'http://127.0.0.1:5173/staff/index.html?park=1#flow'
+ function Get-SpatialAccessStatus([string]$session) {
+     if ([string]::IsNullOrWhiteSpace($session)) { return 401 }
 diff --git a/run.ps1 b/run.ps1
 --- a/run.ps1
 +++ b/run.ps1
-@@ -2,6 +2,6 @@
- param(
+@@ -3,5 +3,5 @@
      [switch]$Web,
+     [switch]$CheckCoverage,
 -    [switch]$Portal,
-     [switch]$NoBrowser,
 +    [switch]$OpenPark,
+     [switch]$NoBrowser,
      [ValidateRange(1024,65535)][int]$Port = 8765,
-     [ValidateRange(0,86400)][int]$SessionSeconds = 0
-@@ -82,5 +82,5 @@ try {
-     Write-Output 'PASS: four plans, identical ordered IDs, SQL assertions.'
+@@ -118,5 +118,5 @@
+     }
      if ($Web) {
 -        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
-+        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -NoBrowser:$NoBrowser -OpenPark:$OpenPark -SessionSeconds $SessionSeconds
++        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -OpenPark:$OpenPark -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
      }
  } finally {

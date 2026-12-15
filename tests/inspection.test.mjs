@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { inspectionCsv, inspectionGroups } from "../frontend/app.js";
+import { inspectionCsv, inspectionGroups } from "./legacy/app.js";
 
 function device(id, x, y, group_id, height_m, distance_m = 0) {
   return { device_id: id, x, y, group_id, height_m, distance_m };

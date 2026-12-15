@@ -1,18 +1,52 @@
 # 化工园区空间管理系统
 
-用 SQL Server 2019 LocalDB 和 T-SQL 实现设备邻近查询、路段裁剪、监测覆盖面积统计与空间索引对照实验。网页用邻近查询生成设备点位核对清单，附道路参考；面积覆盖率和执行计划保存在本地 results 目录。
+按竞赛底图和配准路网规划巡检路线，从原竞赛 UDBX 提取三维流场，在 SQL Server 2019 LocalDB 中保存带 Z 值的点和每帧速度。保留二维设备、路网及空间索引 SQL 实验。
 
 **实验报告**　[在线阅读](docs/实验报告.md) · [PDF 版](docs/空间数据库实验报告.pdf) · [Word 版](docs/空间数据库实验报告.docx) · [图纸与结果目录](docs/README.md)
 
-## 从检修点生成现场核查清单
+## 这条路线能覆盖哪些设备？
 
-收到检修设备编号后，先搜索并选中设备，输入核查半径，再打开按平面坐标分组的清单。可在地图点选坐标组，逐台核对设备编号、安装高度和监测指标；导出的 CSV 保留每台设备与坐标组的对应关系，可离线填入“已核对／未找到／信息不符”和备注。
+在“小车巡检”中点地图下方的“查看分析”。可以比较两种巡检顺序，调整 10、25、50、100 米的距离阈值，并在清单里查看未覆盖设备、已覆盖设备或只在另一条路线范围内的设备。点“定位”在底图上标出设备。点“加入补巡”采用建议并重新计算。
 
-以 **TK-003L** 为例，选择匹配的 TANK_005 后点击“100 米”。示例含 **42 个平面坐标组、81 台设备**，其中 25 组有多台设备。组内设备仍逐台列出；同 X/Y 不代表同楼层、同入口或能在现场一次核完。范围仅用于核对资料，不代表风险边界、可通行路线或实时工况。
+以 01 号车、未封路、距道路中心线不超过 25 米为例，SQL Server 对照结果如下。
 
-- [设备检索](backend/devices.sql)通过编号或模型名查找安装坐标，每页 12 条。
-- [范围核查](backend/query.sql)用 STDistance 含边界筛选，再以 EPSG:4547 的精确 X/Y 分组。网页请求 `/api/query?x=…&y=…&radius=…&mode=inspection`，一次返回地图和完整清单。导出复用当前结果，不重新查库；参数有改动或查询失败时不能导出旧结果。原分页接口和最近八台明细仍可用于实验对照。
-- [部门统计](personnel/src/main/java/com/at/service/EmployeeDirectory.java)按部门汇总人员状态，点击部门可查看精确匹配的名单。员工表没有实时位置字段，系统不把在岗人数算作核查范围内人数。
+| 方案 | 行驶距离 | 覆盖设备 | 图内覆盖率 |
+|---|---:|---:|---:|
+| 按添加顺序 | 2,388 米 | 164 台 | 15.4% |
+| 最短路线 | 1,703 米 | 100 台 | 9.4% |
+| 在最短路线任务中增加 12 号路口 | 2,317 米 | 168 台 | 15.8% |
+
+前两条路线共同覆盖 85 台。若只看总数，会漏掉第一条路线独有的 79 台和第二条独有的 15 台。补巡后保留最短路线覆盖的 100 台，另增加 68 台。与最初的添加顺序相比，里程减少 71 米，覆盖总数净增 4 台。不同方案的设备名单可能不同。该分析仅衡量平面接近程度，不判断现场检查完成情况、视线遮挡和传感器有效性。
+
+![SQL Server 沿线设备覆盖分析](docs/figures/10_patrol_coverage.png)
+
+### SQL 如何参与决策
+
+1. [距离计算](sql/15_patrol_distance.sql) 将 EPSG:4547 安装点转换到底图局部米坐标，x = 东坐标 − 457447.93，y = 3854994.90 − 北坐标。1,072 台设备中有 1,062 台落入 1000 × 540 米底图，图外 10 台单独计数。启动时 SQL Server 通过 STDistance() 计算 46 × 1,062 = 48,852 组路段与设备的距离，建立本次会话使用的[距离快照](docs/evidence/15_patrol_distance_1.csv)。原始安装记录不变，退出时临时表随连接释放。
+2. [候选路线生成](frontend/coverage-plans.js) 保留起终点、原巡检点、封路条件及排序模式，逐一试加可达路口，传递路段编号。01 号车示例有 29 个候选点。达到 6 个中间站后仅比较两种顺序。
+3. [覆盖查询](backend/coverage.sql) 按设备编号取经过路段的最小距离，比较不同方案的设备集合。重复经过路段计入行驶里程，同一设备只计一次。优先推荐覆盖总数增加最多的方案，同数时先选里程短的，再按路口编号排序。SQL 同时给出新增、失去和净增数量。设备明细每页 8 条。
+4. 登录后通过 /api/patrol/coverage 获取结果。服务只接受已定义的查询参数。可在仓库根目录执行下方命令，用独立 LocalDB 检查覆盖数、分页、重复路段、无效参数和补巡增量，另用点到折线的独立算法复核推荐结果。
+
+~~~powershell
+powershell.exe -NoProfile -NonInteractive -File .\run.ps1 -CheckCoverage
+node --test tests/coverage.test.mjs
+~~~
+
+## 小车巡检与路径规划
+
+登录后打开“小车巡检”，可从四辆模拟车的预设任务开始。在地图上选择起终点和最多 6 个巡检点，或用右侧路口列表编辑。选择相同起终点可规划闭环。切换“按添加顺序”和“最短路线”比较里程。点击“封路”后选择路段，可重新计算绕行路线。模拟支持暂停、拖动进度与变速。导出的 JSON 含巡检顺序、路段编号、局部坐标、总里程和估算时间。
+
+01 号车沿 15 → 03 → 24 → 23 → 17 行驶 2,388 米。优化后沿 15 → 24 → 03 → 23 → 17 行驶 1,703 米，节省 685 米。封闭 R02 后为 1,708 米，同时封闭 R31 时 03 号点不可达。点击“重置任务”恢复当前车辆的默认设置并解除封路。
+
+![巡检路径规划](preview.png)
+
+[配准路网](data/patrol.json)取自竞赛版 model-road-graph.json，底图与源文件记录的 SHA-256 一致。坐标以图像左上角为原点，X 向右、Y 向下，每米对应 2 像素。在本轮 LocalDB 实验库单独建立 patrol_node 和 patrol_edge。一个事务内导入 34 个节点和 46 条线，核对端点与长度后提交。原二维实验路网使用 EPSG:4547，二者不能直接合并。停止服务会删除本轮临时库，已有 MySQL 业务表不受影响。
+
+服务端校验会话后，由 [patrol.sql](backend/patrol.sql) 返回道路折线和 STLength() 长度。[路径算法](frontend/routing.js)把可用路段当作双向边，通过 Dijkstra 计算站间距离，用状态压缩动态规划求固定起终点下的最短巡检顺序。封路只影响当前页面。用时按匀速估算，不含停车、转向和交通等待。车辆、任务和名称为教学演示配置，未连接实车。
+
+## 三维数据与索引实验
+
+三维数据、计时和速度接口保留。报告第 10 页说明[数据规模](docs/evidence/12_flow_4.csv)，第 11 页展示小车巡检，第 12 页展示[索引耗时对比](docs/figures/09_flow_index.png)。本机每次启动重新计时，结果写入 results。
 
 ## 启动完整的公开版
 
@@ -22,7 +56,7 @@
 powershell.exe -NoProfile -File .\personnel\Start-Staff.ps1 -WithMap
 ```
 
-启动后打开[管理系统](http://127.0.0.1:8081/staff/index.html#map)。访客可以核查设备，首次进入员工档案时在本机创建管理员。按 Q 退出，人员库保留。公开版包含二维核查和人员业务，已有超图环境的原工程可另外接入三维场景。
+启动后打开[管理系统](http://127.0.0.1:8081/staff/index.html#flow)。所有功能均需先登录。首次使用时在独立登录页创建首位管理员，之后登录会回到原先访问的模块。按 Q 退出，人员库保留。公开版包含巡检规划、三维数据实验和人员业务，已有超图环境的原工程可另外接入三维场景。
 
 ## 登录、退出与人员管理
 
@@ -32,37 +66,27 @@ powershell.exe -NoProfile -File .\personnel\Start-Staff.ps1 -WithMap
 
 ![人员管理示例，使用测试数据](personnel/preview.png)
 
-报告共 15 页。第 2 至 5 页介绍数据流、局部及整体 E-R 图和关系模式，第 6 至 9 页给出数据库操作与执行计划，第 10 至 13 页说明系统设计、功能实现和测试，第 14 至 15 页为实验体会及 SQL 附录。
+## 网页入口与离线实验
 
-## 一键启动空间查询
-
-1. 在 Windows 上准备 Windows PowerShell 5.1 和 **SQL Server 2019 Express LocalDB 15.x**。在终端执行 `SqlLocalDB.exe versions` 应能看到 15.x。
-2. 用 Git 克隆仓库，或在 GitHub 选择 **Code → Download ZIP** 并完整解压。若 Windows 将下载的脚本标记为来自网络，请核对源码后按本机策略解除文件阻止。
-3. 双击根目录的 **start.cmd**。脚本导入数据、执行 SQL 实验并自动打开 [本机演示页](http://localhost:8765/)。运行时请保留命令窗口，结束时在该窗口按 **Q** 关闭服务并清理临时库。
-
-单独运行空间查询无需 Node.js、Java、Python、MySQL 或 GIS 服务。人员模块另需 JDK 21、Maven 和本机 MySQL。GitHub 托管源码，演示在本机运行。
-
-![原实验的 100 米查询示例](preview.png)
-
-上图保留原实验界面用于对照。默认半径 24 米，命中 17 台设备、8 个平面坐标组；点击“100 米”展现 42 个组和 81 台设备。相交模型外接矩形数放在“查看 SQL”中作为实验指标；道路裁剪长度放在“道路参考”。底图与部分道路中心线有偏差，路段裁剪和长度均按 GeoJSON 导入的几何计算。[黑白 E-R 图](frontend/er.svg)和原始 SQL 实验证据不变。
+双击 start.cmd 等同于上方联合启动命令。巡检网页和人员管理使用同一个登录入口。只需离线重跑 SQL 实验时，执行 powershell.exe -NoProfile -File .\run.ps1 即可，不启动网页。
 
 | 目录或入口 | 作用 |
 |---|---|
-| [frontend](frontend) | 原生 HTML、CSS 和 JavaScript，绘制点位、道路和查询圆 |
-| [backend/server.ps1](backend/server.ps1) | 本机 HTTP 服务，校验坐标与半径并绑定 SQL 参数 |
-| [backend/query.sql](backend/query.sql) | 数据库计算距离、排序、相交及裁剪，返回 JSON |
+| [frontend](frontend) | 原生 HTML、CSS 和 JavaScript，编辑巡检任务、计算最短路和模拟行驶 |
+| [backend/server.ps1](backend/server.ps1) | 本机 HTTP 服务，验证会话，提供巡检路网和逐帧速度 |
+| [backend/flow.sql](backend/flow.sql) | 按帧连接点位和速度，返回本轮计时 |
 | [sql](sql) | 建库、导入、查询、空间索引对照、测试与导出 |
 | [start.cmd](start.cmd) | 启动网页及数据库 |
 | [run.ps1](run.ps1) | 默认只跑实验，带 `-Web` 时启动演示 |
 
-若端口占用，可在仓库目录执行以下命令改用 8766 端口。在另一个窗口执行第二条命令检查正常查询、同距排序、空结果和非法半径。
+联合启动后另开终端，第一条命令检查未登录访问。第二条命令还会安全提示输入测试会话，逐项核对 7,280 条速度、非法参数和旧接口的下线状态。
 
 ```powershell
-powershell.exe -NoProfile -File .\run.ps1 -Web -Port 8766
-powershell.exe -NoProfile -File .\tests\web.ps1 -Port 8766
+powershell.exe -NoProfile -File .\tests\web.ps1 -AnonymousOnly
+powershell.exe -NoProfile -File .\tests\web.ps1
 ```
 
-开发者也可执行 `node --test tests/inspection.test.mjs`，离线核对分组精度、每台设备是否完整导出和示例数据。Node.js 不是 Windows 演示的运行依赖。
+开发者可运行 node --test tests/*.test.mjs 复核投影、边界和原有测试。tests/legacy 仅保存已下线模块的回归夹具，不参与启动和打包。
 
 ## 数据与查询
 
@@ -72,10 +96,12 @@ powershell.exe -NoProfile -File .\tests\web.ps1 -Port 8766
 | data/models.geojson | 三维模型平面外接矩形 | 10,286 |
 | data/nodes.geojson | 道路节点 | 69 |
 | data/edges.geojson | 道路中心线 | 93 |
+| data/patrol.json | 配准巡检路网 | 34 点，46 条道路 |
+| data/flow.json | 三维点和逐帧速度 | 728 点，7,280 条速度 |
 
-四份数据均取自园区项目的 GeoJSON 快照，使用 EPSG:4547 投影坐标，单位为米。外接矩形用于模型筛选，不能等同于实际建筑轮廓。
+前四份数据均取自园区项目的 GeoJSON 快照，使用 EPSG:4547 投影坐标，单位为米。外接矩形用于模型筛选，不能等同于实际建筑轮廓。
 
-默认样例在 24 米内按距离查找最近 8 台设备，同距时按源文件顺序排序。四组查询应返回相同的有序编号，且脚本应输出 PASS。运行过程会创建临时 LocalDB 实例，结果写入本地 results 目录。
+离线二维 SQL 样例在 24 米内按距离查找最近 8 台设备，同距时按源文件顺序排序。四组查询应返回相同的有序编号，且脚本应输出 PASS。运行过程会创建临时 LocalDB 实例，结果写入本地 results 目录。
 
 ## 本机复现
 
@@ -85,7 +111,7 @@ powershell.exe -NoProfile -File .\tests\web.ps1 -Port 8766
 powershell.exe -NoProfile -NonInteractive -File .\run.ps1
 ```
 
-运行程序为每次实验创建一个名称随机的用户级 LocalDB 实例和同名临时数据库。它将四个本地文件作为 SQL 参数传入，依序执行脚本并导出结果。正常退出后关闭并移除本轮的临时数据库与实例，不连接原竞赛库。需要保留某次输出时，请先复制结果文件夹。
+运行程序为每次实验创建一个名称随机的用户级 LocalDB 实例和同名临时数据库。它将五个本地文件作为 SQL 参数传入，依序执行脚本并导出结果。正常退出后关闭并移除本轮的临时数据库与实例，不连接原竞赛库。需要保留某次输出时，请先复制结果文件夹。
 
 ## 脚本和验收
 
@@ -102,5 +128,10 @@ powershell.exe -NoProfile -NonInteractive -File .\run.ps1
 | 09_spatial.sql | 矩形与圆、点选、道路裁剪、拓扑检查、覆盖、空间连接 | 09_spatial_1 至 7 |
 | 10_tests.sql | 边界、异常、主外键、空集、同址和回滚检查 | 10_tests_1 返回 PASS |
 | 11_export.sql | 导出设备属性和点 WKT | 11_export_1 共 1,072 行 |
+| 12_flow.sql | 三维点与速度、三种范围各 21 组计时 | 12_flow_1 至 5、flow-1 至 6 执行计划 |
+| 13_flow_tests.sql | 坐标、边界、空集及约束 | 13_flow_tests_1 |
+| 14_patrol.sql | 配准路网导入与长度核对 | [14_patrol_1](docs/evidence/14_patrol_1.csv) |
 
-空间索引使用 SQL Server 的 geometry 自动网格。可在 SSMS 中打开 results 下的四份 .sqlplan 文件，对照扫描方式、实际读取行数和逻辑读。
+三维来源为原竞赛 flow_velocity_4547.udbx 中的 DiffusionVelocityField。以 SmID 为点号，x_num、y_num、z_num 对应投影坐标和高度，u000/v000/w000 至 u009/v009/w009 依序组成 frames。每个点保留 10 帧，未补造数据。各高度同一平面位置的速度序列相同。三维实验采用 Z、X、Y 非聚簇复合索引。
+
+二维空间索引使用 SQL Server 的 geometry 自动网格。可在 SSMS 中打开 results 下的四份 .sqlplan 文件，对照扫描方式、实际读取行数和逻辑读。

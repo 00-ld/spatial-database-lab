@@ -10,9 +10,9 @@
     <script defer src="/staff/staff.js"></script>
   </head>
   <body>
-    <div id="workspace">
+    <div id="workspace" hidden>
       <header class="topbar">
-        <a class="brand" href="#map" title="化工园区管理系统"
+        <a class="brand" href="#flow" title="化工园区管理系统"
           ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
             <path fill="#95C2AB" d="M18 1 34 10 18 19 2 10Z" />
             <path fill="#265D50" d="M2 14 16 22V35L2 27Z" />
@@ -20,10 +20,10 @@
           ><strong>化工园区空间管理系统</strong></a
         >
         <nav aria-label="主导航">
-          <a href="#map" data-page="map" title="检修范围核查"
+          <a href="#flow" data-page="flow" title="小车巡检"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" /></svg
-            ><span>检修核查</span></a
+            ><span>小车巡检</span></a
           ><a href="#scene" data-page="scene" title="三维园区" hidden
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" /></svg
@@ -55,16 +55,15 @@
           >
         </nav>
 
-        <h1 id="pageName" class="sr-only">检修范围核查</h1>
+        <h1 id="pageName" class="sr-only">小车巡检</h1>
         <div class="user">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"
             /></svg
-          ><span id="identity">访客</span>
+          ><span id="identity"></span>
         </div>
-        <a id="signIn" href="#user">登录</a
-        ><button id="logout" hidden>
+        <button id="logout" hidden>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 3H4v18h6M10 12h11m-5-5 5 5-5 5" /></svg
           >退出登录
@@ -72,14 +71,10 @@
       </header>
       <div id="notice" role="status" aria-live="polite"></div>
       <main>
-        <div id="accessState" hidden role="status">
-          <p id="accessMessage"></p>
-          <button type="button" id="retryAccess" hidden>重新连接</button>
-        </div>
         <section id="mapView" class="view" hidden>
           <div id="mapWait">
-            <h2>正在连接园区地图…</h2>
-            <p>空间数据由本机 SQL Server 提供。</p>
+            <h2>正在加载巡检路网…</h2>
+            <p>路网由本机 SQL Server 提供。</p>
             <button id="retryMap">重新连接</button>
           </div>
           <div id="spatial" hidden></div>
@@ -92,7 +87,7 @@
             <div>
               <h2>空间数据关系</h2>
               <p>
-                选中地图上的位置后，按距离筛选设备，并计算查询范围内的道路长度。
+                巡检使用配准路网的节点表和路段表，按道路折线长度规划。下图为二维设备与路网关系。三维流场另由点位表和速度表按点号一对多关联。
               </p>
             </div>
             <a href="./spatial/er.svg" target="_blank" rel="noopener"
@@ -115,75 +110,6 @@
               用用户名区分登录身份。员工离职后，账号不会随档案自动删除。
             </p>
           </div>
-        </section>
-        <section id="welcome" hidden>
-          <div class="art">
-            <svg
-              viewBox="0 0 440 280"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-            >
-              <g
-                transform="translate(220 143) scale(1 .52) rotate(45)"
-                opacity=".46"
-              >
-                <rect x="-144" y="-144" width="288" height="288" rx="20" />
-                <path
-                  d="M-144 -40H144 M-144 70H144 M-65 -144V144 M58 -144V144"
-                />
-                <rect x="-51" y="-25" width="95" height="81" />
-                <rect x="-130" y="-130" width="52" height="77" />
-                <rect x="72" y="83" width="58" height="47" />
-              </g>
-              <path
-                d="M87 178 144 148 224 190 168 220Z M87 178V125L144 95 224 137V190 M87 125 168 167 224 137 M168 167V220M174 111V40L194 50V122M174 40 192 31 211 41V130M194 50 211 41 M107 150v23m13-16v23m13-16v23m13-16v23"
-              />
-              <g transform="translate(298 99)">
-                <ellipse rx="46" ry="22" />
-                <path
-                  d="M-46 0V70A46 22 0 0 0 46 70V0M-46 12A46 22 0 0 0 46 12M-46 57A46 22 0 0 0 46 57"
-                />
-              </g>
-              <path d="M65 87h77l19-10M292 51l35-19h56M275 207l24 14h70" />
-              <g fill="currentColor">
-                <circle cx="65" cy="87" r="4" />
-                <circle cx="383" cy="32" r="4" />
-                <circle cx="369" cy="221" r="4" />
-              </g>
-            </svg>
-            <h2>园区人员管理</h2>
-            <p>员工档案　/　部门统计　/　账号权限</p>
-          </div>
-          <form id="access">
-            <h1 id="authTitle">登录</h1>
-            <p id="authHint"></p>
-            <label
-              >账号<input
-                name="username"
-                autocomplete="username"
-                required
-                maxlength="64"
-            /></label>
-            <label
-              >密码<input
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                required
-                maxlength="128"
-            /></label>
-            <label id="confirmLabel" hidden
-              >确认密码<input
-                name="confirm"
-                type="password"
-                autocomplete="new-password"
-                maxlength="128"
-            /></label>
-            <p role="alert"></p>
-            <button class="primary" id="submitAccess">登录</button>
-          </form>
         </section>
         <section id="business" class="page" hidden>
           <div class="heading">
