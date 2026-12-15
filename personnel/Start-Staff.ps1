@@ -5,10 +5,15 @@ param(
     [ValidateRange(1,65535)][int]$DatabasePort=3306,
     [ValidateRange(1024,65535)][int]$Port=8081,
     [switch]$UseBuiltJar,
+    [switch]$WithMap,
+    [ValidateRange(0,86400)][int]$SessionSeconds=0,
     [switch]$NoBrowser
 )
 $ErrorActionPreference = 'Stop'
 $java=(Get-Command java.exe -ErrorAction Stop).Source
+if ($WithMap -and ($Port -ne 8081 -or (Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue))) {
+    throw 'Combined mode needs the default ports 8081 and 8765 free.'
+}
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
     throw "Port $Port is already in use. Do not run two personnel services."
 }
@@ -43,6 +48,7 @@ if (!$vars['JWT_SECRET']) {
 }
 $service=[Diagnostics.Process]::Start($process)
 $vars.Clear()
+try {
 $root="http://127.0.0.1:$Port"
 $clock=[Diagnostics.Stopwatch]::StartNew()
 while(!$service.HasExited) {
@@ -57,6 +63,14 @@ while(!$service.HasExited) {
 }
 if ($service.HasExited) { throw 'Service exited before it was ready.' }
 Write-Host "Personnel service: $root/staff/index.html"
+if ($WithMap) {
+    & (Join-Path (Split-Path -Parent $PSScriptRoot) 'run.ps1') -Web -Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
+    return
+}
 if (!$NoBrowser) { Start-Process -FilePath "$root/staff/index.html" }
 $service.WaitForExit()
 if ($service.ExitCode) { throw 'Service stopped. See the preceding application log.' }
+} finally {
+    if (!$service.HasExited) { $service.Kill(); $null = $service.WaitForExit(10000) }
+    $service.Dispose()
+}

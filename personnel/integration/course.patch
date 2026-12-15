@@ -1,62 +1,35 @@
-diff --git a/frontend/app.js b/frontend/app.js
-index 7276f37..4a82af2 100644
---- a/frontend/app.js
-+++ b/frontend/app.js
-@@ -265,4 +265,13 @@ function start() {
-   new ResizeObserver(render).observe(map);
-   syncLayers();
-+  const initial = new URLSearchParams(location.search);
-+  if (initial.has("x") || initial.has("y")) {
-+    for (const name of ["x", "y"]) field(name).value = initial.get(name) ?? "";
-+    if (!form.checkValidity()) {
-+      status.classList.add("error");
-+      status.textContent = "选点超出课程数据范围，请重置后查询。";
-+      return;
-+    }
-+  }
-   executeQuery();
- }
 diff --git a/backend/server.ps1 b/backend/server.ps1
-index 292452c..143207f 100644
 --- a/backend/server.ps1
 +++ b/backend/server.ps1
-@@ -4,4 +4,5 @@ param(
+@@ -4,5 +4,5 @@ param(
      [int]$Port,
      [switch]$NoBrowser,
+-    [switch]$Portal,
 +    [switch]$OpenPark,
      [int]$SessionSeconds
  )
-@@ -50,5 +51,8 @@ try {
+@@ -63,5 +63,5 @@ try {
      $listener.Start()
      Write-Host "Spatial database lab: $baseUrl  Press Q to stop."
--    if (-not $NoBrowser) { Start-Process -FilePath $baseUrl }
-+    if (-not $NoBrowser) {
-+        $entry = if ($OpenPark) { 'http://127.0.0.1:5173/#/screen' } else { $baseUrl }
-+        Start-Process -FilePath $entry
-+    }
+-    $entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#map' } else { $baseUrl }
++    $entry = if ($OpenPark) { 'http://127.0.0.1:5173/staff/index.html?park=1#map' } else { $baseUrl }
+     if (-not $NoBrowser) { Start-Process -FilePath $entry }
      $clock = [Diagnostics.Stopwatch]::StartNew()
-     $pending = $listener.GetContextAsync()
-@@ -73,5 +77,5 @@ try {
-             $path = $request.Url.AbsolutePath
-             $response.Headers['X-Content-Type-Options'] = 'nosniff'
--            $response.Headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'"
-+            $response.Headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors http://127.0.0.1:5173 http://localhost:5173; object-src 'none'"
-             $response.Headers['Cache-Control'] = 'no-store'
-             if ($path -eq '/api/query') {
 diff --git a/run.ps1 b/run.ps1
-index 114021a..110b0dd 100644
 --- a/run.ps1
 +++ b/run.ps1
-@@ -3,4 +3,5 @@ param(
+@@ -2,6 +2,6 @@
+ param(
      [switch]$Web,
+-    [switch]$Portal,
      [switch]$NoBrowser,
 +    [switch]$OpenPark,
      [ValidateRange(1024,65535)][int]$Port = 8765,
      [ValidateRange(0,86400)][int]$SessionSeconds = 0
-@@ -81,5 +82,5 @@ try {
+@@ -82,5 +82,5 @@ try {
      Write-Output 'PASS: four plans, identical ordered IDs, SQL assertions.'
      if ($Web) {
--        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
+-        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
 +        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -NoBrowser:$NoBrowser -OpenPark:$OpenPark -SessionSeconds $SessionSeconds
      }
  } finally {

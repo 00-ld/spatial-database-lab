@@ -11,6 +11,22 @@ if ($near.total -ne 17 -or $near.points.Count -ne 8 -or $near.nearest.Count -ne 
     throw 'Default sample mismatch, including empty roads or tie order.'
 }
 $wide = Read-Sample 'x=458012.818&y=3854827.461&radius=100'
+$exact = Invoke-RestMethod -Uri "http://localhost:$Port/api/devices?keyword=TK-003L" -TimeoutSec 10
+if ($exact[0].device_id -ne 'TK-003L' -or $exact[0].x -ne 458012.818) { throw 'Device lookup mismatch.' }
+$emptyLookup = Invoke-RestMethod -Uri "http://localhost:$Port/api/devices?keyword=unknown-test-record" -TimeoutSec 10
+if ($emptyLookup.Count) { throw 'Unknown device was matched.' }
+$nextPage = Read-Sample 'x=458012.818&y=3854827.461&radius=100&page=2'
+$allDevices = @($wide.checklist) + @($nextPage.checklist)
+if ($wide.checklist.Count -ne 50 -or $nextPage.checklist.Count -ne 31 -or
+    @($allDevices.device_id | Sort-Object -Unique).Count -ne 81 -or !$allDevices[0].indicators) {
+    throw 'Incomplete inspection checklist.'
+}
+try {
+    Read-Sample 'x=458012&y=3854827&radius=24&page=0'
+    throw 'Invalid page accepted.'
+} catch [Net.WebException] {
+    if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
+}
 if ($wide.total -ne 81 -or $wide.points.Count -ne 42 -or
     $wide.models -ne 544 -or $wide.roads.Count -ne 4 -or
     [Math]::Round($wide.roads[0].inside_m,2) -ne 58.13) { throw 'Intersection mismatch.' }
@@ -28,4 +44,4 @@ try {
 } catch [Net.WebException] {
     if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
 }
-Write-Output 'PASS: nearest, ties, intersections, empty results, invalid radius.'
+Write-Output 'PASS: equipment lookup, pagination, indicators, nearest, ties, intersections, empty results, invalid radius.'

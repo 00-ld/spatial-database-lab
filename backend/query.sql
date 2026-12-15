@@ -3,7 +3,7 @@ DECLARE @center geometry = geometry::Point(@x, @y, 4547);
 DECLARE @zone geometry = @center.STBuffer(@radius);
 
 -- 先按精确距离筛选，再用源文件序号打破同距并列。
-SELECT device_id, source_seq, model_name, geom.STX AS x, geom.STY AS y,
+SELECT device_id, source_seq, model_name, kind, height_m, geom.STX AS x, geom.STY AS y,
        geom.STDistance(@center) AS distance_m
 INTO #nearby
 FROM dbo.v_device
@@ -12,6 +12,14 @@ WHERE geom.STDistance(@center) <= @radius;
 SELECT
     (SELECT COUNT(*) FROM #nearby) AS total,
     (SELECT COUNT(*) FROM dbo.model WHERE geom.STIntersects(@zone) = 1) AS models,
+    JSON_QUERY(ISNULL((
+        SELECT n.device_id,n.model_name,n.kind,n.height_m,n.x,n.y,n.distance_m,
+               (SELECT STRING_AGG(i.label, N' / ') WITHIN GROUP (ORDER BY i.indicator_id)
+                FROM dbo.device_indicator di JOIN dbo.indicator i ON di.indicator_id=i.indicator_id
+                WHERE di.device_id=n.device_id) AS indicators
+        FROM #nearby n ORDER BY n.distance_m,n.source_seq
+        OFFSET @offset ROWS FETCH NEXT 50 ROWS ONLY FOR JSON PATH
+    ), N'[]')) AS checklist,
     JSON_QUERY(ISNULL((
         SELECT TOP (8) device_id, model_name, distance_m, x, y
         FROM #nearby ORDER BY distance_m, source_seq

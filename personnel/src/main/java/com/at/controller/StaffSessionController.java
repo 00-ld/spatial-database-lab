@@ -36,6 +36,12 @@ public class StaffSessionController {
         return Result.success();
     }
 
+    @com.at.annotation.RequiresRole("admin")
+    @GetMapping("/accounts")
+    public Result<java.util.List<StaffSessions.Account>> accounts(@RequestParam(defaultValue = "1") int page) {
+        return Result.success(sessions.accounts(page));
+    }
+
     @GetMapping("/me")
     public Result<Map<String, Object>> me(HttpServletRequest request) {
         return Result.success(Map.of("username", request.getAttribute("username"),

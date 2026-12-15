@@ -4,9 +4,16 @@
 
 ## Vue 界面
 
-从原项目的 frontend 根目录执行 `git apply --check <park.patch 的路径>`，确认版本一致后应用 [park.patch](park.patch)。将 [StaffNavigation.vue](StaffNavigation.vue) 复制到 src/components，将 [staff 目录](../src/main/resources/static/staff) 复制到 public/staff。原工程使用 Vue 3、Pinia、Vue Router 和 Vite。保留原有 /api 同源代理，后端只在本机监听。
+在原工程 frontend 目录先执行 `git apply --check <park.patch 的路径>`，版本匹配后应用 [park.patch](park.patch)。保留本机 /api 代理，按下表放置组件。
 
-页面顶部提供空间数据库实验、人员管理和登录入口。登录后显示账号和退出登录，点击账号可前往业务首页。管理页与园区使用相同浏览器来源，管理员开通的普通账号只能查阅人员列表。请统一使用 127.0.0.1 访问园区，localhost 和 127.0.0.1 的浏览器存储互相独立。
+| 来源 | 原工程 frontend 内位置 |
+|---|---|
+| [场景入口](parkPortal.ts) | src/parkPortal.ts |
+| [统一页面](portal.html) | staff/index.html |
+| [界面脚本与样式](../src/main/resources/static/staff) 中的 staff.js 和 staff.css | public/staff/ |
+| [地图组件](../../frontend) 下全部文件 | public/staff/spatial/ |
+
+通过 [统一入口](http://127.0.0.1:5173/staff/index.html?park=1#map) 打开系统。Vue 直接挂载三维场景，地图组件使用独立样式作用域，二者共享同一文档。路由仅由主导航改变。切换模块保留选点与半径，退出时卸载场景。请勿将含本机配置的三维工程直接部署到公网。
 
 ## Java 服务
 
@@ -22,7 +29,7 @@
 
 ## 三维点选与课程实验
 
-需要从三维选点进入查询时，在课程仓库根目录验证并应用 [course.patch](course.patch)。运行 `powershell.exe -NoProfile -File .\run.ps1 -Web -NoBrowser`，由本机 5173 端口的园区前端嵌入课程查询页面。选点时传递投影坐标，SQL Server 只查询课程数据快照。完整演示依赖原工程已发布的超图服务和场景。
+需要从三维选点进入查询时，在课程仓库根目录验证并应用 [course.patch](course.patch)。运行 `powershell.exe -NoProfile -File .\run.ps1 -Web -NoBrowser`，由本机 5173 端口的园区前端访问只读空间接口。选点时传递投影坐标，SQL Server 只查询课程数据快照。完整演示依赖原工程已发布的超图服务和场景。
 
 ## 回滚
 

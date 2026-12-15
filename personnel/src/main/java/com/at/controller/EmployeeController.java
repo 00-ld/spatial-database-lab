@@ -36,14 +36,21 @@ public class EmployeeController {
     @Resource
     private com.at.service.EmployeeDirectory directory;
 
+    @GetMapping("/departments")
+    public Result<List<com.at.service.EmployeeDirectory.Department>> departments(
+            @RequestParam(defaultValue = "1") int page) {
+        return Result.success(directory.departments(page));
+    }
+
     @GetMapping("/page")
     public Result<com.at.service.EmployeeDirectory.Page> page(
             @RequestParam(defaultValue = "") String keyword,
             @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "") String department,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestAttribute("role") String role) {
-        return Result.success(directory.find(keyword, status, page, size, "admin".equals(role)));
+        return Result.success(directory.find(keyword, status, department, page, size, "admin".equals(role)));
     }
 
     @RequiresRole("admin")

@@ -36,6 +36,10 @@ if(!$first -or $first -eq $second){throw 'Distinct sessions expected'}
 $null=Invoke-StaffApi 'auth/register' POST $reader $first
 $regular=Invoke-StaffApi 'auth/login' POST $reader
 $null=Invoke-StaffApi 'auth/register' POST $reader $regular 403
+$null=Invoke-StaffApi 'auth/accounts' GET $null $regular 403
+$accounts=Invoke-StaffApi 'auth/accounts' GET $null $first
+if($accounts.Count -ne 2 -or $accounts[0].PSObject.Properties['password']){throw 'Account projection failed'}
+$null=Invoke-StaffApi 'employee/departments?page=0' GET $null $regular 400
 $entry=@{employeeNo=71501;name='Demo';age=18;gender=1;phone='10000000000';department='QA';status='在岗';jobDesc='Test'}
 $null=Invoke-StaffApi 'employee' POST $entry $regular 403
 $added=Invoke-StaffApi 'employee' POST $entry $first
@@ -48,6 +52,10 @@ $id=[long]$added.id
 if ($id -le 0) {throw 'Missing record ID'}
 $null=Invoke-StaffApi "employee/$id" PUT $entry $regular 403
 $null=Invoke-StaffApi "employee/$id" PUT $entry $first
+$groups=Invoke-StaffApi 'employee/departments' GET $null $regular
+if($groups.name -ne 'QA' -or $groups.onLeave -ne 1){throw 'Department counts failed'}
+if((Invoke-StaffApi 'employee/page?department=Q' GET $null $regular).counts.total -ne 0){throw 'Expected exact match'}
+if((Invoke-StaffApi 'employee/page?department=QA' GET $null $regular).counts.total -ne 1){throw 'Missing employee'}
 $page=Invoke-StaffApi 'employee/page?keyword=71501&size=1&page=1' GET $null $regular
 if($page.counts.onLeave -ne 1 -or $page.rows[0].phone -or $page.rows[0].age){throw 'Counts or role-based filtering failed'}
 $null=Invoke-StaffApi 'employee/list' GET $null $regular 403

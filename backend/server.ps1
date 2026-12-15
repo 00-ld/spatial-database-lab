@@ -1,13 +1,15 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 param(
     [Parameter(Mandatory)][System.Data.SqlClient.SqlConnection]$Connection,
     [int]$Port,
     [switch]$NoBrowser,
+    [switch]$Portal,
     [int]$SessionSeconds
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $querySql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'query.sql'))
+$deviceSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'devices.sql'))
 $assets = @{
     '/' = @('frontend/index.html','text/html')
     '/app.js' = @('frontend/app.js','text/javascript')
@@ -18,12 +20,22 @@ $assets = @{
     '/park.webp' = @('frontend/park.webp','image/webp')
 }
 
-function Get-QueryResult($params, $database, $sql) {
+function Get-QueryResult($params, $database, $sql, $lookup) {
     $cmd = $database.CreateCommand()
     $cmd.CommandText = $sql
     $cmd.CommandTimeout = 15
     try {
         $bounds = @{ x = @(456000,459000); y = @(3853000,3856000); radius = @(1,500) }
+        $page = if ($null -eq $params['page']) { '1' } else { $params['page'] }
+        if ($page -notmatch '^[1-9][0-9]{0,3}$') { throw [FormatException]::new() }
+        $size = if ($lookup) { 12 } else { 50 }
+        $cmd.Parameters.Add('@offset',[Data.SqlDbType]::Int).Value = ([int]$page - 1) * $size
+        if ($lookup) {
+            $keyword = ([string]$params['keyword']).Trim()
+            if (!$keyword -or $keyword.Length -gt 64) { throw [FormatException]::new() }
+            $cmd.Parameters.Add('@keyword',[Data.SqlDbType]::NVarChar,64).Value = $keyword
+            $bounds = @{}
+        }
         foreach ($name in $bounds.Keys) {
             $raw = $params[$name]
             if ($raw -notmatch '^\d{1,7}(\.\d{1,6})?$') { throw [FormatException]::new() }
@@ -38,6 +50,7 @@ function Get-QueryResult($params, $database, $sql) {
         try {
             $json = New-Object Text.StringBuilder
             while ($reader.Read()) { [void]$json.Append($reader.GetString(0)) }
+            if ($lookup -and !$json.Length) { return '[]' }
             return $json.ToString()
         } finally { $reader.Dispose() }
     } finally { $cmd.Dispose() }
@@ -49,7 +62,8 @@ $listener.Prefixes.Add($baseUrl)
 try {
     $listener.Start()
     Write-Host "Spatial database lab: $baseUrl  Press Q to stop."
-    if (-not $NoBrowser) { Start-Process -FilePath $baseUrl }
+    $entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#map' } else { $baseUrl }
+    if (-not $NoBrowser) { Start-Process -FilePath $entry }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $pending = $listener.GetContextAsync()
     while ($SessionSeconds -eq 0 -or $clock.Elapsed.TotalSeconds -lt $SessionSeconds) {
@@ -73,10 +87,17 @@ try {
             $path = $request.Url.AbsolutePath
             $response.Headers['X-Content-Type-Options'] = 'nosniff'
             $response.Headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'"
+            $origin = $request.Headers['Origin']
+            if ($origin -in @('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:8081','http://localhost:8081')) {
+                $response.Headers['Access-Control-Allow-Origin'] = $origin
+                $response.Headers['Vary'] = 'Origin'
+            }
             $response.Headers['Cache-Control'] = 'no-store'
-            if ($path -eq '/api/query') {
+            if ($path -in @('/api/query','/api/devices')) {
                 $response.ContentType = 'application/json; charset=utf-8'
-                $json = Get-QueryResult $request.QueryString $Connection $querySql
+                $lookup = $path -eq '/api/devices'
+                $sql = if ($lookup) { $deviceSql } else { $querySql }
+                $json = Get-QueryResult $request.QueryString $Connection $sql $lookup
                 $bytes = [Text.Encoding]::UTF8.GetBytes($json)
             } elseif ($assets.ContainsKey($path)) {
                 $response.ContentType = $assets[$path][1] + '; charset=utf-8'

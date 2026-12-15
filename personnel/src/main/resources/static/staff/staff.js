@@ -18,7 +18,12 @@ function show(id, visible) {
   byId(id).hidden = !visible;
 }
 function note(message, isError = false) {
-  byId("notice").textContent = message;
+  const node = byId("notice");
+  node.textContent = message;
+  if (message && !isError)
+    window.setTimeout(() => {
+      if (node.textContent === message) node.textContent = "";
+    }, 3500);
   byId("notice").classList.toggle("error", isError);
 }
 function field(form, name) {
@@ -36,11 +41,35 @@ const loginForm = getForm("access");
 const filters = getForm("filters");
 const profile = getForm("profile");
 const account = getForm("account");
-const isPark = new URLSearchParams(location.search).get("park") === "1";
-if (isPark) {
-  const back = element("back", HTMLAnchorElement);
-  back.href = "/#/screen";
-  back.textContent = "← 返回三维园区";
+const isPark =
+  location.port === "5173" &&
+  new URLSearchParams(location.search).get("park") === "1";
+const links = Array.from(document.querySelectorAll("nav a[data-page]"));
+const labels = new Map(
+  links.map((link) => [link.getAttribute("data-page"), link.textContent]),
+);
+labels.set("user", "账号登录");
+const spatial = byId("spatial");
+
+const mapOrigin = "http://localhost:8765";
+const mobile = matchMedia("(max-width:760px)");
+const sceneLink = document.querySelector('[data-page="scene"]');
+if (sceneLink instanceof HTMLElement) sceneLink.hidden = !isPark;
+button("fold").onclick = () => {
+  const name = mobile.matches ? "expanded" : "compact";
+  document.body.classList.toggle(name);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.body.classList.remove("expanded");
+});
+document.addEventListener("click", (e) => {
+  if (e.target instanceof Element && !e.target.closest("#sidebar,#fold"))
+    document.body.classList.remove("expanded");
+});
+function currentPage() {
+  const key = location.hash.slice(1);
+  if (key === "scene" && !isPark) return "map";
+  return labels.has(key) ? key : isPark ? "map" : "people";
 }
 
 function start() {
@@ -49,15 +78,74 @@ function start() {
     selectedId = 0,
     page = 1,
     version = 0,
-    applied = { keyword: "", status: "" };
+    applied = { keyword: "", status: "", department: "" };
   const size = 10;
+  let isSignedIn = false;
+  const pages = { teams: 1, accounts: 1 };
+  let mapReady;
+  const root = spatial.attachShadow({ mode: "open" });
+  async function mountMap() {
+    const [template, modules] = await Promise.all([
+      fetch("./spatial/index.html", { signal: AbortSignal.timeout(8000) }),
+      import("./spatial/app.js"),
+    ]);
+    if (!template.ok) throw new Error("缺少空间查询组件");
+    const fragment = new DOMParser().parseFromString(
+      await template.text(),
+      "text/html",
+    );
+    const panel = fragment.querySelector("main");
+    const drawer = fragment.querySelector("dialog");
+    if (!panel || !drawer) throw new Error("地图组件未就绪");
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = "./spatial/style.css";
+    panel.querySelector("#park").setAttribute("href", "./spatial/park.webp");
+    root.replaceChildren(
+      style,
+      document.importNode(panel, true),
+      document.importNode(drawer, true),
+    );
+    show("mapWait", false);
+    show("spatial", true);
+    return modules.mountInspection(root, mapOrigin);
+  }
+  async function loadMap(point = null) {
+    try {
+      mapReady ??= mountMap();
+      const inspect = await mapReady;
+      if (point) inspect(point);
+    } catch (error) {
+      mapReady = undefined;
+      show("mapWait", true);
+      show("spatial", false);
+      byId("mapWait").querySelector("h2").textContent = "地图加载失败，请重试";
+      note(error.message, true);
+    }
+  }
+  window.addEventListener("park:pick", (event) => {
+    if (!isPark || !(event instanceof CustomEvent)) return;
+    const { x, y } = event.detail;
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      location.hash = "map";
+      loadMap({ x, y });
+    }
+  });
+  button("retryMap").onclick = () => loadMap();
   function clearSession() {
     localStorage.removeItem("TOKEN");
+    window.dispatchEvent(new Event("park:session"));
     version++;
     isAdmin = false;
+    isSignedIn = false;
+    show("signIn", true);
+    show("business", false);
+    byId("teamsRows").replaceChildren();
+    byId("accountsRows").replaceChildren();
+    document.querySelector('[data-page="accounts"]').setAttribute("hidden", "");
     selectedId = 0;
     byId("rows").replaceChildren();
-    byId("identity").textContent = "";
+    byId("identity").textContent = "访客";
     show("directory", false);
     show("logout", false);
     for (const modal of document.querySelectorAll("dialog[open]"))
@@ -93,7 +181,7 @@ function start() {
       token === localStorage.getItem("TOKEN")
     ) {
       clearSession();
-      showAccess(false);
+      if (!["map", "docs", "scene"].includes(currentPage())) showAccess(false);
       if (path === "/api/auth/logout") return;
       throw new Error("登录已失效，请重新登录");
     }
@@ -105,7 +193,9 @@ function start() {
     isSetup = setup;
     loginForm.reset();
     show("directory", false);
+    show("business", false);
     show("welcome", true);
+    show("signIn", false);
     byId("authTitle").textContent = setup ? "创建首位管理员" : "登录园区";
     byId("authHint").textContent = setup
       ? "本机首次使用。账号为 5 至 40 位字母、数字、点、下划线或短横线。请设置至少 10 位密码。"
@@ -211,21 +301,164 @@ function start() {
   }
   async function enterDirectory() {
     const user = await request("/api/auth/me");
+    isSignedIn = true;
     isAdmin = user.role === "admin";
     byId("identity").textContent =
       user.username + (isAdmin ? " · 管理员" : " · 普通用户");
-    byId("scope").textContent = isAdmin
-      ? "维护员工档案、在岗状态和普通登录账号"
-      : "只读访问 · 联系电话和个人信息已隐藏";
-    for (const id of ["contact", "operations", "add", "addAccount"])
-      show(id, isAdmin);
-    show("welcome", false);
+    document
+      .querySelector('[data-page="accounts"]')
+      .toggleAttribute("hidden", !isAdmin);
+    for (const id of ["contact", "operations"]) show(id, isAdmin);
     show("logout", true);
-    show("directory", true);
-    resetSearch();
-    note("");
-    await loadPage(1);
+    show("signIn", false);
   }
+  async function loadGroup(key, target) {
+    const ticket = ++version;
+    const teams = key === "teams";
+    const list = await request(
+      teams ? "/api/employee/departments" : "/api/auth/accounts",
+      "GET",
+      undefined,
+      { page: String(target) },
+    );
+    if (ticket !== version) return;
+    if (!list.length && target > 1) return loadGroup(key, target - 1);
+    pages[key] = target;
+    const body = element(key + "Rows", HTMLTableSectionElement);
+    body.replaceChildren();
+    if (!list.length) {
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = teams ? 7 : 3;
+      cell.textContent = "暂无数据";
+    }
+    for (const item of list.slice(0, 10)) {
+      const row = body.insertRow();
+      if (teams) {
+        for (const value of [
+          item.name,
+          item.total,
+          item.present,
+          item.onLeave,
+          item.departed,
+        ])
+          row.insertCell().textContent = value;
+        const meter = document.createElement("progress");
+        meter.max = item.total;
+        meter.value = item.present;
+        meter.setAttribute("aria-label", "在岗占比");
+        row
+          .insertCell()
+          .append(
+            meter,
+            " " + Math.round((item.present / item.total) * 100) + "%",
+          );
+        row.insertCell().append(
+          action("查看员工", () => {
+            resetSearch();
+            applied.department = item.name;
+            page = 1;
+            location.hash = "people";
+          }),
+        );
+      } else {
+        const admin = item.role === "admin";
+        for (const value of [
+          item.username,
+          admin ? "管理员" : "普通用户",
+          admin ? "查询与维护" : "仅查询，隐藏个人信息",
+        ])
+          row.insertCell().textContent = value;
+      }
+    }
+    byId(key + "Page").textContent = "第 " + target + " 页";
+    button(key + "Prev").disabled = target === 1;
+    button(key + "Next").disabled = list.length <= 10;
+  }
+  for (const key of ["teams", "accounts"]) {
+    for (const [suffix, step] of [
+      ["Prev", -1],
+      ["Next", 1],
+    ]) {
+      button(key + suffix).onclick = () =>
+        loadGroup(key, pages[key] + Number(step)).catch((error) =>
+          note(error.message, true),
+        );
+    }
+  }
+  async function navigate() {
+    const ticket = ++version;
+    document.body.classList.remove("expanded");
+    let key = currentPage();
+    if (
+      (key === "user" && isSignedIn) ||
+      (key === "accounts" && isSignedIn && !isAdmin)
+    ) {
+      history.replaceState(null, "", "#people");
+      key = "people";
+    }
+    note("");
+    for (const link of links) {
+      if (link.getAttribute("data-page") === key)
+        link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    document.title = labels.get(key) + " · 化工园区管理系统";
+    byId("pageName").textContent = labels.get(key);
+    show("mapView", key === "map");
+    show("sceneView", key === "scene");
+    show("design", key === "docs");
+    show("signIn", !isSignedIn);
+    show("welcome", false);
+    show("business", false);
+    if (key === "map") {
+      await loadMap();
+      return;
+    }
+    if (key === "scene") {
+      window.dispatchEvent(new Event("park:scene"));
+      window.dispatchEvent(new Event("resize"));
+      return;
+    }
+    if (key === "docs") return;
+    if (!isSignedIn) {
+      const setup = await request("/api/auth/setup");
+      if (ticket === version) showAccess(setup);
+      return;
+    }
+    show("business", true);
+    show("directory", key === "people");
+    show("teams", key === "teams");
+    show("accounts", key === "accounts");
+    show("add", isAdmin && key === "people");
+    show("addAccount", isAdmin && key === "accounts");
+    byId("businessTitle").textContent =
+      key === "teams"
+        ? "部门在岗分布"
+        : key === "accounts"
+          ? "登录账号"
+          : "员工名册";
+    byId("scope").textContent =
+      key === "teams"
+        ? "按部门汇总员工档案，点击查看员工可核对名单。"
+        : key === "accounts"
+          ? "账号决定访问权限，与员工档案分开管理。"
+          : isAdmin
+            ? "维护人员资料、岗位和在岗状态。"
+            : "只读访问，已隐藏个人联系方式、性别和年龄。";
+    if (key === "people") {
+      syncDepartment();
+      await loadPage(page);
+    } else await loadGroup(key, pages[key]);
+  }
+  function syncDepartment() {
+    show("filterDept", !!applied.department);
+    byId("filterDept").textContent = applied.department + " ×";
+  }
+  button("filterDept").onclick = () => {
+    applied.department = "";
+    syncDepartment();
+    filters.requestSubmit();
+  };
   function guard(operation) {
     return async (event) => {
       event.preventDefault();
@@ -262,19 +495,19 @@ function start() {
     const token = await request("/api/auth/login", "POST", input);
     loginForm.reset();
     localStorage.setItem("TOKEN", token);
-    if (
-      isPark &&
-      new URLSearchParams(location.search).get("return") === "screen"
-    ) {
-      location.replace("/#/screen");
-      return;
-    }
+    window.dispatchEvent(new Event("park:session"));
     await enterDirectory();
+    await navigate();
   });
   button("logout").onclick = guard(async () => {
     await request("/api/auth/logout", "POST");
     clearSession();
-    showAccess(false);
+    resetSearch();
+    page = 1;
+    pages.teams = pages.accounts = 1;
+
+    history.replaceState(null, "", "#user");
+    await navigate();
     note("已退出登录");
   });
   button("add").onclick = () => openEditor(null);
@@ -295,6 +528,7 @@ function start() {
       password,
     });
     dialog("provision").close();
+    await loadGroup("accounts", 1);
     note("普通账号已开通");
   });
   function employeePath() {
@@ -341,13 +575,15 @@ function start() {
   });
   filters.onsubmit = guard(async () => {
     applied = {
+      department: applied.department,
       keyword: field(filters, "keyword").value.trim(),
       status: field(filters, "status").value,
     };
     await loadPage(1);
   });
   function resetSearch() {
-    applied = { keyword: "", status: "" };
+    applied = { keyword: "", status: "", department: "" };
+    syncDepartment();
     field(filters, "keyword").value = "";
     field(filters, "status").value = "";
   }
@@ -367,11 +603,21 @@ function start() {
     if (event.persisted) location.reload();
   });
   async function init() {
-    if (localStorage.getItem("TOKEN")) await enterDirectory();
-    else {
-      showAccess(await request("/api/auth/setup"));
-      note("");
+    window.addEventListener("hashchange", () =>
+      navigate().catch((error) => note(error.message, true)),
+    );
+    if (localStorage.getItem("TOKEN")) {
+      try {
+        await enterDirectory();
+      } catch (error) {
+        if (localStorage.getItem("TOKEN")) {
+          await navigate();
+          note(error.message, true);
+          return;
+        }
+      }
     }
+    await navigate();
   }
   init().catch((error) => note(error.message, true));
 }

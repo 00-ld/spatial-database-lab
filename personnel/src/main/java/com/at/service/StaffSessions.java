@@ -34,6 +34,14 @@ public class StaffSessions {
                 .execute(Objects.requireNonNull(jdbc.getDataSource()));
     }
 
+    public record Account(String username, String role) {}
+
+    public java.util.List<Account> accounts(int page) {
+        if (page < 1 || page > 100000) throw new IllegalArgumentException("无效页码");
+        return jdbc.query("SELECT username, role FROM `user` ORDER BY id DESC LIMIT 11 OFFSET ?",
+                (rs, n) -> new Account(rs.getString(1), rs.getString(2)), (page - 1) * 10);
+    }
+
     public boolean needsSetup() {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT NOT EXISTS (SELECT 1 FROM `user`)

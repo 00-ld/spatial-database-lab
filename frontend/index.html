@@ -3,209 +3,272 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>化工园区 · 空间查询</title>
+    <title>化工园区 · 检修范围核查</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
-    <script src="/app.js" defer></script>
+    <script src="/app.js" type="module"></script>
   </head>
   <body>
     <header>
-      <svg
-        class="logo"
-        viewBox="0 0 36 36"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <path d="M2 11 18 3 34 11 18 19Z" fill="#68e4d133" />
-        <path d="m2 18 16 8 16-8M2 25l16 8 16-8" />
-      </svg>
-      <h1>化工园区空间查询</h1>
-      <span class="course">空间数据库课程设计</span>
-      <nav>
-        <a
-          href="http://127.0.0.1:8081/staff/index.html"
-          target="_blank"
-          rel="noopener"
-          >人员管理 ↗</a
-        >
-        <a href="/query.sql" target="_blank" rel="noopener">查询 SQL ↗</a
-        ><a href="/er.svg" target="_blank" rel="noopener">E-R 图 ↗</a>
-      </nav>
+      <strong>化工园区管理系统</strong><span>检修范围核查</span
+      ><a id="portal" href="http://127.0.0.1:8081/staff/index.html#people"
+        >人员管理</a
+      ><a href="/er.svg" target="_blank" rel="noopener">数据库设计 ↗</a>
     </header>
     <main>
-      <section class="canvas" aria-label="二维地图">
-        <svg
-          id="map"
-          role="img"
-          aria-label="园区底图、范围内设备和相交道路，北向上"
-        >
-          <defs>
-            <pattern
-              id="grid"
-              width="40"
-              height="40"
-              patternUnits="userSpaceOnUse"
-            >
-              <path d="M40 0H0V40" fill="none" stroke="#ffffff10" />
-            </pattern>
-            <radialGradient id="area">
-              <stop stop-color="#051f30" stop-opacity=".18" />
-              <stop offset=".85" stop-color="#088b90" stop-opacity=".24" />
-              <stop offset="1" stop-color="#43fff1" stop-opacity=".38" />
-            </radialGradient>
-            <clipPath id="clip"><circle id="cut" /></clipPath>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-          <image id="park" href="/park.webp" preserveAspectRatio="none" />
-          <g
-            id="lines"
-            fill="none"
-            stroke="#cedee3"
-            stroke-opacity=".6"
-            stroke-width="1.4"
-            stroke-dasharray="5 5"
-          ></g>
-          <circle
-            id="zone"
-            fill="url(#area)"
-            stroke="#6bffef"
-            stroke-width="2"
-          />
-          <g
-            id="inside"
-            clip-path="url(#clip)"
-            fill="none"
-            stroke="#ffce69"
-            stroke-width="4"
-          ></g>
-          <g id="points"></g>
-          <g id="pin" pointer-events="none">
-            <circle r="14" fill="#101f2e" stroke="white" stroke-width="2" />
-            <circle r="7" fill="#ff976b" />
-            <circle
-              class="pulse"
-              r="15"
-              stroke="#ffd6ab"
-              stroke-width="2"
-              fill="none"
-            />
-          </g>
-          <g id="focus" visibility="hidden" pointer-events="none">
-            <circle
-              r="20"
-              fill="none"
-              stroke="white"
-              stroke-width="2"
-              stroke-dasharray="4 3"
-            />
-            <rect
-              x="-66"
-              y="-59"
-              width="132"
-              height="29"
-              rx="6"
-              fill="#071924"
-            />
-            <text
-              id="tip"
-              y="-39"
-              text-anchor="middle"
-              fill="white"
-              font-size="13"
-            />
-          </g>
-        </svg>
-        <div class="tools">
-          <button id="zoomIn" aria-label="放大地图">＋</button
-          ><button id="zoomOut" aria-label="缩小地图">−</button
-          ><button id="fit">全园</button><button id="locate">定位</button>
+      <section class="workspace">
+        <div class="lookup">
+          <form id="search">
+            <label for="keyword">检修点</label>
+            <div class="box">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" /></svg
+              ><input
+                id="keyword"
+                type="search"
+                required
+                maxlength="64"
+                placeholder="输入设备编号或模型名，如 TK-003L"
+                autocomplete="off"
+              />
+            </div>
+            <button>查找设备</button>
+          </form>
+          <div id="matches" hidden></div>
+          <p id="target">
+            在地图选点或搜索设备，核对检修范围内的监测点和道路。
+          </p>
         </div>
-        <div class="legend">
-          <span>查询中心</span><span>安装点</span><span>圆内道路</span>
+        <div class="bar">
+          <form id="params">
+            <details id="coords">
+              <summary>中心坐标</summary>
+              <div class="coords">
+                <label
+                  >中心 X<span>米</span
+                  ><input
+                    name="x"
+                    type="number"
+                    min="456000"
+                    max="459000"
+                    step="any"
+                    required
+                    value="458012.818"
+                /></label>
+                <label
+                  >中心 Y<span>米</span
+                  ><input
+                    name="y"
+                    type="number"
+                    min="3853000"
+                    max="3856000"
+                    step="any"
+                    required
+                    value="3854827.461"
+                /></label>
+              </div>
+            </details>
+            <label class="range"
+              >核查半径<span>米</span
+              ><input
+                name="radius"
+                type="number"
+                min="1"
+                max="500"
+                step="any"
+                required
+                value="24"
+            /></label>
+            <div class="presets">
+              <button type="button" id="example">100 米</button
+              ><button type="submit">核查范围</button>
+            </div>
+          </form>
+
+          <button type="reset" form="params" title="恢复初始参数">重置</button>
+          <button id="history">查询记录</button
+          ><button id="sql">查看 SQL</button>
         </div>
-        <div class="scale"><span id="scale"></span></div>
-        <div class="north">▲<br />N</div>
-        <p id="status" role="status">正在读取 SQL Server 数据…</p>
-      </section>
-      <aside class="left panel">
-        <h2>范围查询 <button type="reset" form="params">重置</button></h2>
-        <form id="params">
-          <label
-            >中心 X<span>米</span
-            ><input
-              name="x"
-              type="number"
-              min="456000"
-              max="459000"
-              step="any"
-              required
-              value="458012.818"
-          /></label>
-          <label
-            >中心 Y<span>米</span
-            ><input
-              name="y"
-              type="number"
-              min="3853000"
-              max="3856000"
-              step="any"
-              required
-              value="3854827.461"
-          /></label>
-          <label
-            >查询半径<span>米</span
-            ><input
-              name="radius"
-              type="number"
-              min="1"
-              max="500"
-              step="any"
-              required
-              value="24"
-          /></label>
-          <div class="presets">
-            <button type="button" id="example">100 米示例</button
-            ><button type="submit">执行查询</button>
-          </div>
-        </form>
-        <div class="layers">
-          <h3>地图图层</h3>
-          <label><input type="checkbox" id="showBase" checked />园区底图</label>
-          <label
-            ><input type="checkbox" id="showLines" checked />道路中心线</label
+        <section class="canvas" aria-label="园区地图">
+          <svg
+            id="map"
+            role="img"
+            aria-label="园区底图、范围内设备和相交道路，北向上"
           >
-          <label><input type="checkbox" id="showPoints" checked />安装点</label>
+            <defs>
+              <pattern
+                id="grid"
+                width="40"
+                height="40"
+                patternUnits="userSpaceOnUse"
+              >
+                <path d="M40 0H0V40" fill="none" stroke="#ffffff10" />
+              </pattern>
+              <radialGradient id="area">
+                <stop stop-color="#051f30" stop-opacity=".18" />
+                <stop offset=".85" stop-color="#088b90" stop-opacity=".24" />
+                <stop offset="1" stop-color="#43fff1" stop-opacity=".38" />
+              </radialGradient>
+              <clipPath id="clip"><circle id="cut" /></clipPath>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid)" />
+            <image id="park" href="/park.webp" preserveAspectRatio="none" />
+            <g
+              id="lines"
+              fill="none"
+              stroke="#cedee3"
+              stroke-opacity=".6"
+              stroke-width="1.4"
+              stroke-dasharray="5 5"
+            ></g>
+            <circle
+              id="zone"
+              fill="url(#area)"
+              stroke="#6bffef"
+              stroke-width="2"
+            />
+            <g
+              id="inside"
+              clip-path="url(#clip)"
+              fill="none"
+              stroke="#ffce69"
+              stroke-width="4"
+            ></g>
+            <g id="points"></g>
+            <g id="pin" pointer-events="none">
+              <circle r="14" fill="#101f2e" stroke="white" stroke-width="2" />
+              <circle r="7" fill="#ff976b" />
+              <circle
+                class="pulse"
+                r="15"
+                stroke="#ffd6ab"
+                stroke-width="2"
+                fill="none"
+              />
+            </g>
+            <g id="focus" visibility="hidden" pointer-events="none">
+              <circle
+                r="20"
+                fill="none"
+                stroke="white"
+                stroke-width="2"
+                stroke-dasharray="4 3"
+              />
+              <rect
+                x="-66"
+                y="-59"
+                width="132"
+                height="29"
+                rx="6"
+                fill="#071924"
+              />
+              <text
+                id="tip"
+                y="-39"
+                text-anchor="middle"
+                fill="white"
+                font-size="13"
+              />
+            </g>
+          </svg>
+
+          <div class="tools">
+            <button id="zoomIn" aria-label="放大地图">＋</button
+            ><button id="zoomOut" aria-label="缩小地图">−</button
+            ><button id="fit">全园</button><button id="locate">定位</button>
+          </div>
+          <details class="layer">
+            <summary>图层</summary>
+            <div class="layers">
+              <h3>地图图层</h3>
+              <label
+                ><input type="checkbox" id="showBase" checked />园区底图</label
+              >
+              <label
+                ><input
+                  type="checkbox"
+                  id="showLines"
+                  checked
+                />道路中心线</label
+              >
+              <label
+                ><input type="checkbox" id="showPoints" checked />安装点</label
+              >
+            </div>
+          </details>
+          <div class="guide">单击地图更换检修点</div>
+          <div class="legend">
+            <span>查询中心</span><span>设备安装点</span><span>范围内道路</span>
+          </div>
+          <div class="scale"><span id="scale"></span></div>
+        </section>
+        <div class="mapFoot">
+          <p id="status" role="status">正在连接 SQL Server…</p>
+          <small>EPSG:4547</small>
         </div>
-        <p>点击地图可更换查询中心。<br />半径可设为 1 至 500 米。</p>
-        <small>CGCS2000　/　EPSG:4547</small>
-      </aside>
+      </section>
       <aside class="right panel">
-        <h2>空间查询结果 <small id="radius">—</small></h2>
+        <h2>现场核查 <small id="radius">—</small></h2>
         <div class="stats">
-          <div>范围内设备<strong id="total">—</strong></div>
-          <div>安装坐标<strong id="locations">—</strong></div>
-          <div>相交模型矩形<strong id="models">—</strong></div>
+          <div>监测设备<strong id="total">—</strong></div>
+          <div>安装位置<strong id="locations">—</strong></div>
+          <div>相交模型外框<strong id="models">—</strong></div>
           <div>相交路段<strong id="roads">—</strong></div>
         </div>
-        <h3>最近设备 <small>最多 8 台</small></h3>
-        <table>
-          <thead>
-            <tr>
-              <th>设备编号</th>
-              <th>关联模型</th>
-              <th>距离 / 米</th>
-            </tr>
-          </thead>
-          <tbody id="devices"></tbody>
-        </table>
-        <p>悬停或聚焦设备行可定位。同址设备分别计数。</p>
-        <h3>路段裁剪 <small>圆内长度 / 米</small></h3>
-        <table aria-label="路段编号与圆内长度">
-          <tbody id="segments"></tbody>
-        </table>
+        <div class="report">
+          <button id="list" disabled>核查清单</button
+          ><button id="download" disabled>导出 CSV</button>
+        </div>
+        <p id="summary" aria-live="polite"></p>
+        <div class="tabs">
+          <button id="tabDevices" aria-pressed="true">附近设备</button
+          ><button id="tabRoads" aria-pressed="false">相交道路</button>
+        </div>
+        <div id="deviceList">
+          <p>最近 8 台 · 选择编号查看监测指标与安装高度。</p>
+          <table>
+            <thead>
+              <tr>
+                <th>设备编号</th>
+                <th>关联模型</th>
+                <th>距离 / 米</th>
+              </tr>
+            </thead>
+            <tbody id="devices"></tbody>
+          </table>
+        </div>
+        <div id="roadList" hidden>
+          <p>按中心线裁剪，选择路段可在图中高亮。</p>
+          <table aria-label="路段编号与圆内长度">
+            <thead>
+              <tr>
+                <th>路段编号</th>
+                <th>圆内长度 / 米</th>
+              </tr>
+            </thead>
+            <tbody id="segments"></tbody>
+          </table>
+        </div>
       </aside>
     </main>
+    <dialog id="drawer">
+      <div class="title">
+        <h2 id="drawerTitle"></h2>
+        <button id="close">关闭</button>
+      </div>
+      <p id="hint"></p>
+      <pre id="code"></pre>
+      <div id="saved"></div>
+      <div id="sheet" hidden></div>
+    </dialog>
   </body>
 </html>

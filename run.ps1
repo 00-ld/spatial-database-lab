@@ -1,6 +1,7 @@
 #requires -Version 5.1
 param(
     [switch]$Web,
+    [switch]$Portal,
     [switch]$NoBrowser,
     [ValidateRange(1024,65535)][int]$Port = 8765,
     [ValidateRange(0,86400)][int]$SessionSeconds = 0
@@ -80,7 +81,7 @@ try {
     }
     Write-Output 'PASS: four plans, identical ordered IDs, SQL assertions.'
     if ($Web) {
-        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
+        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
     }
 } finally {
     try {

@@ -1,5 +1,18 @@
+diff --git a/vite.config.ts b/vite.config.ts
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -278,4 +278,10 @@ export default defineConfig(({ mode }) => {
+     },
+     build: {
++      rollupOptions: {
++        input: {
++          main: path.resolve(__dirname, 'index.html'),
++          portal: path.resolve(__dirname, 'staff/index.html'),
++        },
++      },
+       // Keep deploy builds stable on Windows; bundle-size work is tracked separately.
+       minify: false,
 diff --git a/src/views/screen/index.vue b/src/views/screen/index.vue
-index 3467f2c..b28bd09 100644
 --- a/src/views/screen/index.vue
 +++ b/src/views/screen/index.vue
 @@ -40,4 +40,12 @@
@@ -15,75 +28,40 @@ index 3467f2c..b28bd09 100644
 +        </button>
          <dl class="picked-building-meta">
            <div>
-@@ -93,4 +101,8 @@
-     <header class="screen-title">
-       <strong>化工园区应急态势</strong>
-+      <button type="button" class="lab-button" @click="openLab()">
-+        空间数据库实验
-+      </button>
-+      <StaffNavigation />
-       <small>CGCS2000 / EPSG:4490 · SuperMap iClient3D</small>
-       <div
-@@ -263,8 +275,23 @@
-     />
-     <EmergencyAiAssistant />
-+    <dialog
-+      ref="labDialog"
-+      aria-label="空间数据库实验"
-+      class="lab-dialog"
-+      @close="labUrl = ''"
-+    >
-+      <header>
-+        <strong>{{ labCaption }}</strong>
-+        <button type="button" class="lab-button" @click="labDialog?.close()">
-+          返回园区
-+        </button>
-+      </header>
-+      <iframe v-if="labUrl" title="SQL Server 空间查询" :src="labUrl"></iframe>
-+    </dialog>
-   </section>
- </template>
+@@ -92,6 +100,4 @@
 
- <script setup lang="ts">
-+import StaffNavigation from '@/components/StaffNavigation.vue'
- import { formatEvacuationRiskDetails } from '@/utils/evacuationRoutePresentation'
- import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-@@ -452,4 +479,22 @@ const isSceneModeSwitching = ref(false)
+     <header class="screen-title">
+-      <strong>化工园区应急态势</strong>
+-      <small>CGCS2000 / EPSG:4490 · SuperMap iClient3D</small>
+       <div
+         class="weather-strip"
+@@ -452,4 +458,13 @@ const isSceneModeSwitching = ref(false)
 
  // 点击三维建筑 → 查询建筑信息 + 挂接传感器（客户端 GeoJSON 查询，绕开 iServer beta 坏查询）
 +type LabPoint = { easting: number; northing: number }
-+const labDialog = ref<HTMLDialogElement | null>(null)
-+const labUrl = ref('')
-+const labCaption = ref('')
-+
-+function openLab(point?: LabPoint) {
-+  const url = new URL('http://localhost:8765/')
-+  if (point) {
-+    url.searchParams.set('x', point.easting.toFixed(3))
-+    url.searchParams.set('y', point.northing.toFixed(3))
-+  }
-+  labCaption.value = point
-+    ? '三维选点 · EPSG:4547 · 课程数据快照'
-+    : '园区范围查询 · 课程数据快照'
-+  labUrl.value = url.href
-+  labDialog.value?.showModal()
++function openLab(point: LabPoint) {
++  window.dispatchEvent(
++    new CustomEvent('park:pick', {
++      detail: { x: point.easting, y: point.northing },
++    }),
++  )
 +}
 +
  interface PickedSensorBrief {
    SensorID: string
-@@ -458,4 +503,5 @@ interface PickedSensorBrief {
+@@ -458,4 +473,5 @@ interface PickedSensorBrief {
  }
  interface PickedBuilding {
 +  queryPoint?: LabPoint
    equipmentId: string
    equipmentType: string
-@@ -626,4 +672,5 @@ async function handleSceneObjectPick(payload: SuperMapScenePickEventPayload) {
+@@ -626,4 +642,5 @@ async function handleSceneObjectPick(payload: SuperMapScenePickEventPayload) {
      if (querySequence !== pickedBuildingQuerySequence) return
      pickedBuilding.value = {
 +      queryPoint: projectedPoint ?? undefined,
        equipmentId,
        equipmentType,
-@@ -1130,4 +1177,50 @@ function saveStoredJson(key: string, value: unknown) {
+@@ -1130,8 +1147,23 @@ function saveStoredJson(key: string, value: unknown) {
 
  <style scoped>
 +.lab-button {
@@ -101,47 +79,23 @@ index 3467f2c..b28bd09 100644
 +  background: #19444d;
 +}
 +
-+.lab-dialog {
-+  width: 96vw;
-+  height: 94vh;
-+  margin: auto;
-+  padding: 0;
-+  overflow: hidden;
-+  background: #11212c;
-+  color: white;
-+  border: 1px solid #40736f;
-+  border-radius: 12px;
-+}
-+
-+.lab-dialog::backdrop {
-+  background: rgb(0 12 19 / 70%);
-+}
-+
-+.lab-dialog header {
-+  display: flex;
-+  align-items: center;
-+  justify-content: space-between;
-+  height: 48px;
-+  padding: 0 16px;
-+}
-+
-+.lab-dialog iframe {
-+  display: block;
-+  width: 100%;
-+  height: calc(100% - 48px);
-+  border: 0;
-+}
-+
  .screen-entry {
    position: relative;
-@@ -1238,5 +1331,5 @@ function saveStoredJson(key: string, value: unknown) {
+-  width: 100vw;
+-  height: 100vh;
++  width: 100%;
++  height: 100%;
+   overflow: hidden;
+   background: #0c1117;
+@@ -1238,5 +1270,6 @@ function saveStoredJson(key: string, value: unknown) {
    left: 18px;
    display: grid;
 -  grid-template-columns: auto minmax(0, 1fr) auto;
-+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
++  grid-template-columns: auto;
++  justify-content: start;
    align-items: center;
    column-gap: 12px;
-@@ -1947,4 +2040,22 @@ button:hover,
+@@ -1947,4 +1980,22 @@ button:hover,
  }
 
 +@media (max-width: 1120px) {
@@ -165,7 +119,6 @@ index 3467f2c..b28bd09 100644
  @media (max-width: 1024px) {
    .screen-title {
 diff --git a/src/store/modules/user.ts b/src/store/modules/user.ts
-index a8c54f4..6aedf76 100644
 --- a/src/store/modules/user.ts
 +++ b/src/store/modules/user.ts
 @@ -17,5 +17,8 @@ function decodeJwtPayload(token: string): JwtPayload | null {
@@ -228,7 +181,6 @@ index a8c54f4..6aedf76 100644
    },
  })
 diff --git a/src/utils/request.ts b/src/utils/request.ts
-index 79b0c5a..9f111ff 100644
 --- a/src/utils/request.ts
 +++ b/src/utils/request.ts
 @@ -7,5 +7,5 @@ import type {
@@ -259,7 +211,6 @@ index 79b0c5a..9f111ff 100644
            router.push({
              path: '/login',
 diff --git a/src/layout/index.vue b/src/layout/index.vue
-index 6eb94f1..23f7278 100644
 --- a/src/layout/index.vue
 +++ b/src/layout/index.vue
 @@ -27,5 +27,7 @@
@@ -307,7 +258,7 @@ index 6eb94f1..23f7278 100644
 -      .catch((err) => console.warn('退出登录跳转失败:', err))
 +    try {
 +      await userStore.endSession()
-+      window.location.replace('/staff/index.html?park=1&return=screen')
++      window.location.replace('/staff/index.html?park=1#user')
 +    } catch {
 +      window.alert('退出失败，请检查本机服务后重试')
 +    }
@@ -365,27 +316,47 @@ index 6eb94f1..23f7278 100644
      linear-gradient(135deg, rgba(7, 17, 31, 0.94), rgba(8, 31, 40, 0.9));
 
 diff --git a/src/router/index.ts b/src/router/index.ts
-index 8d73e96..cdea624 100644
 --- a/src/router/index.ts
 +++ b/src/router/index.ts
-@@ -15,5 +15,14 @@ const router = createRouter({
+@@ -1,8 +1,13 @@
+-import { createRouter, createWebHashHistory } from 'vue-router'
++import {
++  createRouter,
++  createMemoryHistory,
++  createWebHashHistory,
++} from 'vue-router'
+ import { constantRoute, anyRoute } from './routes'
+ import { GET_TOKEN } from '@/utils/token'
+
++const isPortal = document.getElementById('scene') !== null
+ const router = createRouter({
+-  history: createWebHashHistory(),
++  history: isPortal ? createMemoryHistory() : createWebHashHistory(),
+   // anyRoute 作为 catch-all 兜底，未知路径统一重定向到 /404。
+   routes: [...constantRoute, anyRoute],
+@@ -15,5 +20,20 @@ const router = createRouter({
  const whiteList = ['/login', '/register', '/404', '/screen']
  router.beforeEach((to, _from, next) => {
 -  // 统一从 token 工具读取，和 store / 请求拦截器保持同一数据源。
++  if (to.path === '/screen' && !isPortal) {
++    window.location.replace('/staff/index.html?park=1#scene')
++    next(false)
++    return
++  }
 +  if (['/acl/employee', '/person/approval', '/register'].includes(to.path)) {
-+    window.location.assign('/staff/index.html?park=1')
++    window.location.assign('/staff/index.html?park=1#people')
 +    next(false)
 +    return
 +  }
 +  if (to.path === '/login') {
-+    window.location.replace('/staff/index.html?park=1&return=screen')
++    if (isPortal) window.location.hash = 'user'
++    else window.location.replace('/staff/index.html?park=1#user')
 +    next(false)
 +    return
 +  }
    const token = GET_TOKEN()
    if (token) {
 diff --git a/src/main.ts b/src/main.ts
-index 92700e5..a951704 100644
 --- a/src/main.ts
 +++ b/src/main.ts
 @@ -33,2 +33,9 @@ app.use(router)
