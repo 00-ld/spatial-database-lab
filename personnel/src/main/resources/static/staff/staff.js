@@ -82,7 +82,7 @@ function start() {
   const size = 10;
   let isSignedIn = false;
   const pages = { teams: 1, accounts: 1 };
-  let mapReady;
+  let mapReady, pendingMapPoint;
   const root = spatial.attachShadow({ mode: "open" });
   async function mountMap() {
     const [template, modules] = await Promise.all([
@@ -108,14 +108,20 @@ function start() {
     );
     show("mapWait", false);
     show("spatial", true);
-    return modules.mountInspection(root, mapOrigin);
+    const initialPoint = pendingMapPoint;
+    pendingMapPoint = undefined;
+    return modules.mountInspection(root, mapOrigin, initialPoint);
   }
   async function loadMap(point = null) {
+    if (point) pendingMapPoint = point;
+    const task = mapReady ??= mountMap();
     try {
-      mapReady ??= mountMap();
-      const inspect = await mapReady;
-      if (point) inspect(point);
+      const inspect = await task;
+      const latest = pendingMapPoint;
+      pendingMapPoint = undefined;
+      if (latest) inspect(latest);
     } catch (error) {
+      if (task !== mapReady) return;
       mapReady = undefined;
       show("mapWait", true);
       show("spatial", false);

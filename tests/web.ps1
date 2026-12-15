@@ -21,6 +21,34 @@ if ($wide.checklist.Count -ne 50 -or $nextPage.checklist.Count -ne 31 -or
     @($allDevices.device_id | Sort-Object -Unique).Count -ne 81 -or !$allDevices[0].indicators) {
     throw 'Incomplete inspection checklist.'
 }
+$inspection = Read-Sample 'x=458012.818&y=3854827.461&radius=100&mode=inspection'
+if ($inspection.total -ne 81 -or $inspection.points.Count -ne 42 -or
+    $inspection.checklist.Count -ne 81 -or
+    ($inspection.checklist.device_id -join ',') -cne ($allDevices.device_id -join ',')) {
+    throw 'Single-response checklist changed membership or order.'
+}
+$pointsById = @{}
+foreach ($point in $inspection.points) {
+    if (!$point.group_id -or $pointsById.ContainsKey($point.group_id)) { throw 'Invalid group ID.' }
+    $pointsById[$point.group_id] = $point
+}
+$deviceGroups = @($inspection.checklist | Group-Object group_id)
+if ($deviceGroups.Count -ne 42) { throw 'Checklist omitted or changed a group.' }
+foreach ($group in $deviceGroups) {
+    $point = $pointsById[$group.Name]
+    if ($null -eq $point -or $group.Count -ne $point.devices) { throw 'Map and checklist group counts differ.' }
+    foreach ($device in $group.Group) {
+        if ($device.x -ne $point.x -or $device.y -ne $point.y -or $null -eq $device.height_m) {
+            throw 'Map and checklist coordinates differ or installation height missing.'
+        }
+    }
+}
+try {
+    Read-Sample 'x=458012&y=3854827&radius=24&mode=inspection&page=2'
+    throw 'Full inspection mode must not paginate.'
+} catch [Net.WebException] {
+    if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
+}
 try {
     Read-Sample 'x=458012&y=3854827&radius=24&page=0'
     throw 'Invalid page accepted.'
@@ -44,4 +72,4 @@ try {
 } catch [Net.WebException] {
     if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
 }
-Write-Output 'PASS: equipment lookup, pagination, indicators, nearest, ties, intersections, empty results, invalid radius.'
+Write-Output 'PASS: equipment lookup, pagination, complete grouped checklist, indicators, nearest, ties, intersections, empty results, invalid parameters.'

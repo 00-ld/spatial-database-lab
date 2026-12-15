@@ -30,6 +30,13 @@ function Get-QueryResult($params, $database, $sql, $lookup) {
         if ($page -notmatch '^[1-9][0-9]{0,3}$') { throw [FormatException]::new() }
         $size = if ($lookup) { 12 } else { 50 }
         $cmd.Parameters.Add('@offset',[Data.SqlDbType]::Int).Value = ([int]$page - 1) * $size
+        if (!$lookup) {
+            $mode = $params['mode']
+            if ($null -ne $mode -and ($mode -cne 'inspection' -or $page -ne '1')) {
+                throw [FormatException]::new()
+            }
+            $cmd.Parameters.Add('@inspection',[Data.SqlDbType]::Bit).Value = ($mode -ceq 'inspection')
+        }
         if ($lookup) {
             $keyword = ([string]$params['keyword']).Trim()
             if (!$keyword -or $keyword.Length -gt 64) { throw [FormatException]::new() }

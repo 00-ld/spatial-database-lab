@@ -737,3 +737,25 @@ td:first-child {
     font-size: 13px;
   }
 }
+
+
+/* Compact, keyboard-accessible view of exact XY groups. */
+#devices { display: grid; gap: 8px; }
+.inspection-group { border: 1px solid var(--line); border-radius: 8px; }
+.inspection-group summary {
+  cursor: pointer;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.inspection-group summary small {
+  display: block;
+  margin-top: 3px;
+  color: #5b707f;
+  font-size: 11px;
+}
+.inspection-device { border-top: 1px solid var(--line); padding: 10px; overflow-wrap: anywhere; }
+.inspection-device p { margin: 4px 0; }
+.inspection-device button { margin-top: 5px; }
+#points circle[role="button"] { cursor: pointer; }
+#points circle:focus-visible { stroke: #fff; stroke-width: 3px; }
+#deviceList[inert] { opacity: .5; }

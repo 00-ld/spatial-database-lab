@@ -217,37 +217,22 @@
         </div>
       </section>
       <aside class="right panel">
-        <h2>现场核查 <small id="radius">—</small></h2>
-        <div class="stats">
-          <div>监测设备<strong id="total">—</strong></div>
-          <div>安装位置<strong id="locations">—</strong></div>
-          <div>相交模型外框<strong id="models">—</strong></div>
-          <div>相交路段<strong id="roads">—</strong></div>
-        </div>
+        <h2>设备点位核对 <small id="radius">—</small></h2>
+        <p id="summary" aria-live="polite">核查后生成设备清单。</p>
         <div class="report">
-          <button id="list" disabled>核查清单</button
-          ><button id="download" disabled>导出 CSV</button>
+          <button id="list" disabled>查看核对清单</button
+          ><button id="download" disabled>导出核对 CSV</button>
         </div>
-        <p id="summary" aria-live="polite"></p>
         <div class="tabs">
-          <button id="tabDevices" aria-pressed="true">附近设备</button
-          ><button id="tabRoads" aria-pressed="false">相交道路</button>
+          <button id="tabDevices" aria-pressed="true">按坐标分组</button
+          ><button id="tabRoads" aria-pressed="false">道路参考</button>
         </div>
-        <div id="deviceList">
-          <p>最近 8 台 · 选择编号查看监测指标与安装高度。</p>
-          <table>
-            <thead>
-              <tr>
-                <th>设备编号</th>
-                <th>关联模型</th>
-                <th>距离 / 米</th>
-              </tr>
-            </thead>
-            <tbody id="devices"></tbody>
-          </table>
+        <div id="deviceList" tabindex="-1" inert>
+          <p>选择坐标组或地图标记，查看每台设备的编号、安装高度和监测指标。</p>
+          <div id="devices"></div>
         </div>
         <div id="roadList" hidden>
-          <p>按中心线裁剪，选择路段可在图中高亮。</p>
+          <p id="roads">道路仅作地图参考，不代表可通行路线。</p>
           <table aria-label="路段编号与圆内长度">
             <thead>
               <tr>
