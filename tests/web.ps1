@@ -8,6 +8,7 @@ $protected = @(
     "$base/api/patrol",
     "$base/api/patrol/schedule",
     "$base/api/patrol/coverage",
+    "$base/api/route?x=456319.763&y=3855078.709",
     'http://127.0.0.1:8081/api/auth/me',
     'http://127.0.0.1:8081/api/employee/page',
     'http://127.0.0.1:8081/api/employee/departments',
@@ -21,10 +22,39 @@ foreach ($endpoint in $protected) {
         if ([int]$_.Exception.Response.StatusCode -ne 401) { throw }
     }
 }
-Write-Output 'PASS: anonymous patrol, flow, identity, employee, department and account requests return 401.'
+Write-Output 'PASS: anonymous patrol, route, flow, identity, employee, department and account requests return 401.'
 if ($AnonymousOnly) { return }
 if (!$SessionToken) { $SessionToken = Read-Host 'Test account session' -AsSecureString }
 $headers = @{token=[Net.NetworkCredential]::new('', $SessionToken).Password}
+$route = Invoke-RestMethod -Headers $headers -Uri "$base/api/route?x=456319.763&y=3855078.709" -TimeoutSec 25
+if (!$route.device.device_id -or $route.device.start_access_m -gt 200 -or
+    $route.device.device_access_m -gt 200 -or $route.path.Count -eq 0) {
+    throw 'Route query omitted its reachable device, bounded access distances or path.'
+}
+$edgeSource = (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '../data/edges.geojson') | ConvertFrom-Json).features
+$edgeById = @{}; foreach ($edge in $edgeSource) { $edgeById[$edge.properties.id] = $edge.properties }
+$pathLength = 0.0; $expectedNode = $route.device.start_node
+foreach ($step in $route.path) {
+    if ($step.from_node -cne $expectedNode -or !$edgeById.ContainsKey($step.edge_id)) {
+        throw 'Route path is disconnected or references a missing road edge.'
+    }
+    $pathLength += [double]$edgeById[$step.edge_id].length_m
+    $expectedNode = $step.to_node
+}
+if ($expectedNode -cne $route.device.target_node -or
+    [Math]::Abs($pathLength - $route.device.road_distance_m) -gt 0.01 -or
+    [Math]::Abs($route.device.total_distance_m - ($pathLength + $route.device.start_access_m + $route.device.device_access_m)) -gt 0.01) {
+    throw 'Route edge sequence or reported distance is inconsistent.'
+}
+try {
+    Invoke-WebRequest -Headers $headers -UseBasicParsing -Uri "$base/api/route?x=9999999&y=3855078.709" -TimeoutSec 10 | Out-Null
+    throw 'Invalid route coordinate accepted.'
+} catch [Net.WebException] {
+    if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
+}
+$routeOptions = Invoke-WebRequest -UseBasicParsing -Method Options -Uri "$base/api/route?x=1&y=1" -Headers @{Origin='http://localhost:5173';'Access-Control-Request-Method'='GET'} -TimeoutSec 10
+if ([int]$routeOptions.StatusCode -ne 204) { throw 'Route CORS preflight failed.' }
+Write-Output "PASS: nearest reachable device $($route.device.device_id), $($route.path.Count) connected roads, distances and route validation."
 $network = Invoke-RestMethod -Headers $headers -Uri "$base/api/patrol" -TimeoutSec 15
 if ($network.nodes.Count -ne 34 -or $network.edges.Count -ne 46) { throw 'Incomplete road graph.' }
 $length = ($network.edges | Measure-Object -Property lengthMeters -Sum).Sum
