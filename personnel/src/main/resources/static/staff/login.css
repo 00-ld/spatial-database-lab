@@ -12,7 +12,7 @@
     "Microsoft YaHei UI",
     "Noto Sans CJK SC",
     sans-serif;
-  color: #192d2a;
+  color: #1c1c20;
   background: white;
   color-scheme: light;
 }
@@ -22,18 +22,19 @@ body {
 main {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 55% 45%;
+  grid-template-columns: 52% 48%;
 }
 .landscape {
   position: relative;
   background: #e5f1eb url(./campus.svg) center center/cover no-repeat;
   overflow: hidden;
+  filter: saturate(0.62);
 }
 .landscape:before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #f2f8f3d9, transparent 26%);
+  background: #fbfaf615;
 }
 .brand {
   position: absolute;
@@ -42,7 +43,7 @@ main {
   display: flex;
   gap: 15px;
   align-items: center;
-  color: #123e34;
+  color: #202125;
   font-weight: 700;
   font-size: clamp(20px, 1.65vw, 30px);
   letter-spacing: 1px;
@@ -60,11 +61,12 @@ main {
 .panel {
   display: grid;
   place-items: center;
+  background: #fcfcfa;
   padding: 60px clamp(40px, 6vw, 115px);
 }
 .box {
   width: 100%;
-  max-width: 402px;
+  max-width: 378px;
   min-width: 0;
 }
 h1,
@@ -79,7 +81,7 @@ h1 {
 }
 #authHint {
   margin-top: 12px;
-  color: #65766f;
+  color: #606269;
   font-size: 15px;
   line-height: 1.75;
 }
@@ -98,10 +100,10 @@ label {
 .input {
   display: flex;
   align-items: center;
-  min-height: 52px;
+  min-height: 48px;
   background: #fff;
-  border: 1px solid #d2deda;
-  border-radius: 10px;
+  border: 1px solid #c5c6c8;
+  border-radius: 7px;
   padding: 0 4px 0 16px;
   gap: 12px;
   color: #7c928b;
@@ -134,11 +136,11 @@ button {
 input {
   flex: 1;
   padding: 13px 0;
-  color: #152f29;
+  color: #1c1c20;
   outline: 0;
 }
 input::placeholder {
-  color: #657971;
+  color: #67696f;
   font-size: 14px;
 }
 button {
@@ -166,19 +168,19 @@ button:focus-visible {
 .primary {
   display: block;
   width: 100%;
-  margin-top: 32px;
-  min-height: 52px;
-  border-radius: 10px;
+  margin-top: 28px;
+  min-height: 48px;
+  border-radius: 7px;
   color: white;
-  background: #17674f;
+  background: #1c1c20;
   font-weight: 600;
   font-size: 16px;
   letter-spacing: 0.05em;
-  box-shadow: 0 5px 13px #17674f16;
+  box-shadow: 0 5px 13px #00000000;
   transition: background 0.15s;
 }
 .primary:hover {
-  background: #10563f;
+  background: #35353b;
 }
 .primary:disabled {
   opacity: 0.65;
@@ -262,5 +264,11 @@ button:focus-visible {
   }
   .primary {
     margin-top: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

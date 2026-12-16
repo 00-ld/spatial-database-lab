@@ -1,0 +1,116 @@
+#openSchedule,
+#calculate,
+#printPlan {
+  background: #1c1c20;
+  color: white;
+  border: 0;
+}
+#schedule {
+  width: min(900px, 96vw);
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 12px;
+  padding: 24px;
+  color: #1c1d20;
+}
+#schedule::backdrop {
+  background: #163b3580;
+}
+#schedule h2 {
+  font-size: 22px;
+}
+#schedule p {
+  color: #48655c;
+}
+#schedule .config {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+#schedule input {
+  display: block;
+  padding: 7px 9px;
+  border: 1px solid #cdded9;
+  border-radius: 6px;
+  font: inherit;
+  margin-top: 5px;
+}
+#scheduleStatus {
+  background: #e5f3ec;
+  padding: 12px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+#schedule table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#schedule td,
+#schedule th {
+  padding: 8px;
+  border-bottom: 1px solid #deeae6;
+}
+#schedule th {
+  background: #f0f5f2;
+}
+#schedule td button {
+  border: 0;
+  color: #156958;
+  min-height: 28px;
+}
+#schedule footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+  gap: 8px;
+  font-size: 13px;
+}
+@media (max-width: 660px) {
+  header {
+    flex-wrap: wrap;
+  }
+  #schedule {
+    padding: 14px;
+  }
+  #schedule td {
+    white-space: normal;
+    min-width: 85px;
+  }
+}
+@media print {
+  main > header,
+  main > .layout,
+  dialog button,
+  dialog::backdrop {
+    display: none !important;
+  }
+  #schedule[open],
+  #audit[open] {
+    display: block;
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  #schedule th:last-child,
+  #schedule td:last-child,
+  #audit th:last-child,
+  #audit td:last-child {
+    display: none;
+  }
+  #audit .tabs [aria-pressed="true"] {
+    display: block !important;
+  }
+  .scroll {
+    overflow: visible;
+  }
+}

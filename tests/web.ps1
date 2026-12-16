@@ -4,7 +4,9 @@ $ErrorActionPreference = 'Stop'
 $base = "http://localhost:$Port"
 $protected = @(
     "$base/api/flow?frame=9",
+    "$base/api/devices",
     "$base/api/patrol",
+    "$base/api/patrol/schedule",
     "$base/api/patrol/coverage",
     'http://127.0.0.1:8081/api/auth/me',
     'http://127.0.0.1:8081/api/employee/page',

@@ -42,6 +42,7 @@ function startLogin() {
   if (isPark) destination.searchParams.set("park", "1");
   const pages = new Set([
     "flow",
+    "devices",
     "scene",
     "people",
     "teams",

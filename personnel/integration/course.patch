@@ -8,9 +8,9 @@ diff --git a/backend/server.ps1 b/backend/server.ps1
 +    [switch]$OpenPark,
      [int]$SessionSeconds
  )
-@@ -12,5 +12,5 @@
- $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
- $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
+@@ -14,5 +14,5 @@
+ $devicesSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'devices.sql'))
+ $scheduleSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'schedule.sql'))
 -$entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#flow' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
 +$entry = 'http://127.0.0.1:5173/staff/index.html?park=1#flow'
  function Get-SpatialAccessStatus([string]$session) {

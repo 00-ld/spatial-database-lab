@@ -11,6 +11,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $flowSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'flow.sql'))
 $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
 $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
+$devicesSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'devices.sql'))
+$scheduleSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'schedule.sql'))
 $entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#flow' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
 function Get-SpatialAccessStatus([string]$session) {
     if ([string]::IsNullOrWhiteSpace($session)) { return 401 }
@@ -28,16 +30,46 @@ function Get-SpatialAccessStatus([string]$session) {
 }
 
 function Read-SpatialLayer($path, $params, $database) {
+    $isDevices = $path -eq '/api/devices'
+    $isSchedule = $path -eq '/api/patrol/schedule'
     $isCoverage = $path -eq '/api/patrol/coverage'
     $isPatrol = $path -eq '/api/patrol'
     $frame = $params['frame']
     if ($isPatrol -and $params.Count) { throw [FormatException]::new() }
-    if (!$isCoverage -and !$isPatrol -and ($params.Count -ne 1 -or $frame -notmatch '^[0-9]\z')) { throw [FormatException]::new() }
+    if (!$isDevices -and !$isSchedule -and !$isCoverage -and !$isPatrol -and ($params.Count -ne 1 -or $frame -notmatch '^[0-9]\z')) { throw [FormatException]::new() }
     $cmd = $database.CreateCommand()
-    $cmd.CommandText = if ($isCoverage) { $coverageSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
+    $cmd.CommandText = if ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
     $cmd.CommandTimeout = 15
     try {
-        if ($isCoverage) {
+        if ($isDevices) {
+            $hasRoute = $params.Count -eq 8
+            if ($hasRoute -and (!$params['plans'] -or $params['plans'].Length -gt 12000 -or
+                $params['plans'] -cnotmatch '^\{[0-9":,\[\]\-]*\}\z' -or
+                $params['scope'] -cnotin 'all','gap','ready','covered' -or $params['limit'] -notin '10','25','50','100')) { throw [FormatException]::new() }
+            $cmd.Parameters.Add('@plans',[Data.SqlDbType]::NVarChar,-1).Value=$(if ($hasRoute) { $params['plans'] } else { '{}' })
+            $cmd.Parameters.Add('@limit',[Data.SqlDbType]::Int).Value=$(if ($hasRoute) { [int]$params['limit'] } else { 25 })
+            $cmd.Parameters.Add('@scope',[Data.SqlDbType]::VarChar,8).Value=$(if ($hasRoute) { $params['scope'] } else { 'all' })
+            if ((!$hasRoute -and $params.Count -ne 5) -or $null -eq $params['keyword'] -or $params['keyword'].Length -gt 80 -or
+                $params['keyword'] -match '[\x00-\x1F]' -or $params['radius'] -notin '0','25','50','100','200' -or
+                $params['page'] -notmatch '^[1-9][0-9]{0,2}\z' -or [int]$params['page'] -gt 134 -or
+                $params['x'] -notmatch '^[0-9]{1,4}\z' -or [int]$params['x'] -gt 1000 -or
+                $params['y'] -notmatch '^[0-9]{1,3}\z' -or [int]$params['y'] -gt 540) { throw [FormatException]::new() }
+            $cmd.Parameters.Add('@keyword',[Data.SqlDbType]::NVarChar,80).Value=$params['keyword']
+            foreach ($key in 'page','radius','x','y') {
+                $cmd.Parameters.Add('@'+$key,[Data.SqlDbType]::Int).Value=[int]$params[$key]
+            }
+        } elseif ($isSchedule) {
+            $departure = [datetime]::MinValue
+            if ($params.Count -ne 4 -or !$params['legs'] -or $params['legs'].Length -gt 1024 -or
+                $params['legs'] -notmatch '^\[[0-9,\[\]]+\]\z' -or $params['speed'] -notin '5','10','15','20' -or
+                $params['dwell'] -notmatch '^(?:[0-9]|[1-5][0-9]|60)\z' -or
+                ![datetime]::TryParseExact($params['departure'],'yyyy-MM-ddTHH:mm',[cultureinfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$departure) -or
+                $departure.Year -lt 2000 -or $departure.Year -gt 2099) { throw [FormatException]::new() }
+            $cmd.Parameters.Add('@departure',[Data.SqlDbType]::DateTime2).Value=$departure
+            $cmd.Parameters.Add('@speed',[Data.SqlDbType]::Int).Value=[int]$params['speed']
+            $cmd.Parameters.Add('@dwell',[Data.SqlDbType]::Int).Value=[int]$params['dwell']
+            $cmd.Parameters.Add('@legs',[Data.SqlDbType]::NVarChar,-1).Value=$params['legs']
+        } elseif ($isCoverage) {
             $plans = $params['plans']
             if ($params.Count -ne 4 -or !$plans -or $plans.Length -gt 12000 -or
                 $plans -cnotmatch '^\{[0-9":,\[\]\-]+\}\z' -or
@@ -57,7 +89,7 @@ function Read-SpatialLayer($path, $params, $database) {
             return $json.ToString()
         } finally { $reader.Dispose() }
     } catch [Data.SqlClient.SqlException] {
-        if ($isCoverage -and $_.Exception.Number -in 51051,13609) { throw [FormatException]::new() }
+        if (($isCoverage -or $isSchedule -or $isDevices) -and $_.Exception.Number -in 51051,51052,51053,13609) { throw [FormatException]::new() }
         throw
     } finally { $cmd.Dispose() }
 }
@@ -94,7 +126,7 @@ try {
                 $response.Headers['Vary'] = 'Origin'
                 $response.Headers['Access-Control-Allow-Headers'] = 'token'
                 $response.Headers['Access-Control-Allow-Methods'] = 'GET'
-                if ($request.HttpMethod -eq 'OPTIONS' -and $path -in '/api/flow','/api/patrol','/api/patrol/coverage') {
+                if ($request.HttpMethod -eq 'OPTIONS' -and $path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule') {
                     $response.StatusCode = 204
                     continue
                 }
@@ -108,7 +140,7 @@ try {
                 $response.Redirect($entry)
                 continue
             }
-            if ($path -in '/api/flow','/api/patrol','/api/patrol/coverage') {
+            if ($path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule') {
                 $access = Get-SpatialAccessStatus $request.Headers['token']
                 if ($access -ne 200) {
                     $response.StatusCode = $access

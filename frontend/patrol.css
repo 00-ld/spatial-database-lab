@@ -1,8 +1,9 @@
 @import url("./coverage.css");
+@import url("./schedule.css");
 :host {
   display: block;
-  color: #193b35;
-  background: #f3f6f5;
+  color: #1c1d20;
+  background: #f8f8f6;
   font:
     14px/1.5 "Microsoft YaHei",
     sans-serif;
@@ -47,7 +48,7 @@ h2 {
   font-weight: 650;
 }
 h1 {
-  font-size: 25px;
+  font-size: 22px;
   letter-spacing: 0.02em;
 }
 h2 {
@@ -60,7 +61,7 @@ header > div:first-child {
   gap: 16px;
 }
 #summary {
-  color: #627973;
+  color: #63666c;
   font-size: 13px;
   border-left: 1px solid #cbd8d3;
   padding-left: 16px;
@@ -74,7 +75,7 @@ select {
   color: inherit;
   background: white;
   border: 1px solid #d6e1dd;
-  border-radius: 8px;
+  border-radius: 6px;
   min-height: 36px;
   cursor: pointer;
   padding: 6px 12px;
@@ -120,9 +121,9 @@ button:disabled {
 .board,
 aside {
   background: white;
-  border: 1px solid #dae4df;
-  border-radius: 16px;
-  box-shadow: 0 3px 8px #21433705;
+  border: 1px solid #e3e3df;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px #23232306;
   min-width: 0;
 }
 .board {
@@ -137,7 +138,7 @@ aside {
 #tools,
 .choice {
   gap: 3px;
-  background: #eff4f2;
+  background: #f2f2f0;
   padding: 4px;
   border-radius: 10px;
 }
@@ -145,7 +146,7 @@ aside {
 .choice button {
   border: 0;
   background: transparent;
-  color: #48645e;
+  color: #4b5057;
   font-weight: 550;
   min-height: 32px;
   padding: 6px 13px;
@@ -153,7 +154,7 @@ aside {
 #tools button[aria-pressed="true"],
 .choice button[aria-pressed="true"] {
   color: white;
-  background: #236858;
+  background: #086e61;
   box-shadow: 0 2px 3px #12392e14;
 }
 #tools [data-mode="block"][aria-pressed="true"] {
@@ -175,8 +176,8 @@ aside {
   display: grid;
   place-items: center;
   flex: 1;
-  background-color: #e6efeb;
-  background-image: radial-gradient(#bacfc7 0.7px, transparent 1px);
+  background-color: #f5f5f2;
+  background-image: radial-gradient(#d0d1cd 0.7px, transparent 1px);
   background-size: 14px 14px;
   overflow: hidden;
 }
@@ -226,7 +227,7 @@ aside {
 }
 .hint {
   padding: 10px 18px;
-  color: #506c63;
+  color: #585c64;
   font-size: 13px;
   min-height: 44px;
 }
@@ -248,7 +249,7 @@ aside {
 }
 #play {
   font-weight: 600;
-  background: #186553;
+  background: #1c1c20;
   color: #fff;
   border: 0;
   min-height: 44px;
@@ -256,7 +257,7 @@ aside {
   padding: 10px 18px;
 }
 #play:hover:not(:disabled) {
-  background: #115445;
+  background: #37373b;
 }
 .timeline {
   flex: 1;
@@ -264,7 +265,7 @@ aside {
   font-size: 13px;
 }
 #odo {
-  color: #5c726b;
+  color: #585c64;
 }
 input[type="range"] {
   width: 100%;
@@ -281,7 +282,7 @@ aside .row select {
   font-size: 13px;
 }
 #car {
-  background: #edf5f1;
+  background: #f1f2f0;
   border-color: transparent;
   color: #225f50;
   font-weight: 600;
@@ -330,7 +331,7 @@ aside .row select {
   right: 29px;
   min-height: 29px;
   font-size: 18px;
-  color: #617872;
+  color: #60636a;
   padding: 0 7px;
   border: 0;
 }
@@ -350,12 +351,12 @@ hr {
 }
 .analysis {
   margin-top: 17px;
-  background: #f0f6f3;
-  border-radius: 12px;
+  background: #f7f7f5;
+  border-radius: 10px;
   padding: 12px;
 }
 .choice {
-  background: #e0ece6;
+  background: #eaeae8;
 }
 .choice button {
   flex: 1;
@@ -366,12 +367,12 @@ hr {
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 14px 2px 8px;
-  color: #536d64;
+  color: #5c6067;
   font-size: 13px;
 }
 .metrics strong {
   display: block;
-  color: #143f36;
+  color: #202126;
   font-size: 22px;
   white-space: nowrap;
 }
@@ -383,7 +384,7 @@ hr {
 }
 details {
   margin-top: 15px;
-  color: #4d685f;
+  color: #51545a;
   font-size: 13px;
 }
 summary {
@@ -395,7 +396,7 @@ ol {
 li + li {
   margin-top: 8px;
 }
-@media (max-width: 1120px) {
+@media (max-width: 1290px) {
   .layout {
     gap: 12px;
     grid-template-columns: minmax(0, 1fr) 316px;
@@ -420,7 +421,7 @@ li + li {
     min-height: 552px;
   }
 }
-@media (max-width: 930px) {
+@media (max-width: 940px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -518,9 +519,9 @@ li + li {
   margin-top: 6px;
 }
 
-@media (min-width: 931px) {
+@media (min-width: 941px) {
   .board {
-    height: calc(100dvh - 160px);
+    height: calc(100dvh - 104px);
     min-height: 525px;
     max-height: 1000px;
   }
@@ -541,7 +542,7 @@ li + li {
     padding-block: 14px;
   }
 }
-@media (min-width: 931px) and (max-height: 850px) {
+@media (min-width: 941px) and (max-height: 850px) {
   main {
     padding-block: 12px;
   }
@@ -549,7 +550,7 @@ li + li {
     margin-bottom: 11px;
   }
   .board {
-    height: calc(100dvh - 140px);
+    height: calc(100dvh - 76px);
   }
   .toolbar,
   .play {
@@ -584,7 +585,7 @@ li + li {
     margin-top: 9px;
   }
 }
-@media (min-width: 931px) and (max-height: 750px) {
+@media (min-width: 941px) and (max-height: 750px) {
   aside .row select {
     min-height: 31px;
     padding-block: 4px;
@@ -607,5 +608,91 @@ li + li {
   }
   .analysis {
     margin-top: 9px;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    flex-wrap: wrap;
+  }
+  header > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (min-width: 941px) {
+  aside {
+    max-height: max(525px, calc(100dvh - 104px));
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+@media screen {
+  main {
+    padding-inline: clamp(14px, 2vw, 32px);
+  }
+  .layout {
+    gap: 16px;
+  }
+  #findGaps,
+  #undoGap {
+    margin-top: 9px;
+    font-size: 13px;
+    min-height: 32px;
+  }
+  #findGaps {
+    background: #fff;
+    border-color: #a7bcb5;
+    color: #075f54;
+  }
+  #findGaps:hover {
+    background: #e4f3ef;
+  }
+  #undoGap {
+    margin-left: 5px;
+  }
+  #tools,
+  .choice {
+    border-radius: 8px;
+  }
+  #tools button,
+  .choice button {
+    border-radius: 5px;
+  }
+  #tools button[aria-pressed="true"],
+  .choice button[aria-pressed="true"] {
+    background: #fff;
+    box-shadow: 0 1px 3px #17231d20;
+    color: #075f54;
+  }
+  #tools [data-mode="block"][aria-pressed="true"] {
+    color: #a13a27;
+  }
+  #car {
+    color: #37383d;
+  }
+  #comparison {
+    color: #075f54;
+  }
+  @media (min-width: 941px) {
+    aside {
+      max-height: max(525px, calc(100dvh - 104px));
+      scrollbar-gutter: stable;
+    }
+  }
+  @media (min-width: 941px) and (max-height: 850px) {
+    aside {
+      max-height: max(525px, calc(100dvh - 76px));
+    }
+  }
+  @media (max-width: 560px) {
+    main {
+      padding-inline: 10px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }

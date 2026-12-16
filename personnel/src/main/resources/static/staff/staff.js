@@ -68,7 +68,8 @@ function start() {
   const size = 10;
 
   const pages = { teams: 1, accounts: 1 };
-  let patrolReady;
+  let patrolReady,
+    shouldListGaps = false;
   const root = spatial.attachShadow({ mode: "open" });
   async function mountPatrol() {
     const [template, modules] = await Promise.all([
@@ -87,14 +88,31 @@ function start() {
     style.rel = "stylesheet";
     style.href = "./spatial/patrol.css";
     root.replaceChildren(style, document.importNode(panel, true));
-    await modules.mountPatrol(root, requestRoads, queryCoverage);
+    const inspectTask = await modules.mountPatrol(
+      root,
+      requestRoads,
+      queryCoverage,
+      (params, signal) => queryCoverage(params, signal, true),
+    );
+    const find = root.getElementById("findGaps");
+    if (find)
+      find.onclick = () => {
+        const form = getForm("deviceFilters");
+        field(form, "scope").value = "gap";
+        field(form, "keyword").value = "";
+        field(form, "radius").value = "0";
+        getForm("deviceCoords").reset();
+        shouldListGaps = true;
+        location.hash = "devices";
+      };
     show("mapWait", false);
     show("spatial", true);
+    return inspectTask;
   }
   async function loadPatrol() {
     try {
       patrolReady ??= mountPatrol();
-      await patrolReady;
+      return await patrolReady;
     } catch (error) {
       patrolReady = undefined;
       show("mapWait", true);
@@ -135,8 +153,293 @@ function start() {
       throw new Error("登录已失效，请重新登录");
     }
   }
-  async function queryCoverage(params, signal) {
-    const url = new URL("/api/patrol/coverage", spatialOrigin);
+  function bindDeviceSearch() {
+    button("backToResults").onclick = () => {
+      const active = byId("deviceRows").querySelector(
+        'button[aria-pressed="true"]',
+      );
+      if (active instanceof HTMLButtonElement) active.focus();
+      else field(form, "keyword").focus();
+    };
+    const names = new Map([
+      ["ptz-camera", "云台摄像机"],
+      ["weather-station", "气象站"],
+      ["fixed-gas-high", "高位气体探测器"],
+      ["fixed-gas-low", "低位气体探测器"],
+      ["sound-light-alarm", "声光报警器"],
+      ["flame-thermal", "火焰热成像"],
+      ["edge-gateway", "边缘网关"],
+    ]);
+    for (const name of names.values())
+      byId("deviceTypes").append(new Option(name, name));
+    const form = getForm("deviceFilters"),
+      coords = getForm("deviceCoords"),
+      plot = document.getElementById("devicePlot"),
+      range = document.getElementById("deviceRange"),
+      dots = document.getElementById("deviceDots");
+    if (!(plot instanceof SVGSVGElement) || !range || !dots)
+      throw new Error("缺少设备底图");
+    const previous = button("devicePrev"),
+      next = button("deviceNext"),
+      status = byId("deviceStatus"),
+      rows = byId("deviceRows"),
+      detail = byId("deviceDetail");
+    let inspectTask;
+    const scope = field(form, "scope"),
+      apply = button("applyGap");
+    let pending,
+      criteria,
+      number = 1;
+    function draw(device, selected) {
+      if (device.x == null) return;
+      const mark = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "circle",
+      );
+      mark.setAttribute("cx", device.x);
+      mark.setAttribute("cy", device.y);
+      mark.setAttribute("r", selected ? "12" : "8");
+      mark.setAttribute("fill", selected ? "#ed6416" : "#087765");
+      mark.setAttribute("stroke", "white");
+      mark.setAttribute("stroke-width", "3");
+      dots.append(mark);
+    }
+    async function search(target = 1, filters = undefined) {
+      if (filters) criteria = filters;
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+      previous.disabled = next.disabled = true;
+      rows.replaceChildren();
+      dots.replaceChildren();
+      detail.textContent = "";
+      show("decision", false);
+      apply.onclick = null;
+      const trial = document.getElementById("trialPath");
+      trial.removeAttribute("d");
+      const task = inspectTask?.();
+      const limit = task?.limit ?? "25";
+      document
+        .getElementById("existingPath")
+        .setAttribute("d", task?.path(0) ?? "");
+      if (!task?.meters) scope.value = "all";
+      scope.disabled = !task?.meters;
+      byId("taskSummary").textContent = task?.meters
+        ? task.vehicle + " · 正在核对覆盖范围…"
+        : "暂无可用路线，仅显示设备。请先在小车巡检中设置可达路线。";
+      byId("devicePage").textContent = "";
+      status.textContent = "正在查询…";
+      const { x, y, radius } = criteria;
+      range.setAttribute("cx", x);
+      range.setAttribute("cy", y);
+      range.setAttribute("r", radius);
+      byId("deviceCenter").textContent =
+        radius === "0"
+          ? "园区底图 · 全部位置"
+          : `中心点（${x}, ${y}） · 半径 ${radius} 米`;
+      try {
+        const url = new URL("/api/devices", spatialOrigin);
+        url.search = new URLSearchParams({
+          ...criteria,
+          scope: scope.value,
+          plans: task?.plans ?? "{}",
+          limit,
+          page: String(target),
+        }).toString();
+        const response = await fetch(url, {
+          headers: { token: session },
+          redirect: "error",
+          cache: "no-store",
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(15000),
+          ]),
+        });
+        checkResponse(response);
+        if (!response.ok) throw new Error("设备查询失败");
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (result.total === 0) result.rows = [];
+        if (task?.meters)
+          byId("taskSummary").textContent =
+            task.vehicle +
+            " · " +
+            Math.round(task.meters) +
+            " 米 · 距路线 " +
+            limit +
+            " 米内覆盖 " +
+            result.covered +
+            " 台，未覆盖 " +
+            (result.sites - result.covered) +
+            " 台（图内）";
+        number = target;
+        status.textContent = result.total
+          ? `查询结果 · ${result.total} 台`
+          : "未找到设备，请更换关键词或扩大范围";
+        const pages = Math.ceil(result.total / 8);
+        byId("devicePage").textContent = pages ? `${number} / ${pages}` : "";
+        previous.disabled = number <= 1;
+        next.disabled = number >= pages;
+        function selectDevice(item, index) {
+          show("decision", true);
+          trial.setAttribute("d", item.stopId ? task.path(item.stopId) : "");
+          apply.hidden = !item.stopId;
+          const title = item.id + " · " + (names.get(item.kind) ?? item.kind);
+          byId("gapTitle").textContent = title;
+          const advice = byId("gapAdvice");
+          show("gapMetrics", Boolean(item.stopId));
+          if (item.stopId) {
+            advice.textContent =
+              "增设 " +
+              task.name(item.stopId) +
+              "，按距路线 " +
+              limit +
+              " 米计算覆盖";
+            byId("gapDistance").textContent =
+              item.currentMeters.toFixed(1) +
+              " → " +
+              item.afterMeters.toFixed(1);
+            byId("gapLength").textContent = "+" + Math.round(item.extraMeters);
+            byId("gapGain").textContent = "+" + item.gained;
+            byId("gapLoss").textContent = String(item.lost);
+            byId("gapLoss").classList.toggle("hasLoss", item.lost > 0);
+            apply.onclick = () => {
+              if (!task.apply(item)) {
+                advice.textContent = "任务已变化，请重新查询。";
+                show("gapMetrics", false);
+                apply.hidden = true;
+                return;
+              }
+              apply.hidden = true;
+              location.hash = "flow";
+            };
+          } else {
+            if (item.currentMeters != null)
+              byId("gapTitle").textContent +=
+                " · 距路线 " + item.currentMeters.toFixed(1) + " 米";
+            advice.textContent =
+              item.x == null
+                ? "设备位于巡检底图外，需要另行核实位置。"
+                : !task?.meters
+                  ? "请先规划路线。"
+                  : item.currentMeters <= Number(limit)
+                    ? "已在覆盖范围内，无需绕行。"
+                    : task.isFull
+                      ? "巡检点已满，请先移除一个中途点。"
+                      : "按当前路线和封路设置，新增一个路口无法覆盖。可调整任务或安排人工复核。";
+          }
+          dots.replaceChildren();
+          for (const row of result.rows) if (row !== item) draw(row, false);
+          draw(item, true);
+          Array.from(rows.children).forEach((node, i) =>
+            node.setAttribute("aria-pressed", String(i === index)),
+          );
+          detail.textContent = `${item.id} · ${names.get(item.kind) ?? item.kind} · ${item.model ?? "未关联模型"}\n安装高度 ${item.height} 米${item.x == null ? " · 底图外" : ""}\n东坐标 ${item.east.toFixed(2)} m　北坐标 ${item.north.toFixed(2)} m（EPSG:4547）`;
+        }
+        result.rows.forEach((item, index) => {
+          const choice = document.createElement("button"),
+            label = document.createElement("strong"),
+            info = document.createElement("span");
+          label.textContent = item.id;
+          info.textContent = [
+            (names.get(item.kind) ?? item.kind) +
+              "\n" +
+              (item.stopId
+                ? "可补巡 +" + Math.round(item.extraMeters) + " 米"
+                : item.currentMeters == null
+                  ? ""
+                  : item.currentMeters <= Number(limit)
+                    ? "已覆盖"
+                    : "未覆盖"),
+            item.meters != null ? item.meters.toFixed(1) + " 米" : "",
+            item.x == null ? "底图外" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          choice.append(label, info);
+          choice.classList.toggle("canVisit", Boolean(item.stopId));
+          choice.onclick = () => {
+            selectDevice(item, index);
+            if (window.matchMedia("(max-width:850px)").matches) {
+              const heading = byId("deviceCenter");
+              heading.focus({ preventScroll: true });
+              heading.scrollIntoView({ block: "start" });
+            }
+          };
+          rows.append(choice);
+        });
+        rows.scrollTop = 0;
+        if (result.rows.length) selectDevice(result.rows[0], 0);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          status.textContent = "设备查询失败，请检查空间服务后重新查询";
+          console.warn("Device query failed", error.name);
+        }
+      }
+    }
+    const east = field(coords, "east"),
+      south = field(coords, "south"),
+      radius = field(form, "radius");
+    function submit() {
+      const term = field(form, "keyword").value.trim();
+      const keyword =
+        Array.from(names).find(([, label]) => label === term)?.[0] ?? term;
+      return search(1, {
+        keyword,
+        radius: radius.value,
+        x: east.value,
+        y: south.value,
+      });
+    }
+    function nearby() {
+      if (radius.value === "0") radius.value = "50";
+      return submit();
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      if (radius.value === "0" && !coords.checkValidity()) coords.reset();
+      if (coords.reportValidity()) submit();
+    };
+    form.onreset = (e) => {
+      e.preventDefault();
+      field(form, "keyword").value = "";
+      scope.value = "all";
+      radius.value = "0";
+      coords.reset();
+      submit();
+    };
+    coords.onsubmit = (e) => {
+      e.preventDefault();
+      nearby();
+    };
+    plot.onclick = (e) => {
+      const matrix = plot.getScreenCTM();
+      if (!matrix) return;
+      const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+        matrix.inverse(),
+      );
+      if (point.x < 0 || point.x > 1000 || point.y < 0 || point.y > 540) return;
+      east.value = String(Math.round(point.x));
+      south.value = String(Math.round(point.y));
+      nearby();
+    };
+    scope.onchange = () => form.requestSubmit();
+    previous.onclick = () => search(number - 1);
+    next.onclick = () => search(number + 1);
+    return (inspect) => {
+      inspectTask = inspect;
+      if (!criteria || shouldListGaps) {
+        shouldListGaps = false;
+        submit();
+      } else search();
+    };
+  }
+  const openDevices = bindDeviceSearch();
+  async function queryCoverage(params, signal, isSchedule = false) {
+    const url = new URL(
+      isSchedule ? "/api/patrol/schedule" : "/api/patrol/coverage",
+      spatialOrigin,
+    );
     url.search = new URLSearchParams(params).toString();
     const response = await fetch(url, {
       headers: { token: session },
@@ -429,6 +732,22 @@ function start() {
         );
     }
   }
+  const sceneView = byId("sceneView"),
+    fullScene = button("fullScene");
+  fullScene.onclick = async () => {
+    try {
+      if (document.fullscreenElement === sceneView)
+        await document.exitFullscreen();
+      else await sceneView.requestFullscreen();
+    } catch {
+      note("浏览器未能切换全屏，请检查全屏权限。", true);
+    }
+  };
+  document.addEventListener("fullscreenchange", () => {
+    fullScene.textContent =
+      document.fullscreenElement === sceneView ? "退出全屏" : "全屏查看";
+    window.dispatchEvent(new Event("resize"));
+  });
   async function navigate() {
     const ticket = ++version;
     await enterDirectory();
@@ -439,6 +758,9 @@ function start() {
       key = "people";
     }
     note("");
+    if (byId("pageName").textContent !== labels.get(key)) {
+      document.querySelector("#workspace > main")?.scrollTo(0, 0);
+    }
     show("workspace", true);
     for (const link of links) {
       if (link.getAttribute("data-page") === key)
@@ -451,7 +773,9 @@ function start() {
     byId("pageName").textContent = labels.get(key);
     show("mapView", key === "flow");
     show("sceneView", key === "scene");
+    show("fullScene", key === "scene" && document.fullscreenEnabled);
     show("design", key === "docs");
+    show("devices", key === "devices");
 
     show("business", false);
     if (key === "flow") {
@@ -461,6 +785,11 @@ function start() {
     if (key === "scene") {
       window.dispatchEvent(new Event("park:scene"));
       window.dispatchEvent(new Event("resize"));
+      return;
+    }
+    if (key === "devices") {
+      const inspect = await loadPatrol();
+      if (ticket === version) openDevices(inspect);
       return;
     }
     if (key === "docs") return;

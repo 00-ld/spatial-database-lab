@@ -21,10 +21,10 @@
 #audit {
   width: min(740px, 96vw);
   max-height: 94dvh;
-  color: #193b35;
+  color: #1c1d20;
   overscroll-behavior: contain;
   border: 1px solid #dce6e1;
-  border-radius: 18px;
+  border-radius: 12px;
   padding: 20px 26px;
   background: #fff;
   box-shadow: 0 22px 70px #092d3240;
@@ -87,11 +87,11 @@ meter::-webkit-meter-optimum-value {
   padding: 12px 16px;
   background: #edf6ef;
   margin: 14px 0;
-  border-radius: 12px;
+  border-radius: 10px;
   color: #195949;
 }
 #applyStop {
-  background: #1e6857;
+  background: #1c1c20;
   color: white;
   border: none;
 }
@@ -126,7 +126,7 @@ meter::-webkit-meter-optimum-value {
   text-align: left;
 }
 #audit th {
-  background: #f3f6f5;
+  background: #f8f8f6;
   color: #4d675e;
   padding: 6px 8px;
 }

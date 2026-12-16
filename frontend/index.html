@@ -14,7 +14,8 @@
           <span id="summary">园区路网</span>
         </div>
         <div>
-          <button id="restore">
+          <button id="openSchedule">巡检计划</button
+          ><button id="restore">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" /></svg
             >重置任务
@@ -194,6 +195,8 @@
               <div>预计行驶<strong id="duration"></strong></div>
             </div>
             <div id="comparison" aria-live="polite"></div>
+            <button id="findGaps">查未覆盖设备</button
+            ><button id="undoGap" hidden>撤销补巡</button>
           </div>
           <details>
             <summary>分段里程与途经道路</summary>
@@ -260,7 +263,9 @@
             </table>
           </div>
           <div class="pager">
-            <span id="position"></span><button id="earlier">上一页</button
+            <span id="position"></span
+            ><button id="printCoverage">打印本页</button
+            ><button id="earlier">上一页</button
             ><button id="later">下一页</button>
           </div>
         </div>
@@ -268,6 +273,54 @@
           SQL Server
           按道路折线到设备安装点的平面距离判定，按设备编号去重。距离达标不代表已完成现场检查。
         </p>
+      </dialog>
+      <dialog id="schedule" aria-labelledby="schedTitle">
+        <div class="row">
+          <h2 id="schedTitle">巡检计划单</h2>
+          <button id="closeSchedule">关闭</button>
+        </div>
+        <p id="taskInfo"></p>
+        <div class="config">
+          <label
+            >出发时间<input
+              type="datetime-local"
+              min="2000-01-01T00:00"
+              max="2099-12-31T23:59"
+              required
+              id="depart" /></label
+          ><label
+            >每站停留（分钟）<input
+              id="stay"
+              type="number"
+              min="0"
+              max="60"
+              required
+              value="2" /></label
+          ><button id="calculate">计算时刻</button>
+        </div>
+        <p id="scheduleStatus" role="status"></p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>巡检站</th>
+                <th>本段长度</th>
+                <th>预计到达</th>
+                <th>预计离开</th>
+                <th>地图</th>
+              </tr>
+            </thead>
+            <tbody id="itinerary"></tbody>
+          </table>
+        </div>
+        <footer>
+          按匀速和中间站停留时间估算，模拟倍速不影响计划。<button
+            disabled
+            id="printPlan"
+          >
+            打印计划单
+          </button>
+        </footer>
       </dialog>
     </main>
   </body>

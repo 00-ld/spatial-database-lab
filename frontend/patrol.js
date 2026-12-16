@@ -1,3 +1,5 @@
+import { createSchedule } from "./schedule.js";
+import { candidatePlans } from "./coverage-plans.js";
 import { buildNetwork, planRoute } from "./routing.js";
 import { createCoverage } from "./coverage.js";
 import { createPatrolMap } from "./patrol-map.js";
@@ -51,7 +53,12 @@ const legName = (road) =>
   road.id.slice(-2) + " · " + road.from.slice(-2) + " ↔ " + road.to.slice(-2);
 const option = (text, value) => new Option(text, value);
 
-export async function mountPatrol(root, requestRoads, queryCoverage) {
+export async function mountPatrol(
+  root,
+  requestRoads,
+  queryCoverage,
+  querySchedule,
+) {
   const el = (id) => root.getElementById(id);
   const network = buildNetwork(await requestRoads());
   const car = el("car"),
@@ -73,6 +80,19 @@ export async function mountPatrol(root, requestRoads, queryCoverage) {
   const status = (text) => {
     el("hint").textContent = text;
   };
+  createSchedule({
+    el,
+    pause,
+    nameOf,
+    querySchedule,
+    getRoute: () => route,
+    seek: (meters) => {
+      distance = meters;
+      pause();
+      refreshVehicle();
+      el("fit").click();
+    },
+  });
   const refreshCoverage = createCoverage({
     root,
     network,
@@ -221,6 +241,8 @@ export async function mountPatrol(root, requestRoads, queryCoverage) {
     el("comparison").textContent = text;
   }
   function replan() {
+    el("undoGap").hidden = true;
+    el("undoGap").onclick = null;
     distance = 0;
     pause();
     route = planRoute(network, stops, blocked, isOptimal);
@@ -255,7 +277,11 @@ export async function mountPatrol(root, requestRoads, queryCoverage) {
         leg.roads.map((id) => "R" + id.slice(-2)).join(" / ");
       legs.append(item);
     }
-    el("download").disabled = play.disabled = scrub.disabled = !route?.meters;
+    el("openSchedule").disabled =
+      el("download").disabled =
+      play.disabled =
+      scrub.disabled =
+        !route?.meters;
     describe();
     refreshVehicle();
     setMode(mode);
@@ -383,6 +409,56 @@ export async function mountPatrol(root, requestRoads, queryCoverage) {
     if (document.hidden && animation) pause();
   });
   replan();
+  return function inspectTask() {
+    pause();
+    const original = route,
+      limit = el("radius").value;
+    const plans = route?.meters
+      ? candidatePlans(network, stops, blocked, isOptimal, route)
+      : {};
+    const nodeId = (n) => "n-" + String(n).padStart(3, "0");
+    const path = (n) =>
+      (plans[n] ?? [])
+        .map((road) => {
+          const edge = network.roads.get("e-" + String(road).padStart(3, "0"));
+          return "M" + edge.points.map((p) => p.x + "," + p.y).join("L");
+        })
+        .join(" ");
+    return {
+      limit,
+      plans: JSON.stringify(plans),
+      path,
+      name: (n) => nameOf(nodeId(n)),
+      vehicle: car.selectedOptions[0].textContent,
+      meters: route?.meters ?? 0,
+      isFull: stops.length >= 8,
+      apply(item) {
+        if (
+          original !== route ||
+          limit !== el("radius").value ||
+          !plans[item.stopId]
+        )
+          return false;
+        const before = [...stops];
+        addStop(nodeId(item.stopId));
+        el("undoGap").hidden = false;
+        el("undoGap").onclick = () => {
+          stops = before;
+          replan();
+          el("fit").click();
+          status("已撤销补巡，恢复原路线。");
+        };
+        map.locate(item);
+        status(
+          item.id +
+            " · 已加入补巡，距新路线 " +
+            item.afterMeters.toFixed(1) +
+            " 米",
+        );
+        return true;
+      },
+    };
+  };
 }
 
 if (document.getElementById("patrol")) {

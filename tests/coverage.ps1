@@ -42,3 +42,6 @@ foreach ($invalid in @(@{Page=0},@{Page=135},@{Radius=26},@{Scope='bad'},@{Plans
     }
 }
 Write-Output 'PASS: SQL coverage, comparison, suggested detour, pagination, invalid inputs and repeated roads.'
+& (Join-Path $PSScriptRoot 'schedule.ps1') -Connection $Connection
+
+& (Join-Path $PSScriptRoot 'devices.ps1') -Connection $Connection

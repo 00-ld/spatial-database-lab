@@ -20,19 +20,26 @@
             <path fill="#95C2AB" d="M18 1 34 10 18 19 2 10Z" />
             <path fill="#265D50" d="M2 14 16 22V35L2 27Z" />
             <path fill="#488470" d="M20 22 34 14V27L20 35Z" /></svg
-          ><strong>化工园区空间管理系统</strong></a
+          ><strong>化工园区<span>空间管理系统</span></strong></a
         >
         <nav aria-label="主导航">
-          <a href="#flow" data-page="flow" title="小车巡检"
+          <span class="navGroup">空间作业</span
+          ><a href="#flow" data-page="flow" title="小车巡检"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" /></svg
             ><span>小车巡检</span></a
+          ><a href="#devices" data-page="devices" title="巡检补漏"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M15 15l6 6" /></svg
+            ><span>巡检补漏</span></a
           ><a href="#scene" data-page="scene" title="三维园区" hidden
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" /></svg
             ><span>三维园区</span></a
           >
-          <a href="#people" data-page="people" title="员工档案"
+          <span class="navGroup">组织管理</span
+          ><a href="#people" data-page="people" title="员工档案"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a3 3 0 0 1 0 6M17 14a5 5 0 0 1 5 5v2"
@@ -49,7 +56,8 @@
               /></svg
             ><span>账号管理</span></a
           >
-          <a href="#docs" data-page="docs" title="数据库设计"
+          <span class="navGroup">系统资料</span
+          ><a href="#docs" data-page="docs" title="数据库设计"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M4 5c3-2 5-2 8 0 3-2 5-2 8 0v15c-3-2-5-2-8 0-3-2-5-2-8 0zM12 5v15"
@@ -74,6 +82,138 @@
       </header>
       <div id="notice" role="status" aria-live="polite"></div>
       <main>
+        <section id="devices" class="page" hidden>
+          <div class="heading">
+            <div>
+              <h2>巡检补漏</h2>
+              <p><span id="taskSummary">正在核对当前路线…</span></p>
+            </div>
+          </div>
+          <form id="deviceFilters" class="panel">
+            <select name="scope" aria-label="巡检覆盖状态">
+              <option value="all">全部设备</option>
+              <option value="ready">可单点补巡</option>
+              <option value="gap">未覆盖</option>
+              <option value="covered">已覆盖</option>
+            </select>
+            <input
+              name="keyword"
+              list="deviceTypes"
+              aria-label="设备编号、类型或模型名"
+              type="search"
+              maxlength="80"
+              placeholder="设备编号、类型或模型名，如 TANK_005"
+            />
+            <datalist id="deviceTypes"></datalist
+            ><select name="radius" aria-label="查询范围">
+              <option value="0">全部位置</option>
+              <option value="25">半径 25 米</option>
+              <option value="50">半径 50 米</option>
+              <option value="100">半径 100 米</option>
+              <option value="200">半径 200 米</option>
+            </select>
+            <button class="primary">查询</button
+            ><button type="reset">重置</button>
+          </form>
+          <div class="deviceGrid">
+            <div class="panel deviceList">
+              <strong id="deviceStatus" role="status"></strong>
+              <div id="deviceRows"></div>
+              <footer>
+                <button id="devicePrev">上一页</button
+                ><span id="devicePage"></span
+                ><button id="deviceNext">下一页</button>
+              </footer>
+            </div>
+            <div class="panel deviceMap">
+              <div class="mapBar">
+                <strong tabindex="-1" id="deviceCenter">园区底图</strong>
+                <div class="mapKey">
+                  <span>当前路线</span><span>补巡预览</span
+                  ><span>目标设备</span>
+                </div>
+              </div>
+              <svg
+                id="devicePlot"
+                viewBox="0 0 1000 540"
+                role="img"
+                aria-label="园区设备位置，点击设置查询中心"
+              >
+                <image href="./spatial/park.webp" width="1000" height="540" />
+                <path
+                  id="existingPath"
+                  stroke="#1559c4"
+                  fill="none"
+                  stroke-width="7"
+                />
+                <path
+                  id="trialPath"
+                  stroke="#ffb526"
+                  stroke-width="5"
+                  fill="none"
+                  stroke-dasharray="13 7"
+                />
+                <circle
+                  id="deviceRange"
+                  fill="#1689ff33"
+                  stroke="#145ed0"
+                  stroke-width="4"
+                  r="0"
+                />
+                <g id="deviceDots"></g>
+              </svg>
+              <div id="decision" hidden>
+                <div class="gapHeading">
+                  <div aria-live="polite">
+                    <strong id="gapTitle"></strong>
+                    <p id="gapAdvice"></p>
+                  </div>
+                  <button class="primary" id="applyGap">
+                    加入补巡并查看路线
+                  </button>
+                </div>
+                <div id="gapMetrics" hidden>
+                  <div>距设备 · 米<strong id="gapDistance"></strong></div>
+                  <div>增加里程 · 米<strong id="gapLength"></strong></div>
+                  <div>新增覆盖 · 台<strong id="gapGain"></strong></div>
+                  <div>移出覆盖 · 台<strong id="gapLoss"></strong></div>
+                </div>
+              </div>
+              <div class="mapFoot">
+                <button id="backToResults">返回列表</button
+                ><span>点击底图筛选附近设备</span><a href="#flow">返回巡检 →</a>
+              </div>
+              <details>
+                <summary>按坐标筛选（底图米）</summary>
+                <form id="deviceCoords">
+                  <label
+                    >向东
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      max="1000"
+                      name="east"
+                      value="565" /></label
+                  ><label
+                    >向南
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      max="540"
+                      name="south"
+                      value="167" /></label
+                  ><button>查询附近</button>
+                </form>
+              </details>
+              <details>
+                <summary>设备档案与坐标</summary>
+                <div id="deviceDetail" aria-live="polite"></div>
+              </details>
+            </div>
+          </div>
+        </section>
         <section id="mapView" class="view" hidden>
           <div id="mapWait">
             <h2>正在加载巡检路网…</h2>
@@ -84,6 +224,7 @@
         </section>
         <section id="sceneView" class="view" hidden>
           <div id="scene"></div>
+          <button hidden id="fullScene">全屏查看</button>
         </section>
         <section id="design" class="page" hidden>
           <div class="heading">
