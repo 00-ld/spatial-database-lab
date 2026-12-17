@@ -13,6 +13,7 @@ $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
 $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
 $devicesSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'devices.sql'))
 $scheduleSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'schedule.sql'))
+$routeSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'route.sql'))
 $entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#flow' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
 function Get-SpatialAccessStatus([string]$session) {
     if ([string]::IsNullOrWhiteSpace($session)) { return 401 }
@@ -34,14 +35,28 @@ function Read-SpatialLayer($path, $params, $database) {
     $isSchedule = $path -eq '/api/patrol/schedule'
     $isCoverage = $path -eq '/api/patrol/coverage'
     $isPatrol = $path -eq '/api/patrol'
+    $isRoute = $path -eq '/api/route'
     $frame = $params['frame']
     if ($isPatrol -and $params.Count) { throw [FormatException]::new() }
-    if (!$isDevices -and !$isSchedule -and !$isCoverage -and !$isPatrol -and ($params.Count -ne 1 -or $frame -notmatch '^[0-9]\z')) { throw [FormatException]::new() }
+    if ($isRoute) {
+        if ($params.Count -ne 2) { throw [FormatException]::new() }
+        foreach ($key in 'x','y') {
+            $raw = $params[$key]
+            $bounds = if ($key -eq 'x') { @(456000,459000) } else { @(3853000,3856000) }
+            if ($raw -notmatch '^\d{1,7}(\.\d{1,6})?$') { throw [FormatException]::new() }
+            $number = [double]::Parse($raw,[Globalization.CultureInfo]::InvariantCulture)
+            if ($number -lt $bounds[0] -or $number -gt $bounds[1]) { throw [FormatException]::new() }
+        }
+    } elseif (!$isDevices -and !$isSchedule -and !$isCoverage -and !$isPatrol -and ($params.Count -ne 1 -or $frame -notmatch '^[0-9]\z')) { throw [FormatException]::new() }
     $cmd = $database.CreateCommand()
-    $cmd.CommandText = if ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
-    $cmd.CommandTimeout = 15
+    $cmd.CommandText = if ($isRoute) { $routeSql } elseif ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
+    $cmd.CommandTimeout = if ($isRoute) { 20 } else { 15 }
     try {
-        if ($isDevices) {
+        if ($isRoute) {
+            foreach ($key in 'x','y') {
+                $cmd.Parameters.Add('@'+$key,[Data.SqlDbType]::Float).Value = [double]::Parse($params[$key],[Globalization.CultureInfo]::InvariantCulture)
+            }
+        } elseif ($isDevices) {
             $hasRoute = $params.Count -eq 8
             if ($hasRoute -and (!$params['plans'] -or $params['plans'].Length -gt 12000 -or
                 $params['plans'] -cnotmatch '^\{[0-9":,\[\]\-]*\}\z' -or
@@ -126,7 +141,7 @@ try {
                 $response.Headers['Vary'] = 'Origin'
                 $response.Headers['Access-Control-Allow-Headers'] = 'token'
                 $response.Headers['Access-Control-Allow-Methods'] = 'GET'
-                if ($request.HttpMethod -eq 'OPTIONS' -and $path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule') {
+                if ($request.HttpMethod -eq 'OPTIONS' -and $path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule','/api/route') {
                     $response.StatusCode = 204
                     continue
                 }
@@ -140,7 +155,7 @@ try {
                 $response.Redirect($entry)
                 continue
             }
-            if ($path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule') {
+            if ($path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule','/api/route') {
                 $access = Get-SpatialAccessStatus $request.Headers['token']
                 if ($access -ne 200) {
                     $response.StatusCode = $access
