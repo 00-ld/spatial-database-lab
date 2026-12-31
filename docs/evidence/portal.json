@@ -1,0 +1,34 @@
+{
+  "target": {
+    "device": "IR-TK-411",
+    "stopId": 22,
+    "currentMeters": 87.88199999998324,
+    "afterMeters": 12.61800000001676,
+    "extraMeters": 1,
+    "gapGain": 24,
+    "gapLoss": 8,
+    "netGain": 16,
+    "displaced": [
+      "TK-513H",
+      "TK-513L",
+      "TK-515H",
+      "TK-515L",
+      "TK-113H",
+      "TK-113L",
+      "TK-114H",
+      "TK-114L"
+    ]
+  },
+  "coverage": {
+    "inMap": 1062,
+    "covered": 100,
+    "missed": 962,
+    "ready": 289,
+    "remaining": 673
+  },
+  "slice": {
+    "frame": 8,
+    "height": 20,
+    "count": 182
+  }
+}

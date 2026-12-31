@@ -93,3 +93,58 @@ test("layer statistics use the requested frame and its actual velocity vectors",
   broken.points[0].v = null;
   assert.throws(() => validateFrame(broken, 1));
 });
+
+test("all 40 single-level responses retain their own XYZ and zero vectors", async () => {
+  const { validateFrame, summarizeFlow } = await import("../frontend/app.js");
+  for (let frame = 0; frame < 10; frame++) {
+    const full = points.map(({ id, x, y, z, frames }) => {
+      const [u, v, w] = frames[frame];
+      return { id, x, y, z, u, v, w };
+    });
+    for (const height of [13, 20, 30, 44]) {
+      const slice = full.filter((p) => p.z === height);
+      assert.equal(validateFrame({ frame, points: slice }, frame, height), slice);
+      if (frame === 0) assert.equal(summarizeFlow(slice).moving, 0);
+      assert.throws(() => validateFrame({ frame, points: full }, frame, height));
+      assert.throws(() => validateFrame({ frame, points: slice }, frame));
+      const bad = slice.slice();
+      bad[0] = full.find((p) => p.z !== height);
+      assert.throws(() => validateFrame({ frame, points: bad }, frame, height));
+    }
+  }
+});
+
+test("reuse the displayed full frame, fetch missing slices and restore 3D", async () => {
+  const { readFlowFrame } = await import("../frontend/app.js");
+  const requests = [];
+  const load = async (url) => {
+    requests.push(url.pathname + url.search);
+    const frame = Number(url.searchParams.get("frame"));
+    const height = Number(url.searchParams.get("height"));
+    return {
+      frame,
+      points: points.filter((p) => !height || p.z === height)
+        .map(({ id, x, y, z, frames }) => {
+          const [u, v, w] = frames[frame];
+          return { id, x, y, z, u, v, w };
+        }),
+    };
+  };
+  const read = (frame, height, current) =>
+    readFlowFrame("http://localhost:8765", load, frame, height, current);
+  const full = await read(9, 0);
+  assert.equal(await read(9, 20, full), full);
+  const single = await read(8, 20, full);
+  assert.equal(single.points.length, 182);
+  assert.equal(await read(8, 20, single), single);
+  const another = await read(8, 44, single);
+  assert.ok(another.points.every((p) => p.z === 44));
+  const restored = await read(8, 0, another);
+  assert.equal(restored.points.length, 728);
+  assert.deepEqual(requests, [
+    "/api/flow?frame=9",
+    "/api/flow?frame=8&height=20",
+    "/api/flow?frame=8&height=44",
+    "/api/flow?frame=8",
+  ]);
+});

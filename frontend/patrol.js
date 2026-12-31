@@ -231,6 +231,9 @@ export async function mountPatrol(
     };
   }
   function describe() {
+    el("routeConfig").textContent =
+      el("speed").value + " km/h · " +
+      (blocked.size ? "已封闭 " + blocked.size + " 段" : "全部通行");
     el("length").textContent = route ? lengthLabel(route.meters) : "不可达";
     const minutes = route ? route.meters / speed() / 60 : 0;
     el("duration").textContent = route ? minutes.toFixed(1) + " 分钟" : "—";
@@ -258,6 +261,13 @@ export async function mountPatrol(
     }
     el("comparison").textContent = text;
   }
+  const quick = el("quickDevice");
+  function updateSearch() {
+    el("quickSearch").textContent = quick.value.trim()
+      ? route?.meters ? "查询补巡" : "查设备"
+      : "查看可补巡";
+  }
+  quick.oninput = updateSearch;
   function replan() {
     el("undoGap").hidden = true;
     el("undoGap").onclick = null;
@@ -303,6 +313,7 @@ export async function mountPatrol(
       scrub.disabled =
         !route?.meters;
     describe();
+    updateSearch();
     refreshVehicle();
     setMode(mode);
     if (!route) status("路网已断开，请调整站点或解除封路。");
@@ -406,6 +417,7 @@ export async function mountPatrol(
   car.onchange = reset;
   el("restore").onclick = () => {
     blocked.clear();
+    quick.value = "";
     reset();
   };
   el("download").onclick = () => {

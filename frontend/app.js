@@ -37,17 +37,36 @@ export function summarizeFlow(points) {
   return { peak, moving, mean: points.length ? sum / points.length : 0 };
 }
 
-export function validateFrame(result, frame) {
-  if (result?.frame !== frame || !Array.isArray(result.points) ||
-      result.points.length !== 728 ||
-      new Set(result.points.map((p) => p.id)).size !== 728 ||
-      !result.points.every((p) => Number.isInteger(p.id) &&
-        [13, 20, 30, 44].includes(p.z) &&
-        [p.x, p.y, p.u, p.v, p.w].every(Number.isFinite)) ||
-      new Set(result.points.map((p) => [p.x, p.y, p.z].join(","))).size !== 728 ||
-      ![13, 20, 30, 44].every((z) => result.points.filter((p) => p.z === z).length === 182))
-    throw new Error("采样点数据不完整");
-  return result.points;
+const heights = [13, 20, 30, 44];
+
+export function validateFrame(result, frame, height = 0) {
+  const levels = height ? [height] : heights;
+  const size = levels.length * 182;
+  const points = result?.points;
+  if (
+    !Number.isInteger(frame) || frame < 0 || frame > 9 ||
+    (height !== 0 && !heights.includes(height)) ||
+    result?.frame !== frame || !Array.isArray(points) ||
+    points.length !== size ||
+    !points.every((p) => Number.isInteger(p?.id) &&
+      levels.includes(p.z) && [p.x, p.y, p.u, p.v, p.w].every(Number.isFinite)) ||
+    new Set(points.map((p) => p.id)).size !== size ||
+    new Set(points.map((p) => [p.x, p.y, p.z].join(","))).size !== size ||
+    !levels.every((z) => points.filter((p) => p.z === z).length === 182)
+  ) throw new Error("采样点数据不完整");
+  return points;
+}
+
+// Reuse only the displayed response. A new frame or an absent level needs an
+// authenticated read. Full frames already contain all four horizontal slices.
+export async function readFlowFrame(origin, loadFrame, frame, height, current) {
+  if (current?.frame === frame && (!current.height || current.height === height))
+    return current;
+  const url = new URL("/api/flow", origin);
+  url.searchParams.set("frame", String(frame));
+  if (height) url.searchParams.set("height", String(height));
+  const data = await loadFrame(url);
+  return { frame, height, points: validateFrame(data, frame, height) };
 }
 
 export async function mountField(host, origin, loadFrame) {
@@ -84,10 +103,11 @@ export function mountFlow(root, origin, loadFrame) {
     throw new Error("缺少流场控件");
   const pen = grid.getContext("2d");
   if (!pen) throw new Error("画布不可用");
-  const heights = [13, 20, 30, 44];
+  let current, seekTimer;
   const initialAngle = -0.52;
   let angle = initialAngle,
     height = 0,
+    requestedHeight = 0,
     selectedId = 0,
     version = 0;
   /** @type {FlowPoint[]} */
@@ -117,10 +137,7 @@ export function mountFlow(root, origin, loadFrame) {
     const active = visible();
     let selected = active.find((p) => p.id === selectedId);
     if (!selected) {
-      const old = points.find((p) => p.id === selectedId);
-      selected =
-        active.find((p) => p.x === old?.x && p.y === old?.y) ??
-        active.reduce((a, b) => (magnitude(a) >= magnitude(b) ? a : b));
+      selected = active.reduce((a, b) => (magnitude(a) >= magnitude(b) ? a : b));
       selectedId = selected.id;
     }
     const { peak, moving, mean } = summarizeFlow(active);
@@ -207,16 +224,16 @@ export function mountFlow(root, origin, loadFrame) {
     button.textContent = z ? z + " m" : "三维";
     button.value = String(z);
     button.onclick = () => {
-      height = z;
-      draw();
+      requestedHeight = z;
+      void render();
     };
     el("levels").append(button);
   }
   el("reset").onclick = () => {
-    height = 0;
+    requestedHeight = 0;
     angle = initialAngle;
     selectedId = 0;
-    draw();
+    void render();
   };
   el("maxPoint").onclick = () => {
     if (!points.length) return;
@@ -270,6 +287,7 @@ export function mountFlow(root, origin, loadFrame) {
   };
   new ResizeObserver(draw).observe(grid);
   const render = async () => {
+    clearTimeout(seekTimer);
     const ticket = ++version;
     const frame = Number(slider.value);
     prev.disabled = frame === 0;
@@ -278,11 +296,21 @@ export function mountFlow(root, origin, loadFrame) {
     el("status").textContent = "正在读取流场…";
     el("content").setAttribute("aria-busy", "true");
     try {
-      const url = new URL("/api/flow", origin);
-      url.searchParams.set("frame", String(frame));
-      const result = await loadFrame(url);
+      const result = await readFlowFrame(
+        origin, loadFrame, frame, requestedHeight, current,
+      );
       if (ticket !== version) return;
-      points = validateFrame(result, frame);
+      const previous = points.find((p) => p.id === selectedId);
+      current = result;
+      height = requestedHeight;
+      points = result.points;
+      // Point IDs differ by elevation. Follow the selected column when the
+      // response contains only the new layer, including zero-velocity cells.
+      if (height && previous && previous.z !== height) {
+        selectedId = points.find((p) =>
+          p.z === height && p.x === previous.x && p.y === previous.y,
+        )?.id ?? 0;
+      }
       el("frameNo").textContent = String(frame).padStart(2, "0");
       el("content").setAttribute("aria-busy", "false");
       el("content").hidden = false;
@@ -298,7 +326,12 @@ export function mountFlow(root, origin, loadFrame) {
       console.error("流场读取失败", error);
     }
   };
-  slider.oninput = render;
+  slider.oninput = () => {
+    // Skip intermediate frames during a drag and invalidate in-flight results.
+    ++version;
+    clearTimeout(seekTimer);
+    seekTimer = setTimeout(render, 75);
+  };
   prev.onclick = () => {
     slider.stepDown();
     void render();

@@ -8,6 +8,16 @@ WHERE i.geom.STX BETWEEN 457447.93 AND 458447.93
   AND i.geom.STY BETWEEN 3854454.90 AND 3854994.90;
 CREATE UNIQUE CLUSTERED INDEX ix_patrol_site ON #patrol_site(device_id);
 
+-- Keep every installation searchable, including the ten outside the patrol map.
+-- SQL Server decodes the XY values and joins the model name once per snapshot.
+SELECT i.device_id AS id,d.kind,m.model_name AS model,i.height_m AS height,
+       i.geom.STX AS east,i.geom.STY AS north,s.x,s.y,i.geom
+INTO #patrol_catalog
+FROM dbo.installation i JOIN dbo.device d ON d.device_id=i.device_id
+LEFT JOIN dbo.model m ON m.model_id=d.model_id
+LEFT JOIN #patrol_site s ON s.device_id=i.device_id;
+CREATE UNIQUE CLUSTERED INDEX ix_patrol_catalog ON #patrol_catalog(id);
+
 -- Materialize geometry-derived lengths once, in the same session as the distances.
 -- A valid graph has exactly one row for each road number accepted by the API.
 CREATE TABLE #patrol_road (
@@ -27,6 +37,10 @@ INTO #patrol_distance
 FROM #patrol_road r JOIN dbo.patrol_edge e ON e.id=r.edge_id
 CROSS JOIN #patrol_site s;
 CREATE UNIQUE CLUSTERED INDEX ix_patrol_distance ON #patrol_distance(road,device_id);
+
+-- All comparison radii are <= 100 m. The clustered key already includes device_id.
+CREATE NONCLUSTERED INDEX ix_patrol_near ON #patrol_distance(road,meters)
+WHERE meters<=100;
 
 IF (SELECT COUNT(*) FROM #patrol_site)<>1062 OR
    (SELECT COUNT(meters) FROM #patrol_distance)<>48852

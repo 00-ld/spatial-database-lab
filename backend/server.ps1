@@ -36,7 +36,7 @@ function Read-SpatialLayer($path, $params, $database) {
     $isCoverage = $path -eq '/api/patrol/coverage'
     $isPatrol = $path -eq '/api/patrol'
     $isRoute = $path -eq '/api/route'
-    $frame = $params['frame']
+    $isFlow = $path -eq '/api/flow'
     if ($isPatrol -and $params.Count) { throw [FormatException]::new() }
     if ($isRoute) {
         if ($params.Count -ne 2) { throw [FormatException]::new() }
@@ -47,7 +47,14 @@ function Read-SpatialLayer($path, $params, $database) {
             $number = [double]::Parse($raw,[Globalization.CultureInfo]::InvariantCulture)
             if ($number -lt $bounds[0] -or $number -gt $bounds[1]) { throw [FormatException]::new() }
         }
-    } elseif (!$isDevices -and !$isSchedule -and !$isCoverage -and !$isPatrol -and ($params.Count -ne 1 -or $frame -notmatch '^[0-9]\z')) { throw [FormatException]::new() }
+    } elseif ($isFlow) {
+        $frame = $params['frame']
+        $height = $params['height']
+        if ($frame -notmatch '^[0-9]\z' -or $params.Count -notin 1,2 -or
+            ($params.Count -eq 2 -and $height -notin '13','20','30','44')) {
+            throw [FormatException]::new()
+        }
+    }
     $cmd = $database.CreateCommand()
     $cmd.CommandText = if ($isRoute) { $routeSql } elseif ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
     $cmd.CommandTimeout = if ($isRoute) { 20 } else { 15 }
@@ -95,7 +102,13 @@ function Read-SpatialLayer($path, $params, $database) {
             $cmd.Parameters.Add('@scope',[Data.SqlDbType]::VarChar,8).Value = $params['scope']
             $cmd.Parameters.Add('@page',[Data.SqlDbType]::Int).Value = [int]$params['page']
             $cmd.Parameters.Add('@radius',[Data.SqlDbType]::Int).Value = [int]$params['radius']
-        } elseif (!$isPatrol) { $cmd.Parameters.Add('@frame',[Data.SqlDbType]::TinyInt).Value = [int]$frame }
+        } elseif ($isFlow) {
+            $cmd.Parameters.Add('@frame',[Data.SqlDbType]::TinyInt).Value = [int]$frame
+            $level = $cmd.Parameters.Add('@height',[Data.SqlDbType]::Decimal)
+            $level.Precision = 6
+            $level.Scale = 2
+            $level.Value = if ($null -eq $height) { [DBNull]::Value } else { [decimal]$height }
+        }
         $reader = $cmd.ExecuteReader()
         try {
             $json = New-Object Text.StringBuilder
@@ -119,6 +132,7 @@ try {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $pending = $listener.GetContextAsync()
     while ($SessionSeconds -eq 0 -or $clock.Elapsed.TotalSeconds -lt $SessionSeconds) {
+        if ($env:PARK_TEST_STOP -and (Test-Path -LiteralPath $env:PARK_TEST_STOP)) { break }
         if (-not [Console]::IsInputRedirected -and [Console]::KeyAvailable) {
             if ([Console]::ReadKey($true).Key -eq 'Q') { break }
         }

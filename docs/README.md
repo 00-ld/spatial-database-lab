@@ -29,7 +29,7 @@
 
 ### 在 Windows 上复测
 
-需安装 SQL Server 2019 LocalDB。以下命令在仓库根目录用 PowerShell 执行。它在临时目录复制必要输入，把复核脚本放到编号 15 后执行，避免改动当前项目及覆盖原有 results。原启动器退出时会清理本次创建的独立 LocalDB，CSV 保留在命令输出的临时目录。
+需安装 SQL Server 2019 LocalDB。以下命令在仓库根目录用 PowerShell 执行。它在临时目录复制必要输入，把复核脚本放在建表和初始化脚本之后执行，避免改动当前项目及覆盖原有 results。原启动器退出时会清理本次创建的独立 LocalDB，CSV 保留在命令输出的临时目录。
 
 ~~~powershell
 $lab = Join-Path ([IO.Path]::GetTempPath()) ("ParkReview-" + [guid]::NewGuid().ToString("N"))
@@ -53,11 +53,42 @@ Get-ChildItem (Join-Path $lab 'results\16_review_*.csv') | ForEach-Object {
 | 12 增设 12 号路口 | 2,317 | 168 | 68 | 0 |
 | 22 增设 22 号路口 | 1,704 | 116 | 24 | 8 |
 
-### 新版验证范围
+### 真实联调与测量记录
 
-- 本次在 macOS 上使用本地浏览器运行前端，会话和接口使用模拟响应，巡检、设备与流场使用仓库数据。截图覆盖登录、巡检、差异清单、跨日计划、指定设备补巡、分层流场和 20 米切片。员工档案预览使用虚构数据。
-- 运行 `node --test tests/*.test.mjs` 检查路网、流场、候选规划和覆盖清单。[独立几何复核](../tests/coverage.test.mjs)以 31 个方案分别对照添加顺序，按四种半径和五种分类核对 22,272 个非空页。它验证分页前后关联设备信息的结果一致性。实际 SQL Server 排序、耗时及执行计划需在 Windows 上复测。
-- 新 SQL 已通过 T-SQL 静态解析。本次未启动 LocalDB 或 MySQL。在 Windows 仓库根目录执行 `powershell.exe -NoProfile -NonInteractive -File .\run.ps1 -CheckCoverage`，可一并运行覆盖、计划单和设备查询的数据库测试。历史计划与计时不代表新版 SQL 的性能。
+[Windows 自动化运行记录](https://github.com/00-ld/spatial-database-lab/actions/runs/52992226240) · [测试工作流](../.github/workflows/spatial.yml) · [浏览器结果](evidence/portal.json) · [原始耗时](evidence/spatial-timing.csv) · [逻辑读](evidence/spatial-reads.csv)
+
+2026 年 12 月 31 日，在两台独立的 Windows Server 2022 执行器上分别完成以下检查。数据库均为新建的测试实例，使用仓库数据，结束后自动清理。
+
+- **门户与数据库**　[联调脚本](../tests/live-portal.ps1)启动 MySQL 8.4.13 和 Java 21，真实创建账号、登录、录入员工档案并按工号检索。[接口测试](../tests/web.ps1)检查会话、跨域预检、路线、覆盖对照、设备检索、10 整帧和 40 个切片，用原始点位核对 7,280 组三分量速度。注销后两个服务均拒绝旧令牌。
+- **操作及截图**　[Chrome 测试](../tests/live-browser.mjs)使用普通账号访问实际服务。图 5 至图 11 对应本次运行，未替换接口响应。01 号车的图内设备中有 100 台已在距离范围内，289 台各自可增加一个路口覆盖，673 台需另行规划。查询 IR-TK-411 后确认并撤销改线，核对受影响的 8 个编号。README 的员工档案预览另用虚构数据。
+- **数据库对照**　[测量脚本](../tests/measure.ps1)在同一 SQL Server 2019 LocalDB 15.0.4382.1 连接上执行两版参数化命令。旧版 SQL 取自 [8dd4146](https://github.com/00-ld/spatial-database-lab/commit/8dd4146bbea108541d74c6546bb381c67e42ae74)，巡检快照使用不同临时表。七组查询分别[核对响应](../tests/compare-live.mjs)，并在全部 69 个道路节点比较新旧寻址结果。另有 23 项 Node 测试，包括独立几何算法对 22,272 个分页结果的核对。
+
+每组每版预热 3 次，再交替执行 21 次。时间列为中位数 / P95，单位毫秒，P95 采用从小到大第 20 个样本。计时包括客户端调用、数据库查询、JSON 生成和读取，未计鉴权、浏览器绘制与启动。另用独立观察连接读取查询会话的逻辑读计数，在计时完成后各执行一次取差值。逻辑读包含临时表和索引操作，不能等同于磁盘读取量。
+
+| 场景 | 旧版中位数 / P95 | 新版中位数 / P95 | 逻辑读（次） |
+|---|---:|---:|---:|
+| 道路寻址 | 88.00 / 100.31 | 9.70 / 10.01 | 5,734 → 1,941 |
+| 覆盖对比 | 101.14 / 103.30 | 22.98 / 32.91 | 55,065 → 3,879 |
+| 附近设备 | 40.21 / 41.18 | 8.22 / 8.52 | 1,947 → 1,340 |
+| 指定补巡 | 124.74 / 127.68 | 36.79 / 50.98 | 54,615 → 3,744 |
+| 可补巡清单 | 226.98 / 232.13 | 40.81 / 45.38 | 113,487 → 3,975 |
+| 整帧流场 | 12.76 / 13.22 | 6.05 / 6.46 | 19 → 19 |
+| 单层流场 | 12.82 / 13.52 | 2.34 / 2.45 | 19 → 19 |
+
+- 采样条件为 01 号车默认任务、25 米半径、未封路、第一页。覆盖对比和设备补巡使用[前端生成的 31 个方案](../tests/plans.mjs)。附近设备按底图局部坐标（565，167）检索，指定补巡只计目标查询，不含后续另查移出设备名单的请求。道路寻址起点为（456319.763，3855078.709）。
+- 流场以第 09 帧为例。两版共用新版流场索引。整帧按 728 点对照，单层比较旧版取整帧后选 20 米层与新版只取 182 点，两者数值一致。单层的 UTF-8 JSON 由 126,731 降至 24,338 字节，数据库逻辑读保持 19。不能将整体降幅归因于索引。第五章索引实验使用历史记录，数据量测量在新增按帧索引之前完成。
+- 新版会话初始化中，脚本 15 约 200 毫秒，脚本 16 约 68 毫秒。旧版巡检快照在同一实例后加载，用时约 162 毫秒。两者调用方式、缓存状态和执行次序不同，单次启动计时仅作成本参考。设备与路网静态时才能复用快照。以上为单用户测量，不代表高并发服务。
+
+### 如何复测
+
+在 GitHub Actions 的 Spatial database integration 中选择 Run workflow 即可分别执行两组联调。在本地 Windows 上可使用下列命令复测 SQL，需 SQL Server 2019 LocalDB、Node.js 24、Git 和包含基线提交的完整仓库。临时目录保存旧查询，输出写入 results。
+
+~~~powershell
+$base = Join-Path $env:TEMP ("park-base-" + [guid]::NewGuid().ToString("N"))
+git archive --format=zip -o "$base.zip" 8dd4146 backend sql
+Expand-Archive "$base.zip" -DestinationPath $base
+powershell.exe -NoProfile -File .\run.ps1 -CheckCoverage -BenchmarkBaseline $base
+~~~
 
 ### 路径计算对照
 

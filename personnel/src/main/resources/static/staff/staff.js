@@ -69,7 +69,7 @@ function start() {
 
   const pages = { teams: 1, accounts: 1 };
   let patrolReady,
-    shouldListGaps = false;
+    startDeviceSearch = false;
   const root = spatial.attachShadow({ mode: "open" });
   async function mountPatrol() {
     const [template, modules] = await Promise.all([
@@ -94,17 +94,27 @@ function start() {
       queryCoverage,
       (params, signal) => queryCoverage(params, signal, true),
     );
-    const find = root.getElementById("findGaps");
-    if (find)
-      find.onclick = () => {
-        const form = getForm("deviceFilters");
-        field(form, "scope").value = "gap";
-        field(form, "keyword").value = "";
-        field(form, "radius").value = "0";
-        getForm("deviceCoords").reset();
-        shouldListGaps = true;
-        location.hash = "devices";
-      };
+    function findDevices(scope, keyword = "") {
+      const form = getForm("deviceFilters");
+      field(form, "scope").value = scope;
+      field(form, "keyword").value = keyword;
+      field(form, "radius").value = "0";
+      getForm("deviceCoords").reset();
+      startDeviceSearch = true;
+      location.hash = "devices";
+    }
+    root.getElementById("findGaps").onclick = () => findDevices("gap");
+    root.getElementById("quickForm").onsubmit = (event) => {
+      event.preventDefault();
+      const term = root.getElementById("quickDevice").value.trim();
+      if (!term && !inspectTask().meters) {
+        root.getElementById("hint").textContent =
+          "请先设置可达路线，或输入设备编号查看位置。";
+        return;
+      }
+      // Include covered and off-map devices so a valid ID always has an explanation.
+      findDevices(term ? "all" : "ready", term);
+    };
     show("retryMap", false);
     show("mapWait", false);
     show("spatial", true);
@@ -230,7 +240,7 @@ function start() {
     let inspectTask;
     const scope = field(form, "scope"),
       apply = button("applyGap");
-    let pending,
+    let lossRequest, pending,
       criteria,
       number = 1;
     function draw(device, selected) {
@@ -255,9 +265,48 @@ function start() {
       mark.setAttribute("stroke-width", "3");
       dots.append(mark);
     }
+    // Compare the proposed detour against the current task. "lost" then means
+    // currently covered sites that would fall outside the new route.
+    function reviewLoss(task, item) {
+      lossRequest?.abort();
+      show("lossReview", Boolean(item?.lost));
+      if (!item?.lost) return;
+      const saved = JSON.parse(task.plans);
+      const plans = JSON.stringify({ 0: saved[item.stopId], "-1": saved[0] });
+      const ids = byId("lossIds"), more = button("moreLoss");
+      lossRequest = new AbortController();
+      const { signal } = lossRequest;
+      const found = [];
+      let page = 1;
+      async function load() {
+        more.hidden = true;
+        ids.textContent = found.length ? found.join("、") : "正在核对设备…";
+        try {
+          const result = await queryCoverage(
+            { plans, radius: task.limit, scope: "lost", page }, signal,
+          );
+          if (signal.aborted) return;
+          if (result.lost !== item.lost || !result.devices.length)
+            throw new Error("请重新核对路线");
+          found.push(...result.devices.map((row) => row.id));
+          ids.textContent = found.join("、");
+          page++;
+          more.hidden = found.length >= result.lost;
+          more.textContent = "再看 " + Math.min(8, result.lost - found.length) + " 台";
+        } catch {
+          if (signal.aborted) return;
+          ids.textContent = found.length ? found.join("、") : "名单读取失败";
+          more.hidden = false;
+          more.textContent = "重新查询";
+        }
+      }
+      more.onclick = load;
+      void load();
+    }
     async function search(target = 1, filters = undefined) {
       if (filters) criteria = filters;
       pending?.abort();
+      reviewLoss();
       const controller = new AbortController();
       pending = controller;
       previous.disabled = next.disabled = true;
@@ -336,12 +385,17 @@ function start() {
         number = target;
         status.textContent = result.total
           ? `查询结果 · ${result.total} 台`
-          : "未找到设备，请更换关键词或扩大范围";
+          : scope.value === "ready" && task?.isFull
+            ? "巡检点已满，请先移除一个中途点。"
+            : scope.value === "ready" && !criteria.keyword && criteria.radius === "0"
+              ? "当前没有可通过新增一个路口补巡的设备。"
+              : "未找到设备，请更换关键词或扩大范围";
         const pages = Math.ceil(result.total / 8);
         byId("devicePage").textContent = pages ? `${number} / ${pages}` : "";
         previous.disabled = number <= 1;
         next.disabled = number >= pages;
         function selectDevice(item, index) {
+          reviewLoss(task, item);
           show("decision", true);
           show("keyPreview", Boolean(item.stopId));
           show("keySite", item.x != null);
@@ -352,12 +406,12 @@ function start() {
           const advice = byId("gapAdvice");
           show("gapMetrics", Boolean(item.stopId));
           if (item.stopId) {
+            const net = item.gained - item.lost;
             advice.textContent =
               "增设 " +
               task.name(item.stopId) +
-              "，按距路线 " +
-              limit +
-              " 米计算覆盖";
+              (net ? "，覆盖设备净" + (net > 0 ? "增 " : "减 ") + Math.abs(net) + " 台"
+                   : "，覆盖设备总数不变");
             byId("gapDistance").textContent =
               item.currentMeters.toFixed(1) +
               " → " +
@@ -384,9 +438,9 @@ function start() {
               item.x == null
                 ? "设备位于巡检底图外，需要另行核实位置。"
                 : !task?.meters
-                  ? "请先规划路线。"
+                  ? "当前路线不可用，请返回巡检调整站点或封路。"
                   : item.currentMeters <= Number(limit)
-                    ? "已在覆盖范围内，无需绕行。"
+                    ? "已覆盖，无需绕行。"
                     : task.isFull
                       ? "巡检点已满，请先移除一个中途点。"
                       : "按当前路线和封路设置，新增一个路口无法覆盖。可调整任务或安排人工复核。";
@@ -432,7 +486,16 @@ function start() {
           rows.append(choice);
         });
         rows.scrollTop = 0;
-        if (result.rows.length) selectDevice(result.rows[0], 0);
+        if (result.rows.length) {
+          const exact = result.rows.findIndex(
+            (item) => item.id.toUpperCase() === criteria.keyword.toUpperCase(),
+          );
+          const index = exact >= 0 ? exact : 0;
+          selectDevice(result.rows[index], index);
+          if (exact >= 0 && window.matchMedia("(max-width:850px)").matches) {
+            byId("deviceCenter").scrollIntoView({ block: "start" });
+          }
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           status.textContent = "暂时无法查询设备";
@@ -509,8 +572,8 @@ function start() {
     next.onclick = () => search(number + 1);
     return (inspect) => {
       inspectTask = inspect;
-      if (!criteria || shouldListGaps) {
-        shouldListGaps = false;
+      if (!criteria || startDeviceSearch) {
+        startDeviceSearch = false;
         submit();
       } else search();
     };

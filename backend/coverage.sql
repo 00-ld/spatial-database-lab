@@ -1,26 +1,26 @@
 -- @plans is a bounded JSON object of route numbers and ordered arrays of road IDs.
 -- 0 = current, -1 = alternate order, positive = additional stop. All distances come from SQL.
 SET NOCOUNT ON;
-IF ISJSON(@plans)<>1 OR @radius NOT IN (10,25,50,100) OR @page NOT BETWEEN 1 AND 134
+IF ISJSON(@plans)<>1 OR LEFT(@plans,1)<>'{' OR @radius NOT IN (10,25,50,100) OR @page NOT BETWEEN 1 AND 134
    OR @scope NOT IN ('missed','covered','shared','only','lost')
     THROW 51051,'Invalid coverage parameters.',1;
-IF (SELECT COUNT(*) FROM OPENJSON(@plans)) NOT BETWEEN 2 AND 36 OR EXISTS (
-    SELECT 1 FROM OPENJSON(@plans)
-    WHERE [type]<>4 OR TRY_CONVERT(int,[key]) IS NULL OR TRY_CONVERT(int,[key]) NOT BETWEEN -1 AND 34
-) OR EXISTS (SELECT 1 FROM OPENJSON(@plans) GROUP BY TRY_CONVERT(int,[key]) HAVING COUNT(*)>1)
+-- Parse each array once. Retain repeated roads for distance travelled.
+DECLARE @routes TABLE (plan_id int, legs nvarchar(max), kind int);
+INSERT @routes
+SELECT TRY_CONVERT(int,NULLIF([key],N'')),value,[type] FROM OPENJSON(@plans);
+IF (SELECT COUNT(*) FROM @routes)>36
+   OR EXISTS (SELECT 1 FROM @routes WHERE kind<>4 OR plan_id IS NULL OR plan_id NOT BETWEEN -1 AND 34)
+   OR EXISTS (SELECT 1 FROM @routes GROUP BY plan_id HAVING COUNT(*)>1)
     THROW 51051,'Invalid route list.',1;
 
 DECLARE @legs TABLE (plan_id int,road int);
 INSERT @legs
-SELECT CAST(p.[key] AS int),TRY_CONVERT(int,r.value)
-FROM OPENJSON(@plans) p CROSS APPLY OPENJSON(p.value) r
-WHERE r.[type]=2;
+SELECT p.plan_id,CASE WHEN r.[type]=2 THEN TRY_CONVERT(int,r.value) END
+FROM @routes p OUTER APPLY OPENJSON(p.legs) r;
 IF NOT EXISTS(SELECT 1 FROM @legs WHERE plan_id=0)
    OR NOT EXISTS(SELECT 1 FROM @legs WHERE plan_id=-1)
    OR EXISTS(SELECT 1 FROM @legs WHERE road IS NULL OR road NOT BETWEEN 1 AND 46)
-   OR EXISTS(SELECT 1 FROM OPENJSON(@plans) p
-       WHERE (SELECT COUNT(*) FROM OPENJSON(p.value)) NOT BETWEEN 1 AND 231
-          OR EXISTS(SELECT 1 FROM OPENJSON(p.value) r WHERE r.[type]<>2))
+   OR EXISTS(SELECT 1 FROM @legs GROUP BY plan_id HAVING COUNT(*)>231)
     THROW 51051,'Invalid road list.',1;
 
 -- A repeated traversal adds mileage but cannot count the same device twice.
@@ -30,11 +30,18 @@ SELECT l.plan_id,SUM(e.length_m)
 FROM @legs l JOIN #patrol_road e ON e.road=l.road
 GROUP BY l.plan_id;
 
-SELECT roads.plan_id,d.device_id,MIN(d.meters) AS meters
+-- Only the current route needs exact distances for *uncovered* devices.
+-- Other routes use the bounded index, including devices exactly on the boundary.
+SELECT 0 AS plan_id,d.device_id,MIN(d.meters) AS meters
 INTO #nearest
-FROM (SELECT DISTINCT plan_id,road FROM @legs) roads
+FROM (SELECT DISTINCT road FROM @legs WHERE plan_id=0) roads
 JOIN #patrol_distance d ON d.road=roads.road
-WHERE roads.plan_id=0 OR d.meters<=@radius
+GROUP BY d.device_id
+UNION ALL
+SELECT roads.plan_id,d.device_id,MIN(d.meters)
+FROM (SELECT DISTINCT plan_id,road FROM @legs WHERE plan_id<>0) roads
+JOIN #patrol_distance d ON d.road=roads.road
+WHERE d.meters<=100 AND d.meters<=@radius
 GROUP BY roads.plan_id,d.device_id;
 CREATE UNIQUE CLUSTERED INDEX ix_nearest ON #nearest(plan_id,device_id);
 

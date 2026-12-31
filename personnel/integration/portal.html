@@ -172,7 +172,7 @@
                     <p id="gapAdvice"></p>
                   </div>
                   <button class="primary" id="applyGap">
-                    加入补巡并查看路线
+                    确认补巡并返回路线
                   </button>
                 </div>
                 <div id="gapMetrics" hidden>
@@ -180,6 +180,11 @@
                   <div>增加里程 · 米<strong id="gapLength"></strong></div>
                   <div>新增覆盖 · 台<strong id="gapGain"></strong></div>
                   <div>不再覆盖 · 台<strong id="gapLoss"></strong></div>
+                </div>
+                <div id="lossReview" role="status" hidden>
+                  <strong>改线后需另行安排</strong>
+                  <span id="lossIds"></span>
+                  <button id="moreLoss" type="button" hidden>显示更多</button>
                 </div>
               </div>
               <div class="mapFoot">

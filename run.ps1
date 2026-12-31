@@ -2,6 +2,7 @@
 param(
     [switch]$Web,
     [switch]$CheckCoverage,
+    [string]$BenchmarkBaseline,
     [switch]$Portal,
     [switch]$NoBrowser,
     [ValidateRange(1024,65535)][int]$Port = 8765,
@@ -73,7 +74,11 @@ try {
             $cmd.CommandText = $batch
             $results = New-Object Data.DataSet
             $adapter = New-Object Data.SqlClient.SqlDataAdapter $cmd
-            try { [void]$adapter.Fill($results) } finally { $adapter.Dispose() }
+            $elapsed=[Diagnostics.Stopwatch]::StartNew()
+            try { [void]$adapter.Fill($results) } finally { $elapsed.Stop(); $adapter.Dispose() }
+            if ($BenchmarkBaseline -and $file.Name -in '15_patrol_distance.sql','16_access.sql') {
+                Write-Host "$($file.Name) snapshot ms: $($elapsed.Elapsed.TotalMilliseconds)"
+            }
             if ($isFlowPlan) {
                 $cmd.CommandText = 'SET STATISTICS XML OFF'
                 [void]$cmd.ExecuteNonQuery()
@@ -115,6 +120,9 @@ try {
     Write-Output 'PASS: six flow plans, four plans, identical ordered IDs, SQL assertions.'
     if ($CheckCoverage) {
         & (Join-Path $PSScriptRoot 'tests/coverage.ps1') -Connection $connection
+    }
+    if ($BenchmarkBaseline) {
+        & (Join-Path $PSScriptRoot 'tests/measure.ps1') -Connection $connection -Baseline $BenchmarkBaseline -OutDir $outDir
     }
     if ($Web) {
         & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds

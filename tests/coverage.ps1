@@ -74,7 +74,12 @@ $last=Read-Coverage -Scope lost -Page 10
 if ($last.devices.Count -ne 7 -or ($last.devices | Where-Object {$_.meters -lt 25})) { throw 'Invalid differences page.' }
 if ((Read-Coverage -Scope covered -Page 13).devices.Count -ne 4) { throw 'Invalid partial page.' }
 if ((Read-Coverage -Scope missed -Page 134).devices.Count) { throw 'Expected empty page.' }
-if ((Read-Coverage -Radius 10).covered -ne 31 -or (Read-Coverage -Radius 100).covered -ne 624) { throw 'Radius filter error.' }
+foreach ($case in @(@(10,31,42,15),@(25,100,164,79),@(50,277,347,113),@(100,624,720,147))) {
+    $r=Read-Coverage -Radius $case[0]
+    if ($r.covered -ne $case[1] -or $r.alternate -ne $case[2] -or $r.lost -ne $case[3]) {
+        throw 'Current/alternate radius filter error.'
+    }
+}
 $same=Read-Coverage -Plans '{"0":[13,23,13],"-1":[13,23]}' -Scope lost
 if ($same.covered -ne $same.alternate -or $same.lost -or $same.devices.Count -or $same.suggestion) { throw 'Road duplication error.' }
 if ((Read-Coverage -Plans '{"0":[13,23,13],"-1":[13,23]}' -Scope only).devices.Count) { throw 'Identical route has exclusive devices.' }

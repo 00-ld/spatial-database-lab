@@ -45,6 +45,14 @@
                 >封路
               </button>
             </div>
+            <form id="quickForm" role="search" aria-label="设备补巡">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+              </svg>
+              <input id="quickDevice" type="search" aria-label="设备编号" maxlength="80"
+                placeholder="输入设备编号" autocomplete="off" enterkeyhint="search" />
+              <button id="quickSearch" type="submit">查看可补巡</button>
+            </form>
             <div class="zoom">
               <button id="less" aria-label="缩小地图">−</button
               ><button id="fit" title="显示完整园区">全园</button
@@ -149,6 +157,7 @@
           <div class="hint">
             <span id="hint" role="status"></span
             ><button id="clearBlocked" hidden>解除全部封路</button
+            ><button id="undoGap" hidden>撤销补巡</button
             ><button id="openAudit" aria-haspopup="dialog">
               查询设备覆盖…
             </button>
@@ -194,20 +203,6 @@
             ><button id="swap">⇅ 对调起终点</button>
           </div>
           <select id="newStop" hidden aria-label="新增巡检路口"></select>
-          <hr />
-          <div class="row">
-            <label for="speed">行驶速度</label
-            ><select id="speed">
-              <option value="5">5 km/h</option>
-              <option value="10" selected>10 km/h</option>
-              <option value="15">15 km/h</option>
-              <option value="20">20 km/h</option>
-            </select>
-          </div>
-          <div class="row barrier">
-            <label for="barrier">路段封闭</label
-            ><select id="barrier"></select>
-          </div>
           <div class="analysis">
             <div class="choice" role="group" aria-label="巡检顺序">
               <button id="manual">按添加顺序</button
@@ -218,9 +213,24 @@
               <div>行驶用时<strong id="duration"></strong></div>
             </div>
             <div id="comparison" aria-live="polite"></div>
-            <button id="findGaps">查未覆盖设备</button
-            ><button id="undoGap" hidden>撤销补巡</button>
+            <button id="findGaps">查未覆盖设备</button>
           </div>
+          <details id="routeOptions">
+            <summary>速度与封路<span id="routeConfig"></span></summary>
+            <div class="row">
+              <label for="speed">行驶速度</label
+              ><select id="speed">
+                <option value="5">5 km/h</option>
+                <option value="10" selected>10 km/h</option>
+                <option value="15">15 km/h</option>
+                <option value="20">20 km/h</option>
+              </select>
+            </div>
+            <div class="row barrier">
+              <label for="barrier">路段封闭</label
+              ><select id="barrier"></select>
+            </div>
+          </details>
           <details>
             <summary>分段里程与途经道路</summary>
             <ol id="legs"></ol>

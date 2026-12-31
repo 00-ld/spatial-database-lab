@@ -31,4 +31,8 @@ END TRY
 BEGIN CATCH
     IF ERROR_NUMBER()<>547 THROW;
 END CATCH;
+-- Build the API index only after the independent XYZ experiments and measurements.
+-- The primary key remains point-first for looking up a single point's time series.
+CREATE NONCLUSTERED INDEX ix_flow_frame_point
+    ON dbo.flow_velocity(frame_no,point_id) INCLUDE (u,v,w);
 SELECT 'PASS' AS flow_checks;

@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $base = "http://localhost:$Port"
 $protected = @(
     "$base/api/flow?frame=9",
+    "$base/api/flow?frame=9&height=20",
     "$base/api/devices",
     "$base/api/patrol",
     "$base/api/patrol/schedule",
@@ -80,10 +81,27 @@ foreach ($frame in 0..9) {
             throw "Frame $frame mismatch at point $i"
         }
     }
+    foreach ($height in 13,20,30,44) {
+        $slice = Invoke-RestMethod -Headers $headers -Uri "$base/api/flow?frame=$frame&height=$height" -TimeoutSec 15
+        if ($slice.frame -ne $frame -or $slice.points.Count -ne 182) { throw 'Invalid flow slice.' }
+        $expected = @($result.points | Where-Object { $_.z -eq $height })
+        if ($expected.Count -ne 182) { throw 'Unexpected full-frame layer size.' }
+        for ($i=0; $i -lt 182; $i++) {
+            $p = $slice.points[$i]
+            $s = $expected[$i]
+            if ($p.id -ne $s.id -or $p.x -ne $s.x -or $p.y -ne $s.y -or $p.z -ne $s.z -or
+                $p.u -ne $s.u -or $p.v -ne $s.v -or $p.w -ne $s.w) {
+                throw "Frame $frame, height $height mismatch at point $i"
+            }
+        }
+    }
 }
 $devices = Invoke-RestMethod -Headers $headers -Uri "$base/api/devices?keyword=TANK_005&radius=0&x=0&y=0&page=1" -TimeoutSec 15
 if ($devices.total -ne 3 -or $devices.rows.Count -ne 3) { throw 'Device query regression.' }
-foreach ($path in '/api/flow','/api/flow?frame=-1','/api/flow?frame=10','/api/flow?frame=1&frame=2','/api/query','/api/devices','/query.sql') {
+foreach ($path in '/api/flow','/api/flow?frame=-1','/api/flow?frame=10','/api/flow?frame=1&frame=2',
+    '/api/flow?height=20','/api/flow?frame=9&height=','/api/flow?frame=9&height=21',
+    '/api/flow?frame=0&height=0','/api/flow?frame=1&height=13&height=44','/api/flow?frame=2&other=20',
+    '/api/query','/api/devices','/query.sql') {
     $expected = if ($path.StartsWith('/api/flow') -or $path -eq '/api/devices') { 400 } else { 404 }
     try {
         Invoke-WebRequest -Headers $headers -UseBasicParsing -Uri "$base$path" -TimeoutSec 10
@@ -92,4 +110,4 @@ foreach ($path in '/api/flow','/api/flow?frame=-1','/api/flow?frame=10','/api/fl
         if ([int]$_.Exception.Response.StatusCode -ne $expected) { throw }
     }
 }
-Write-Output 'PASS: 7280 vectors, XYZ, device search, missing parameters, invalid frames and retired routes.'
+Write-Output 'PASS: 7280 vectors, 40 height slices, XYZ, device search, missing parameters, invalid frames and retired routes.'

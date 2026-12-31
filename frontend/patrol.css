@@ -414,10 +414,82 @@ aside .row select {
 .add {
   margin-left: 30px;
 }
-hr {
-  margin: 15px 0;
+#routeOptions[open] summary {
+  margin-bottom: 10px;
+}
+#routeConfig {
+  float: right;
+  font-size: 12px;
+  color: var(--subdued);
+}
+#quickForm {
+  display: flex;
+  align-items: center;
+  border: 1px solid #a7c9bf;
+  background: #fbfdfc;
+  border-radius: 7px;
+  flex: 1;
+  min-width: 0;
+  max-width: 365px;
+}
+#quickForm:focus-within {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px #137d6d1f;
+}
+#quickForm svg {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin-left: 10px;
+  fill: none;
+  stroke: var(--subdued);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#quickDevice {
+  font: inherit;
+  font-size: 13px;
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding-inline: 7px;
+  outline: 0;
+  color: inherit;
+  background: none;
   border: 0;
-  border-top: 1px solid #e2ebe6;
+}
+#quickSearch {
+  min-height: 30px;
+  padding: 5px 9px;
+  margin: 3px;
+  border: 0;
+  color: var(--action-dark);
+  font-weight: 600;
+  background: #def1eb;
+}
+#quickSearch:hover {
+  background: #c9e9df;
+}
+.board {
+  container-type: inline-size;
+}
+@container (max-width: 738px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  #quickForm {
+    flex-basis: 100%;
+    max-width: none;
+    order: -1;
+  }
+}
+.hint #undoGap {
+  color: var(--action-dark);
+  border: 1px solid #a7bcb5;
+  padding-inline: 8px;
+  min-height: 30px;
+  margin: 0;
 }
 .barrier {
   margin-top: 10px;
@@ -545,7 +617,7 @@ li + li {
   .zoom {
     position: absolute;
     right: 8px;
-    top: 60px;
+    top: 104px;
     z-index: 1;
   }
   .zoom button {
@@ -645,9 +717,6 @@ li + li {
   .barrier {
     margin-top: 7px;
   }
-  hr {
-    margin: 9px 0;
-  }
   .analysis {
     margin-top: 11px;
     padding: 10px;
@@ -707,8 +776,7 @@ li + li {
   .layout {
     gap: 16px;
   }
-  #findGaps,
-  #undoGap {
+  #findGaps {
     margin-top: 9px;
     font-size: 13px;
     min-height: 32px;
@@ -721,9 +789,7 @@ li + li {
   #findGaps:hover {
     background: #e4f3ef;
   }
-  #undoGap {
-    margin-left: 5px;
-  }
+
   #tools,
   .choice {
     border-radius: 8px;

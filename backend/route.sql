@@ -12,12 +12,7 @@ BEGIN
     RETURN;
 END;
 
--- 小路网只建本次查询的邻接表；起点只运行一遍 Dijkstra。
-SELECT from_node, to_node, edge_id, length_m INTO #arc FROM dbo.road_edge
-UNION ALL
-SELECT to_node, from_node, edge_id, length_m FROM dbo.road_edge;
-CREATE INDEX ix_arc_from ON #arc(from_node);
-
+-- 邻接表与设备接入点在导入后计算一次。每次查询独立保存最短距离。
 CREATE TABLE #dist(
     node_id nvarchar(64) PRIMARY KEY,
     distance_m float NOT NULL,
@@ -36,7 +31,7 @@ BEGIN
     IF @u IS NULL OR @du>=1.0E+100 BREAK;
     UPDATE #dist SET settled=1 WHERE node_id=@u;
     UPDATE d SET distance_m=@du+a.length_m,prev_node=@u,prev_edge=a.edge_id
-    FROM #dist d JOIN #arc a ON a.to_node=d.node_id
+    FROM #dist d JOIN #route_arc a ON a.to_node=d.node_id
     WHERE a.from_node=@u AND d.settled=0 AND @du+a.length_m<d.distance_m;
     SET @u=NULL;
 END;
@@ -44,15 +39,14 @@ END;
 -- 先按设备到路网节点的接入距离过滤，再比较道路距离+接入距离。
 DECLARE @device nvarchar(64), @model nvarchar(200), @kind nvarchar(100),
         @targetNode nvarchar(64), @road float, @access float, @deviceGeom geometry;
-SELECT TOP (1)
-    @device=v.device_id,@model=v.model_name,@kind=v.kind,
-    @targetNode=n.node_id,@road=d.distance_m,@access=n.geom.STDistance(v.geom),@deviceGeom=v.geom
-FROM dbo.v_device v
-CROSS APPLY (SELECT TOP (1) node_id,geom FROM dbo.road_node
-             ORDER BY geom.STDistance(v.geom),node_id) n
-JOIN #dist d ON d.node_id=n.node_id AND d.distance_m<1.0E+100
-WHERE n.geom.STDistance(v.geom)<=@maxAccess
-ORDER BY d.distance_m+n.geom.STDistance(v.geom),v.device_id;
+SELECT TOP (1) @device=a.device_id,@targetNode=a.node_id,
+       @road=d.distance_m,@access=a.access_m
+FROM #route_access a JOIN #dist d ON d.node_id=a.node_id
+WHERE d.distance_m<1.0E+100 AND a.access_m<=@maxAccess
+ORDER BY d.distance_m+a.access_m,a.device_id;
+
+SELECT @model=model_name,@kind=kind,@deviceGeom=geom
+FROM dbo.v_device WHERE device_id=@device;
 
 IF @device IS NULL
 BEGIN

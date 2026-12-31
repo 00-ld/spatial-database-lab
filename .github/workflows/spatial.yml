@@ -1,0 +1,78 @@
+name: Spatial database integration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run SQL Server, MySQL, Java and authenticated API checks
+        run: |
+          $env:JAVA_HOME=$env:JAVA_HOME_21_X64
+          $env:Path="$env:JAVA_HOME\bin;$env:Path"
+          $env:PARK_TEST_STOP="$env:RUNNER_TEMP\stop-portal"
+          $start=[Diagnostics.ProcessStartInfo]::new()
+          $start.FileName='powershell.exe'
+          $start.Arguments='-NoProfile -NonInteractive -File .\run.ps1 -CheckCoverage -Web -NoBrowser -Portal -SessionSeconds 600'
+          $start.UseShellExecute=$false
+          $start.WorkingDirectory=$PWD.Path
+          $sql=[Diagnostics.Process]::Start($start)
+          try {
+            mvn.cmd -B -ntp -f personnel/pom.xml package '-DskipTests'
+            if ($LASTEXITCODE) { throw 'Build failed.' }
+            if ($sql.HasExited) { throw 'Database stopped.' }
+            npm.cmd install --ignore-scripts --no-save --no-package-lock playwright@1.56.1
+            if ($LASTEXITCODE) { throw 'Browser dependency missing.' }
+            if (!(Test-Path "$env:WINDIR\Fonts\msyh.ttc")) {
+              $env:PARK_UI_FONT="$env:RUNNER_TEMP\NotoSansSC.ttf"
+              curl.exe -fLsS --retry 2 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf' -o $env:PARK_UI_FONT
+              if ($LASTEXITCODE) { throw 'Chinese font download failed.' }
+            }
+            & .\tests\live-portal.ps1 -UseBuiltJar -Browser
+          } finally {
+            New-Item -ItemType File $env:PARK_TEST_STOP | Out-Null
+            if (!$sql.WaitForExit(90000)) { throw 'Database did not stop.' }
+            Write-Host "LocalDB process exited with code $($sql.ExitCode)."
+          }
+          if (!$sql.HasExited -or $sql.ExitCode -ne 0) { throw 'SQL assertions failed.' }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: portal
+          path: results/ui/
+          retention-days: 5
+  benchmark:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare SQL results and costs against 8dd4146
+        shell: powershell
+        run: |
+          git archive --format=zip -o "$env:RUNNER_TEMP/base.zip" 8dd4146bbea108541d74c6546bb381c67e42ae74 backend sql
+          Expand-Archive -Path "$env:RUNNER_TEMP/base.zip" -DestinationPath "$env:RUNNER_TEMP/base"
+          node --test (Get-ChildItem tests/*.test.mjs).FullName
+          if ($LASTEXITCODE) { throw 'Node tests failed.' }
+          & .\run.ps1 -CheckCoverage -BenchmarkBaseline "$env:RUNNER_TEMP/base"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: measurements
+          path: |
+            results/*.json
+            results/spatial-timing.csv
+            results/spatial-reads.csv
+            results/16_access_1.csv
+            results/15_patrol_distance_1.csv
+          retention-days: 5

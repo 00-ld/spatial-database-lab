@@ -18,14 +18,15 @@ diff --git a/backend/server.ps1 b/backend/server.ps1
 diff --git a/run.ps1 b/run.ps1
 --- a/run.ps1
 +++ b/run.ps1
-@@ -3,5 +3,5 @@
+@@ -3,6 +3,6 @@
      [switch]$Web,
      [switch]$CheckCoverage,
+     [string]$BenchmarkBaseline,
 -    [switch]$Portal,
 +    [switch]$OpenPark,
      [switch]$NoBrowser,
      [ValidateRange(1024,65535)][int]$Port = 8765,
-@@ -118,5 +118,5 @@
+@@ -126,5 +126,5 @@
      }
      if ($Web) {
 -        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
