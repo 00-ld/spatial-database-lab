@@ -7,11 +7,11 @@ IF EXISTS (SELECT 1 FROM OPENJSON(@legs) WHERE [type]<>4)
     THROW 51052,'Expected arrays of road numbers.',1;
 DECLARE @travel TABLE (seq int PRIMARY KEY, distance_m float NOT NULL);
 INSERT @travel
-SELECT CONVERT(int,s.[key]),SUM(e.shape.STLength())
+SELECT CONVERT(int,s.[key]),SUM(e.length_m)
 FROM OPENJSON(@legs) s CROSS APPLY OPENJSON(s.value) r
-LEFT JOIN dbo.patrol_edge e ON r.[type]=2 AND r.value=CONVERT(nvarchar(10),CONVERT(int,RIGHT(e.id,3)))
+LEFT JOIN #patrol_road e ON r.[type]=2 AND e.road=TRY_CONVERT(int,r.value)
 GROUP BY s.[key]
-HAVING COUNT(*) BETWEEN 1 AND 33 AND COUNT(e.id)=COUNT(*);
+HAVING COUNT(*) BETWEEN 1 AND 33 AND COUNT(e.road)=COUNT(*);
 IF @@ROWCOUNT<>(SELECT COUNT(*) FROM OPENJSON(@legs))
     THROW 51052,'Invalid road in schedule.',1;
 WITH times AS (

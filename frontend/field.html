@@ -1,0 +1,50 @@
+<main aria-labelledby="fieldTitle">
+  <div class="heading">
+    <div>
+      <h1 id="fieldTitle">流场分析</h1>
+      <p>园区模拟流场 · 按高度和时序查看采样点速度</p>
+    </div>
+    <button id="reset">重置视角</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div id="content" class="workspace" hidden>
+    <section class="view" aria-label="分层流场">
+      <div class="toolbar">
+        <div id="levels" role="group" aria-label="选择高度"></div>
+        <span id="visible"></span>
+      </div>
+      <canvas id="grid" tabindex="0" aria-label="流场采样点。点击选择，上下键切换点位，三维视图下左右键旋转。"></canvas>
+      <div class="scale">
+        <span id="hint"></span>
+        <span>速度大小　0 <i></i> <b id="peak"></b></span>
+      </div>
+      <div class="frames">
+        <button id="prevFrame" aria-label="上一帧">‹</button>
+        <input id="frame" type="range" min="0" max="9" step="1" value="9" aria-label="流场帧序号" />
+        <button id="nextFrame" aria-label="下一帧">›</button>
+        <label for="frame">帧号 <output id="frameNo"></output></label>
+      </div>
+    </section>
+    <aside aria-label="采样点详情">
+      <div class="pointTitle"><h2>采样点 <span id="point"></span></h2><button id="maxPoint">定位峰值</button></div>
+      <dl>
+        <dt>东坐标</dt><dd id="x"></dd>
+        <dt>北坐标</dt><dd id="y"></dd>
+        <dt>采样高度</dt><dd id="z"></dd>
+      </dl>
+      <div class="speed">
+        <p>合速度大小</p><strong id="speed"></strong>
+        <div class="components">
+          <span>U <b id="u"></b></span><span>V <b id="v"></b></span><span>W <b id="w"></b></span>
+        </div>
+      </div>
+      <h3>当前视图</h3>
+      <dl class="summary">
+        <dt>平均速度大小</dt><dd id="mean"></dd>
+        <dt>非零向量</dt><dd id="moving"></dd>
+        <dt>网格间距</dt><dd>20 m</dd>
+      </dl>
+      <p class="note">坐标参考系为 EPSG:4547。色标按当前视图的峰值缩放，速度沿用源数据数值。模拟结果仅供分析。</p>
+    </aside>
+  </div>
+</main>

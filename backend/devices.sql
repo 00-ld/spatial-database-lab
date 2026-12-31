@@ -24,8 +24,8 @@ INTO #legs FROM OPENJSON(@plans) p CROSS APPLY OPENJSON(p.value) r WHERE p.[key]
 IF EXISTS(SELECT 1 FROM #legs WHERE road IS NULL OR road NOT BETWEEN 1 AND 46)
  OR (@plans<>N'{}' AND NOT EXISTS(SELECT 1 FROM #legs WHERE plan_id=0))
     THROW 51053,'Invalid route roads.',1;
-SELECT l.plan_id,SUM(e.shape.STLength()) AS length_m INTO #cost FROM #legs l
-JOIN dbo.patrol_edge e ON CAST(RIGHT(e.id,3) AS int)=l.road GROUP BY l.plan_id;
+SELECT l.plan_id,SUM(e.length_m) AS length_m INTO #cost FROM #legs l
+JOIN #patrol_road e ON e.road=l.road GROUP BY l.plan_id;
 SELECT r.plan_id,d.device_id,MIN(d.meters) AS distance_m INTO #reach
 FROM (SELECT DISTINCT plan_id,road FROM #legs) r
 JOIN #patrol_distance d ON d.road=r.road

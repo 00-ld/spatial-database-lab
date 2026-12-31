@@ -56,7 +56,7 @@ function currentPage() {
   const key = location.hash.slice(1);
   if (key === "map") return "flow";
   if (key === "scene" && !isPark) return "flow";
-  return labels.has(key) ? key : isPark ? "flow" : "people";
+  return labels.has(key) ? key : "flow";
 }
 
 function start() {
@@ -105,6 +105,7 @@ function start() {
         shouldListGaps = true;
         location.hash = "devices";
       };
+    show("retryMap", false);
     show("mapWait", false);
     show("spatial", true);
     return inspectTask;
@@ -115,16 +116,17 @@ function start() {
       return await patrolReady;
     } catch (error) {
       patrolReady = undefined;
+      show("retryMap", true);
       show("mapWait", true);
       show("spatial", false);
       byId("mapWait").querySelector("h2").textContent = "路网加载失败，请重试";
-      note(error.message, true);
     }
   }
   button("retryMap").onclick = async () => {
     const retry = button("retryMap");
     retry.disabled = true;
     note("");
+    byId("mapWait").querySelector("h2").textContent = "正在加载巡检路网…";
     try {
       await loadPatrol();
     } finally {
@@ -153,6 +155,47 @@ function start() {
       throw new Error("登录已失效，请重新登录");
     }
   }
+  async function loadFrame(url) {
+    const target = new URL(url, spatialOrigin);
+    if (target.origin !== spatialOrigin || target.pathname !== "/api/flow")
+      throw new Error("流场数据地址无效");
+    const response = await fetch(target, {
+      headers: { token: session },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+    checkResponse(response);
+    if (!response.ok) throw new Error("流场数据暂不可用");
+    return response.json();
+  }
+  let fieldReady;
+  async function loadField() {
+    const status = byId("fieldWait").querySelector("h2");
+    if (!fieldReady) {
+      status.textContent = "正在加载流场数据…";
+      show("retryField", false);
+      show("fieldWait", true);
+      fieldReady = import("./spatial/app.js").then(({ mountField }) =>
+        mountField(byId("field"), spatialOrigin, loadFrame),
+      );
+    }
+    try {
+      await fieldReady;
+      show("fieldWait", false);
+    } catch {
+      fieldReady = undefined;
+      if (currentPage() !== "field" || isLeaving) return;
+      show("field", false);
+      show("fieldWait", true);
+      status.textContent = "暂时无法加载流场数据";
+      show("retryField", true);
+    }
+  }
+  button("retryField").onclick = () => {
+    show("field", true);
+    void loadField();
+  };
   function bindDeviceSearch() {
     button("backToResults").onclick = () => {
       const active = byId("deviceRows").querySelector(
@@ -198,7 +241,15 @@ function start() {
       );
       mark.setAttribute("cx", device.x);
       mark.setAttribute("cy", device.y);
-      mark.setAttribute("r", selected ? "12" : "8");
+      mark.setAttribute("r", selected ? "11" : "7");
+      if (selected) {
+        const halo = mark.cloneNode();
+        halo.setAttribute("r", "19");
+        halo.setAttribute("fill", "#ed641633");
+        halo.setAttribute("stroke", "#ed6416");
+        halo.setAttribute("stroke-width", "2");
+        dots.append(halo);
+      }
       mark.setAttribute("fill", selected ? "#ed6416" : "#087765");
       mark.setAttribute("stroke", "white");
       mark.setAttribute("stroke-width", "3");
@@ -214,6 +265,10 @@ function start() {
       dots.replaceChildren();
       detail.textContent = "";
       show("decision", false);
+      show("retryDevices", false);
+      show("routeStats", false);
+      show("keyPreview", false);
+      show("keySite", false);
       apply.onclick = null;
       const trial = document.getElementById("trialPath");
       trial.removeAttribute("d");
@@ -222,6 +277,7 @@ function start() {
       document
         .getElementById("existingPath")
         .setAttribute("d", task?.path(0) ?? "");
+      show("keyRoute", Boolean(task?.meters));
       if (!task?.meters) scope.value = "all";
       scope.disabled = !task?.meters;
       byId("taskSummary").textContent = task?.meters
@@ -233,6 +289,9 @@ function start() {
       range.setAttribute("cx", x);
       range.setAttribute("cy", y);
       range.setAttribute("r", radius);
+      const cross = document.getElementById("queryCross");
+      cross.setAttribute("transform", "translate(" + x + " " + y + ")");
+      cross.setAttribute("visibility", radius === "0" ? "hidden" : "visible");
       byId("deviceCenter").textContent =
         radius === "0"
           ? "园区底图 · 全部位置"
@@ -260,18 +319,20 @@ function start() {
         const result = await response.json();
         if (controller.signal.aborted) return;
         if (result.total === 0) result.rows = [];
-        if (task?.meters)
+        if (task?.meters) {
           byId("taskSummary").textContent =
-            task.vehicle +
-            " · " +
-            Math.round(task.meters) +
-            " 米 · 距路线 " +
-            limit +
-            " 米内覆盖 " +
-            result.covered +
-            " 台，未覆盖 " +
-            (result.sites - result.covered) +
-            " 台（图内）";
+            task.vehicle + " · 距路线 " + limit + " 米内 · 图内 " +
+            result.sites.toLocaleString("zh-CN") + " 台设备";
+          byId("routeMeters").textContent =
+            Math.round(task.meters).toLocaleString("zh-CN") + " 米";
+          byId("routeHits").textContent = result.covered.toLocaleString("zh-CN") + " 台";
+          byId("routeMissed").textContent =
+            (result.sites - result.covered).toLocaleString("zh-CN") + " 台";
+          byId("routeRate").textContent = result.sites
+            ? (100 * result.covered / result.sites).toFixed(1) + "%"
+            : "—";
+          show("routeStats", true);
+        }
         number = target;
         status.textContent = result.total
           ? `查询结果 · ${result.total} 台`
@@ -282,6 +343,8 @@ function start() {
         next.disabled = number >= pages;
         function selectDevice(item, index) {
           show("decision", true);
+          show("keyPreview", Boolean(item.stopId));
+          show("keySite", item.x != null);
           trial.setAttribute("d", item.stopId ? task.path(item.stopId) : "");
           apply.hidden = !item.stopId;
           const title = item.id + " · " + (names.get(item.kind) ?? item.kind);
@@ -372,7 +435,10 @@ function start() {
         if (result.rows.length) selectDevice(result.rows[0], 0);
       } catch (error) {
         if (!controller.signal.aborted) {
-          status.textContent = "设备查询失败，请检查空间服务后重新查询";
+          status.textContent = "暂时无法查询设备";
+          byId("taskSummary").textContent = "请重试或调整查询条件。";
+          show("retryDevices", true);
+          button("retryDevices").onclick = () => search(target);
           console.warn("Device query failed", error.name);
         }
       }
@@ -412,13 +478,28 @@ function start() {
       e.preventDefault();
       nearby();
     };
-    plot.onclick = (e) => {
+    function mapPoint(e) {
       const matrix = plot.getScreenCTM();
       if (!matrix) return;
       const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
         matrix.inverse(),
       );
       if (point.x < 0 || point.x > 1000 || point.y < 0 || point.y > 540) return;
+      return point;
+    }
+    const cursor = byId("cursorPosition");
+    plot.onpointermove = (e) => {
+      const point = mapPoint(e);
+      cursor.textContent = point
+        ? "向东 " + Math.round(point.x) + " 米　向南 " + Math.round(point.y) + " 米"
+        : "点击底图查询附近设备";
+    };
+    plot.onpointerleave = () => {
+      cursor.textContent = "点击底图查询附近设备";
+    };
+    plot.onclick = (e) => {
+      const point = mapPoint(e);
+      if (!point) return;
       east.value = String(Math.round(point.x));
       south.value = String(Math.round(point.y));
       nearby();
@@ -448,7 +529,7 @@ function start() {
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     });
     checkResponse(response);
-    if (!response.ok) throw new Error("巡检覆盖查询失败");
+    if (!response.ok) throw new Error(isSchedule ? "巡检计划查询失败" : "巡检覆盖查询失败");
     return response.json();
   }
   async function requestRoads() {
@@ -482,7 +563,7 @@ function start() {
     });
     checkResponse(response);
     if (!response.headers.get("content-type")?.includes("application/json"))
-      throw new Error("无法读取接口响应，请检查本机后端");
+      throw new Error("服务暂时不可用，请稍后重试");
     const result = await response.json();
     if (!response.ok || result.code !== 200)
       throw new Error(result.message || "请求未完成");
@@ -636,8 +717,12 @@ function start() {
     const user = await request("/api/auth/me");
     if (!user?.username || !user.role) throw new Error("登录信息不完整");
     isAdmin = user.role === "admin";
-    byId("identity").textContent =
-      user.username + (isAdmin ? " · 管理员" : " · 普通用户");
+    const username = document.createElement("strong");
+    username.textContent = user.username;
+    username.title = user.username;
+    const role = document.createElement("span");
+    role.textContent = isAdmin ? "管理员" : "普通用户";
+    byId("identity").replaceChildren(username, role);
     document
       .querySelector('[data-page="accounts"]')
       .toggleAttribute("hidden", !isAdmin);
@@ -753,6 +838,7 @@ function start() {
     await enterDirectory();
     if (ticket !== version || isLeaving) return;
     let key = currentPage();
+    if (location.hash !== "#" + key) history.replaceState(null, "", "#" + key);
     if (key === "accounts" && !isAdmin) {
       history.replaceState(null, "", "#people");
       key = "people";
@@ -769,12 +855,13 @@ function start() {
     }
     const activeLink = links.find((link) => link.hasAttribute("aria-current"));
     activeLink?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    document.title = labels.get(key) + " · 化工园区管理系统";
+    document.title = labels.get(key) + " · 化工园区空间管理系统";
     byId("pageName").textContent = labels.get(key);
     show("mapView", key === "flow");
     show("sceneView", key === "scene");
     show("fullScene", key === "scene" && document.fullscreenEnabled);
-    show("design", key === "docs");
+    show("field", key === "field");
+    show("fieldWait", false);
     show("devices", key === "devices");
 
     show("business", false);
@@ -792,7 +879,10 @@ function start() {
       if (ticket === version) openDevices(inspect);
       return;
     }
-    if (key === "docs") return;
+    if (key === "field") {
+      await loadField();
+      return;
+    }
     show("business", true);
     show("directory", key === "people");
     show("teams", key === "teams");

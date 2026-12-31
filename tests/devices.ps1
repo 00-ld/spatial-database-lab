@@ -36,7 +36,7 @@ try {
     }
     $options=Read-Options
     $first=$options.rows[0]
-    if ($options.total -ne 68 -or $options.covered -ne 100 -or $first.stopId -ne 12 -or $first.gained -ne 68 -or $first.lost -ne 0 -or $first.currentMeters -le 25 -or $first.afterMeters -gt 25) { throw 'Incorrect device recommendation' }
+    if ($options.total -ne 68 -or $options.covered -ne 100 -or $first.stopId -ne 12 -or [Math]::Abs($first.extraMeters-614) -gt 0.001 -or $first.gained -ne 68 -or $first.lost -ne 0 -or $first.currentMeters -le 25 -or $first.afterMeters -gt 25) { throw 'Incorrect device recommendation' }
     $cmd.Parameters['@scope'].Value='gap'
     if ((Read-Options).total -ne 962) { throw 'Invalid gap count' }
     $cmd.Parameters['@scope'].Value='ready'

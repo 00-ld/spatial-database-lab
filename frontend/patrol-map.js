@@ -39,20 +39,42 @@ export function createPatrolMap(el, network, nameOf, pick) {
   for (const road of network.roads.values()) {
     const line = svg("path", { d: pathFor(road.points) }, roads);
     svg("title", {}, line).textContent =
-      road.id + " · " + Math.round(road.lengthMeters) + " 米";
+      "R" + road.id.slice(-2) + " · " + Math.round(road.lengthMeters) + " 米";
     segments.set(road.id, line);
   }
   for (const node of network.places.values()) {
     const dot = svg("circle", { cx: node.x, cy: node.y, r: 6 }, junctions);
     svg("title", {}, dot).textContent = nameOf(node.id);
   }
+  // The local map unit is a metre. A round stroke is the visual distance band
+  // around the polyline; counts continue to come from the exact server query.
+  const band = el("routeBand"),
+    toggle = el("toggleBand"),
+    radius = el("radius");
+  function updateBand() {
+    band.setAttribute("stroke-width", String(Number(radius.value) * 2));
+    const active = toggle.getAttribute("aria-pressed") === "true";
+    band.setAttribute("visibility", active ? "visible" : "hidden");
+    el("bandLabel").textContent = radius.value + " 米覆盖带";
+    toggle.title = active ? "隐藏覆盖带" : "显示覆盖带";
+  }
+  toggle.onclick = () => {
+    toggle.setAttribute("aria-pressed", String(toggle.getAttribute("aria-pressed") !== "true"));
+    updateBand();
+  };
+  radius.addEventListener("change", updateBand);
+  updateBand();
+
   function render(order, route, blocked) {
     el("deviceMark").setAttribute("visibility", "hidden");
     for (const [id, line] of segments)
       line.classList.toggle("closed", blocked.has(id));
     planned.replaceChildren();
     pins.replaceChildren();
-    if (route && route.meters > 0) {
+    toggle.disabled = !route?.meters;
+    const path = route?.meters ? pathFor(route.points) : "";
+    band.setAttribute("d", path);
+    if (path) {
       for (const [stroke, width] of [
         ["white", 15],
         ["#1861da", 10],
@@ -60,7 +82,7 @@ export function createPatrolMap(el, network, nameOf, pick) {
         svg(
           "path",
           {
-            d: pathFor(route.points),
+            d: path,
             stroke,
             "stroke-width": width,
             fill: "none",
@@ -134,11 +156,22 @@ export function createPatrolMap(el, network, nameOf, pick) {
     x = -36,
     y = -40,
     drag;
+  function updateScale() {
+    const pixelsPerMeter = park.getScreenCTM()?.a;
+    if (!pixelsPerMeter || !park.clientWidth) return;
+    const length = [200, 100, 50, 20, 10, 5, 2, 1].find(
+      (meters) => meters * pixelsPerMeter <= Math.min(95, park.clientWidth / 6),
+    ) ?? 1;
+    el("scaleRule").style.width = length * pixelsPerMeter + "px";
+    el("scaleLabel").textContent = length + " 米";
+  }
+  new ResizeObserver(updateScale).observe(park);
   function view(scale, cx = x + 536 / zoom, cy = y + 310 / zoom) {
     zoom = Math.max(1, Math.min(6, scale));
     x = Math.min(1036 - 1072 / zoom, Math.max(-36, cx - 536 / zoom));
     y = Math.min(580 - 620 / zoom, Math.max(-40, cy - 310 / zoom));
     park.setAttribute("viewBox", [x, y, 1072 / zoom, 620 / zoom].join(" "));
+    updateScale();
     el("less").disabled = zoom === 1;
     el("more").disabled = zoom === 6;
   }
@@ -153,7 +186,14 @@ export function createPatrolMap(el, network, nameOf, pick) {
   park.onwheel = (e) => {
     e.preventDefault();
     const p = local(e);
-    view(zoom * (e.deltaY > 0 ? 0.8 : 1.25), p.x, p.y);
+    // Keep the location under the mouse fixed while changing the scale.
+    const nextZoom = Math.max(1, Math.min(6, zoom * (e.deltaY > 0 ? 0.8 : 1.25)));
+    const ratio = zoom / nextZoom;
+    view(
+      nextZoom,
+      p.x + (x + 536 / zoom - p.x) * ratio,
+      p.y + (y + 310 / zoom - p.y) * ratio,
+    );
   };
   park.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
@@ -167,7 +207,16 @@ export function createPatrolMap(el, network, nameOf, pick) {
     };
     park.setPointerCapture(e.pointerId);
   };
+  const mapPosition = el("mapPosition");
+  const positionHint = mapPosition.textContent;
+  park.onpointerleave = () => { mapPosition.textContent = positionHint; };
   park.onpointermove = (e) => {
+    if (!drag && e.pointerType === "mouse") {
+      const p = local(e);
+      mapPosition.textContent = p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 540
+        ? "东 " + p.x.toFixed(1) + " 米　南 " + p.y.toFixed(1) + " 米"
+        : positionHint;
+    }
     if (!drag || !e.isPrimary) return;
     const dx = e.clientX - drag.cx,
       dy = e.clientY - drag.cy;
@@ -188,8 +237,17 @@ export function createPatrolMap(el, network, nameOf, pick) {
     drag = null;
     if (pointer.moved) return;
     const p = local(e);
-    const closest = (items, metric) =>
-      Array.from(items).sort((a, b) => metric(a) - metric(b))[0];
+    const closest = (items, metric) => {
+      let best, distance = Infinity;
+      for (const item of items) {
+        const value = metric(item);
+        if (value < distance) {
+          distance = value;
+          best = item;
+        }
+      }
+      return best;
+    };
     const dist = (node) => Math.hypot(node.x - p.x, node.y - p.y);
     const node = closest(network.places.values(), dist),
       road = closest(network.roads.values(), (r) => edgeDistance(p, r));

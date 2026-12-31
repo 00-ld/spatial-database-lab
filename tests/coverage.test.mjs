@@ -36,40 +36,96 @@ test("closures and six-task capacity also apply to suggested routes", () => {
     2,
   );
 });
-test("independent planar calculation confirms SQL device differences and recommendation", () => {
-  const devices = read("../data/devices.geojson")
-    .features.map((f) => {
-      const [x, y] = f.geometry.coordinates;
-      return [x - 457447.93, 3854994.9 - y];
+// Use the source geometry independently of SQL Server's STDistance and STLength.
+test("geometry, coverage sets and late detail lookups agree across all four radii", () => {
+  const models = new Set(
+    read("../data/models.geojson").features.map((f) => f.properties.name),
+  );
+  const devices = read("../data/devices.geojson").features
+    .map(({ geometry, properties }) => {
+      const [east, north] = geometry.coordinates;
+      const { SensorID: id, SensorModel: kind, ModelName: model } = properties;
+      return {
+        id, kind, model: models.has(model) ? model : null,
+        x: east - 457447.93, y: 3854994.9 - north,
+      };
     })
-    .filter(([x, y]) => x >= 0 && x <= 1000 && y >= 0 && y <= 540);
-  assert.equal(devices.length, 1062);
+    .filter(({ x, y }) => x >= 0 && x <= 1000 && y >= 0 && y <= 540);
+  const sites = new Map(devices.map((d) => [d.id, d]));
+  assert.equal(sites.size, 1062);
   const byRoad = new Map();
+  const lengths = new Map();
   for (const road of network.roads.values()) {
-    const covered = new Set();
-    devices.forEach(([x, y], id) => {
-      for (let i = 1; i < road.points.length; i++) {
-        const a = road.points[i - 1],
-          b = road.points[i],
-          dx = b.x - a.x,
-          dy = b.y - a.y;
+    const distances = new Float64Array(devices.length).fill(Infinity);
+    const number = Number(road.id.slice(2));
+    let length = 0;
+    for (let i = 1; i < road.points.length; i++) {
+      const a = road.points[i - 1], b = road.points[i];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const segment = Math.hypot(dx, dy);
+      if (!segment) continue;
+      length += segment;
+      devices.forEach(({ x, y }, index) => {
         const t = Math.max(
           0,
           Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)),
         );
-        if (Math.hypot(x - a.x - t * dx, y - a.y - t * dy) <= 25)
-          covered.add(id);
-      }
-    });
-    byRoad.set(Number(road.id.slice(2)), covered);
+        distances[index] = Math.min(
+          distances[index], Math.hypot(x - a.x - t * dx, y - a.y - t * dy),
+        );
+      });
+    }
+    byRoad.set(number, distances);
+    lengths.set(number, length);
   }
   const plans = candidates();
-  const hits = (id) =>
-    new Set(plans[id].flatMap((road) => [...byRoad.get(road)]));
-  assert.equal(hits(0).size, 100);
-  assert.equal(hits(-1).size, 164);
-  const baseline = hits(0);
-  assert.equal([...hits(-1)].filter((id) => !baseline.has(id)).length, 79);
-  assert.equal(hits(12).size, 168);
-  assert.equal(Math.max(...Object.keys(plans).map((id) => hits(id).size)), 168);
+  const meters = (roads) => roads.reduce((sum, id) => sum + lengths.get(id), 0);
+  assert.equal(Math.round(meters([13, 23, 23, 13])), 1036);
+  assert.equal(Object.values(plans).flat().length, 384);
+  const nearest = (roads) => devices.map((_, i) =>
+    Math.min(...roads.map((r) => byRoad.get(r)[i])),
+  );
+  const alternate = nearest(plans[-1]);
+  const expected = [
+    [10, 31, 42, 27, 4, 15],
+    [25, 100, 164, 85, 15, 79],
+    [50, 277, 347, 234, 43, 113],
+    [100, 624, 720, 573, 51, 147],
+  ];
+  const order = (a, b) => a.distance - b.distance || a.id.localeCompare(b.id);
+  const join = (row) => ({ ...sites.get(row.id), ...row });
+  let pages = 0;
+  const covered25 = {};
+  for (const [plan, roads] of Object.entries(plans)) {
+    const distances = nearest(roads);
+    const compact = devices.map(({ id }, i) => ({
+      id, distance: distances[i], other: alternate[i],
+    }));
+    const full = compact.map(join).sort(order);
+    for (const [radius, ...counts] of expected) {
+      const filters = [
+        (r) => r.distance <= radius,
+        (r) => r.distance > radius,
+        (r) => r.distance <= radius && r.other <= radius,
+        (r) => r.distance <= radius && r.other > radius,
+        (r) => r.distance > radius && r.other <= radius,
+      ];
+      const [covered, , shared, only, lost] = filters.map((filter) => {
+        const before = full.filter(filter);
+        const after = compact.filter(filter).sort(order);
+        assert.equal(before.length, after.length);
+        for (let i = 0; i < before.length; i += 8) {
+          assert.deepEqual(before.slice(i, i + 8), after.slice(i, i + 8).map(join));
+          pages++;
+        }
+        return before.length;
+      });
+      if (plan === "0")
+        assert.deepEqual([covered, shared + lost, shared, only, lost], counts);
+      if (radius === 25) covered25[plan] = covered;
+    }
+  }
+  assert.equal(pages, 22272);
+  assert.equal(covered25[12], 168);
+  assert.equal(Math.max(...Object.values(covered25)), 168);
 });

@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <script type="module" src="/src/parkPortal.ts"></script>
-    <title>化工园区管理系统</title>
+    <title>化工园区空间管理系统</title>
     <link rel="stylesheet" href="/staff/staff.css" />
     <script defer src="/staff/staff.js"></script>
   </head>
   <body>
     <div id="workspace" hidden>
       <header class="topbar">
-        <a class="brand" href="#flow" title="化工园区管理系统"
+        <a class="brand" href="#flow" title="化工园区空间管理系统"
           ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
             <path fill="#95C2AB" d="M18 1 34 10 18 19 2 10Z" />
             <path fill="#265D50" d="M2 14 16 22V35L2 27Z" />
@@ -30,6 +30,10 @@
               <circle cx="10" cy="10" r="7" />
               <path d="M15 15l6 6" /></svg
             ><span>巡检补漏</span></a
+          ><a href="#field" data-page="field" title="流场分析"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a3 3 0 1 1-3 3" /></svg
+            ><span>流场分析</span></a
           ><a href="#scene" data-page="scene" title="三维园区" hidden
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" /></svg
@@ -52,14 +56,6 @@
                 d="M12 2l9 4v6c0 5-6 9-9 10-3-1-9-5-9-10V6zM8 12l3 3 5-6"
               /></svg
             ><span>账号管理</span></a
-          >
-          <span class="navGroup">系统资料</span
-          ><a href="#docs" data-page="docs" title="数据库设计"
-            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M4 5c3-2 5-2 8 0 3-2 5-2 8 0v15c-3-2-5-2-8 0-3-2-5-2-8 0zM12 5v15"
-              /></svg
-            ><span>数据库设计</span></a
           >
         </nav>
 
@@ -86,6 +82,12 @@
               <p><span id="taskSummary">正在核对当前路线…</span></p>
             </div>
           </div>
+          <div id="routeStats" hidden aria-label="图内设备覆盖统计">
+            <div><span>巡检里程</span><strong id="routeMeters"></strong></div>
+            <div><span>已覆盖</span><strong id="routeHits"></strong></div>
+            <div><span>未覆盖</span><strong id="routeMissed"></strong></div>
+            <div><span>图内覆盖率</span><strong id="routeRate"></strong></div>
+          </div>
           <form id="deviceFilters" class="panel">
             <select name="scope" aria-label="巡检覆盖状态">
               <option value="all">全部设备</option>
@@ -99,7 +101,7 @@
               aria-label="设备编号、类型或模型名"
               type="search"
               maxlength="80"
-              placeholder="设备编号、类型或模型名，如 TANK_005"
+              placeholder="搜索设备编号、类型或模型名称"
             />
             <datalist id="deviceTypes"></datalist
             ><select name="radius" aria-label="查询范围">
@@ -115,6 +117,7 @@
           <div class="deviceGrid">
             <div class="panel deviceList">
               <strong id="deviceStatus" role="status"></strong>
+              <button id="retryDevices" hidden>重新查询</button>
               <div id="deviceRows"></div>
               <footer>
                 <button id="devicePrev">上一页</button
@@ -126,8 +129,9 @@
               <div class="mapBar">
                 <strong tabindex="-1" id="deviceCenter">园区底图</strong>
                 <div class="mapKey">
-                  <span>当前路线</span><span>补巡预览</span
-                  ><span>目标设备</span>
+                  <span id="keyRoute" hidden>当前路线</span>
+                  <span id="keyPreview" hidden>补巡预览</span>
+                  <span id="keySite" hidden>目标设备</span>
                 </div>
               </div>
               <svg
@@ -157,6 +161,8 @@
                   stroke-width="4"
                   r="0"
                 />
+                <path id="queryCross" d="M-10 0H10 M0 -10V10" stroke="#145ed0"
+                  stroke-width="3" visibility="hidden" />
                 <g id="deviceDots"></g>
               </svg>
               <div id="decision" hidden>
@@ -170,18 +176,19 @@
                   </button>
                 </div>
                 <div id="gapMetrics" hidden>
-                  <div>距设备 · 米<strong id="gapDistance"></strong></div>
+                  <div>路线距设备 · 米<strong id="gapDistance"></strong></div>
                   <div>增加里程 · 米<strong id="gapLength"></strong></div>
                   <div>新增覆盖 · 台<strong id="gapGain"></strong></div>
-                  <div>移出覆盖 · 台<strong id="gapLoss"></strong></div>
+                  <div>不再覆盖 · 台<strong id="gapLoss"></strong></div>
                 </div>
               </div>
               <div class="mapFoot">
                 <button id="backToResults">返回列表</button
-                ><span>点击底图筛选附近设备</span><a href="#flow">返回巡检 →</a>
+                ><span id="cursorPosition">点击底图查询附近设备</span><a href="#flow">返回巡检 →</a>
               </div>
               <details>
-                <summary>按坐标筛选（底图米）</summary>
+                <summary>按坐标筛选</summary>
+                <p>从底图左上角量起，单位为米。</p>
                 <form id="deviceCoords">
                   <label
                     >向东
@@ -214,8 +221,7 @@
         <section id="mapView" class="view" hidden>
           <div id="mapWait">
             <h2>正在加载巡检路网…</h2>
-            <p>路网由本机 SQL Server 提供。</p>
-            <button id="retryMap">重新连接</button>
+            <button id="retryMap" hidden>重新连接</button>
           </div>
           <div id="spatial" hidden></div>
         </section>
@@ -223,35 +229,11 @@
           <div id="scene"></div>
           <button hidden id="fullScene">全屏查看</button>
         </section>
-        <section id="design" class="page" hidden>
-          <div class="heading">
-            <div>
-              <h2>空间数据关系</h2>
-              <p>
-                巡检使用配准路网的节点表和路段表，按道路折线长度规划。下图为二维设备与路网关系。三维流场另由点位表和速度表按点号一对多关联。
-              </p>
-            </div>
-            <a href="./spatial/er.svg" target="_blank" rel="noopener"
-              >查看原图<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 18 18 6M7 6h11v11" /></svg
-            ></a>
-          </div>
-          <div class="panel">
-            <img
-              src="./spatial/er.svg"
-              alt="空间数据库 E-R 图。"
-              loading="lazy"
-            />
-          </div>
-          <div class="panel">
-            <h2>人员与账号</h2>
-            <p>
-              员工表 employee 用工号唯一标识员工，部门统计按 department
-              分组。账号表 user
-              用用户名区分登录身份。员工离职后，账号不会随档案自动删除。
-            </p>
-          </div>
-        </section>
+        <section id="field" hidden></section>
+        <div id="fieldWait" role="status" hidden>
+          <h2>正在加载流场数据…</h2>
+          <button id="retryField" hidden>重新加载</button>
+        </div>
         <section id="business" class="page" hidden>
           <div class="heading">
             <div>

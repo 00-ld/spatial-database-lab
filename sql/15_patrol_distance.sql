@@ -8,10 +8,24 @@ WHERE i.geom.STX BETWEEN 457447.93 AND 458447.93
   AND i.geom.STY BETWEEN 3854454.90 AND 3854994.90;
 CREATE UNIQUE CLUSTERED INDEX ix_patrol_site ON #patrol_site(device_id);
 
+-- Materialize geometry-derived lengths once, in the same session as the distances.
+-- A valid graph has exactly one row for each road number accepted by the API.
+CREATE TABLE #patrol_road (
+    road int NOT NULL PRIMARY KEY CLUSTERED CHECK (road BETWEEN 1 AND 46),
+    edge_id varchar(12) COLLATE DATABASE_DEFAULT NOT NULL UNIQUE,
+    length_m float NOT NULL CHECK (length_m > 0)
+);
+INSERT INTO #patrol_road (road,edge_id,length_m)
+SELECT CONVERT(int,RIGHT(e.id,3)),e.id,e.shape.STLength()
+FROM dbo.patrol_edge e;
+IF @@ROWCOUNT<>46
+    THROW 51050,'Incomplete patrol road snapshot.',1;
+
 -- Keep separate equipment at the same XY. Cache exact distances, never rounded display values.
-SELECT CAST(RIGHT(e.id,3) AS int) AS road,s.device_id,e.shape.STDistance(s.geom) AS meters
+SELECT r.road,s.device_id,e.shape.STDistance(s.geom) AS meters
 INTO #patrol_distance
-FROM dbo.patrol_edge e CROSS JOIN #patrol_site s;
+FROM #patrol_road r JOIN dbo.patrol_edge e ON e.id=r.edge_id
+CROSS JOIN #patrol_site s;
 CREATE UNIQUE CLUSTERED INDEX ix_patrol_distance ON #patrol_distance(road,device_id);
 
 IF (SELECT COUNT(*) FROM #patrol_site)<>1062 OR

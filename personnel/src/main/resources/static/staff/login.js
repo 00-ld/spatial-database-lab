@@ -47,7 +47,7 @@ function startLogin() {
     "people",
     "teams",
     "accounts",
-    "docs",
+    "field",
   ]);
   const key = location.hash.slice(1);
   destination.hash = pages.has(key) ? key : "flow";
@@ -102,7 +102,7 @@ function startLogin() {
       configure(setup);
     } catch {
       title.textContent = "暂时无法登录";
-      hint.textContent = "请确认本机账号服务已启动，再重新连接。";
+      hint.textContent = "暂时无法连接账号服务，请稍后重试。";
       retry.hidden = false;
     }
   };
@@ -133,7 +133,7 @@ function startLogin() {
       alertBox.textContent =
         error instanceof Error && error.name === "Error"
           ? error.message
-          : "登录服务响应异常，请重试。";
+          : "登录服务暂不可用，请稍后重试。";
     } finally {
       submit.disabled = false;
     }

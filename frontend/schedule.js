@@ -17,7 +17,7 @@ export function createSchedule({
     pending?.abort();
     print.disabled = true;
     rows.replaceChildren();
-    feedback.textContent = "请设置出发时间和停留时长，再计算到站时刻。";
+    feedback.textContent = "出发时间或停留时长已变更，请重新计算。";
   }
   async function calculate() {
     invalidate();
@@ -51,6 +51,8 @@ export function createSchedule({
           departure,
         ])
           row.insertCell().textContent = value;
+        const labels = ["巡检站", "本段里程", "预计到达", "预计离开"];
+        labels.forEach((label, i) => { row.cells[i].dataset.label = label; });
         const jump = document.createElement("button");
         jump.textContent = "在图上看";
         jump.onclick = () => {
@@ -77,7 +79,7 @@ export function createSchedule({
     } catch (error) {
       if (!request.signal.aborted)
         feedback.textContent =
-          "时刻表生成失败，请检查时间、路段和空间数据库服务后重试。";
+          "暂时无法生成时刻表，请核对时间和路线后重试。";
     }
   }
   el("openSchedule").onclick = () => {
@@ -93,7 +95,7 @@ export function createSchedule({
       "　·　" +
       el("speed").value +
       " km/h　·　" +
-      Math.round(getRoute().meters) +
+      Math.round(getRoute().meters).toLocaleString("zh-CN") +
       " 米";
     panel.showModal();
     void calculate();

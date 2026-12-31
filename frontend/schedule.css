@@ -1,9 +1,20 @@
 #openSchedule,
 #calculate,
 #printPlan {
-  background: #1c1c20;
+  background: var(--action);
   color: white;
   border: 0;
+}
+#openSchedule:hover:not(:disabled),
+#calculate:hover:not(:disabled),
+#printPlan:hover:not(:disabled),
+#applyStop:hover:not(:disabled) {
+  background: var(--action-dark);
+}
+#closeSchedule {
+  border: none;
+  padding: 0 6px;
+  font-size: 24px;
 }
 #schedule {
   width: min(900px, 96vw);
@@ -11,7 +22,7 @@
   border: 0;
   border-radius: 12px;
   padding: 24px;
-  color: #1c1d20;
+  color: var(--deep);
 }
 #schedule::backdrop {
   background: #163b3580;
@@ -22,19 +33,34 @@
 #schedule p {
   color: #48655c;
 }
+#taskInfo {
+  margin: 4px 0 16px;
+}
 #schedule .config {
   display: flex;
   gap: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
   flex-wrap: wrap;
   align-items: end;
 }
 #schedule input {
   display: block;
   padding: 7px 9px;
+  min-height: 36px;
+  width: 100%;
+  max-width: 100%;
   border: 1px solid #cdded9;
   border-radius: 6px;
   font: inherit;
   margin-top: 5px;
+}
+#schedule .config label {
+  min-width: 0;
+  flex: 1;
+}
+#schedule .config label:first-child {
+  flex: 1.5;
 }
 #scheduleStatus {
   background: #e5f3ec;
@@ -77,10 +103,54 @@
   #schedule {
     padding: 14px;
   }
-  #schedule td {
-    white-space: normal;
-    min-width: 85px;
+}
+@media screen and (max-width: 760px) {
+  #schedule .config label:first-child {
+    flex-basis: 100%;
   }
+  #schedule table, #schedule tbody {
+    display: block;
+  }
+  #schedule thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #schedule tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  #schedule td {
+    border: 0;
+    padding: 0;
+    white-space: normal;
+  }
+  #schedule td:first-child {
+    font-weight: 650;
+  }
+  #schedule td:nth-child(2),
+  #schedule td:nth-child(3),
+  #schedule td:nth-child(4) {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+  }
+  #schedule td:nth-child(n+2):not(:last-child)::before {
+    content: attr(data-label);
+    color: var(--subdued);
+  }
+  #schedule td:last-child {
+    grid-area: 1 / 2;
+  }
+  #schedule td button { padding: 4px; }
+  #schedule footer { flex-wrap: wrap; }
+  #printPlan { width: 100%; }
 }
 @media print {
   main > header,

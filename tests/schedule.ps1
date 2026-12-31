@@ -14,7 +14,12 @@ try {
     $cmd.Parameters['@dwell'].Value=0
     $times=$cmd.ExecuteScalar() | ConvertFrom-Json
     if ($times[-1].arrival -ne '2026-12-17 00:00:13') {throw 'Unexpected waiting time.'}
-    foreach ($legs in '[]','[[99]]','[[]]','[1]','[[1,"2"]]') {
+    $cmd.Parameters['@legs'].Value='[[13,23,23,13]]'
+    $times=$cmd.ExecuteScalar() | ConvertFrom-Json
+    if ($times[0].meters -ne 1036 -or $times[0].arrival -ne '2026-12-16 23:56:13') {
+        throw 'Repeated road length omitted from the schedule.'
+    }
+    foreach ($legs in '[]','[[99]]','[[]]','[1]','[[1,"2"]]','[[0]]','[[1.5]]') {
         $cmd.Parameters['@legs'].Value=$legs
         try { $null=$cmd.ExecuteScalar(); throw 'Invalid road accepted.' }
         catch [Data.SqlClient.SqlException] { if ($_.Exception.Number -ne 51052) {throw} }

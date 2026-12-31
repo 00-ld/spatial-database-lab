@@ -2,10 +2,15 @@
 @import url("./schedule.css");
 :host {
   display: block;
-  color: #1c1d20;
-  background: #f8f8f6;
+  --action: var(--accent, #086e61);
+  --action-dark: var(--accent-hover, #075447);
+  --deep: #153935;
+  --subdued: #506866;
+  --line: #dce7e4;
+  color: var(--ink, #183834);
+  background: var(--canvas, #f2f6f5);
   font:
-    14px/1.5 "Microsoft YaHei",
+    14px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei",
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
@@ -61,7 +66,7 @@ header > div:first-child {
   gap: 16px;
 }
 #summary {
-  color: #63666c;
+  color: var(--subdued);
   font-size: 13px;
   border-left: 1px solid #cbd8d3;
   padding-left: 16px;
@@ -121,9 +126,9 @@ button:disabled {
 .board,
 aside {
   background: white;
-  border: 1px solid #e3e3df;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 1px 2px #23232306;
+  box-shadow: 0 3px 8px #163c3505;
   min-width: 0;
 }
 .board {
@@ -133,12 +138,12 @@ aside {
   min-height: clamp(540px, calc(100dvh - 169px), 960px);
 }
 .toolbar {
-  padding: 13px 17px;
+  padding: 11px 16px;
 }
 #tools,
 .choice {
   gap: 3px;
-  background: #f2f2f0;
+  background: #edf3f2;
   padding: 4px;
   border-radius: 10px;
 }
@@ -176,8 +181,8 @@ aside {
   display: grid;
   place-items: center;
   flex: 1;
-  background-color: #f5f5f2;
-  background-image: radial-gradient(#d0d1cd 0.7px, transparent 1px);
+  background-color: #e8f0ee;
+  background-image: radial-gradient(#bdcfcb 0.7px, transparent 1px);
   background-size: 14px 14px;
   overflow: hidden;
 }
@@ -189,7 +194,7 @@ aside {
   user-select: none;
 }
 #park image {
-  opacity: 0.86;
+  opacity: 0.94;
 }
 #roads path {
   fill: none;
@@ -225,9 +230,77 @@ aside {
 #vehicle {
   filter: drop-shadow(0 2px 3px #1736364d);
 }
+.mapKey,
+.roadKey,
+#closedKey,
+.scaleKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mapKey {
+  padding: 4px 16px;
+  gap: 5px 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #415d59;
+  background: #f4f8f7;
+  border-block: 1px solid var(--line);
+}
+.roadKey::before,
+#closedKey::before {
+  content: "";
+  width: 19px;
+  border-top: 3px solid #1861da;
+}
+#closedKey::before {
+  border-top: 3px dashed #da4529;
+}
+#toggleBand {
+  border: 1px solid #cadbd6;
+  font-size: inherit;
+  min-height: 26px;
+  padding: 3px 7px;
+  gap: 5px;
+  border-radius: 5px;
+}
+#toggleBand::before {
+  content: "";
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid #8aa9a2;
+}
+#toggleBand[aria-pressed="true"] {
+  color: #075f54;
+  background: #e4f5ef;
+  border-color: #aad8c9;
+}
+#toggleBand[aria-pressed="true"]::before {
+  background: #82e1cd;
+  border-color: #238574;
+}
+#mapPosition {
+  margin-left: auto;
+  font-size: 11px;
+  color: #546e68;
+}
+#scaleRule {
+  height: 6px;
+  border: solid #375c57;
+  border-width: 0 1px 2px;
+}
+@media (max-width: 1200px), (hover: none) {
+  #mapPosition { display: none; }
+  .scaleKey { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  .mapKey { padding: 4px 8px; gap: 4px 8px; font-size: 11px; }
+  #toggleBand { min-height: 32px; }
+}
 .hint {
   padding: 10px 18px;
-  color: #585c64;
+  color: var(--subdued);
   font-size: 13px;
   min-height: 44px;
 }
@@ -249,7 +322,7 @@ aside {
 }
 #play {
   font-weight: 600;
-  background: #1c1c20;
+  background: var(--action);
   color: #fff;
   border: 0;
   min-height: 44px;
@@ -257,7 +330,7 @@ aside {
   padding: 10px 18px;
 }
 #play:hover:not(:disabled) {
-  background: #37373b;
+  background: var(--action-dark);
 }
 .timeline {
   flex: 1;
@@ -265,7 +338,7 @@ aside {
   font-size: 13px;
 }
 #odo {
-  color: #585c64;
+  color: var(--subdued);
 }
 input[type="range"] {
   width: 100%;
@@ -282,7 +355,7 @@ aside .row select {
   font-size: 13px;
 }
 #car {
-  background: #f1f2f0;
+  background: #edf6f3;
   border-color: transparent;
   color: #225f50;
   font-weight: 600;
@@ -351,12 +424,12 @@ hr {
 }
 .analysis {
   margin-top: 17px;
-  background: #f7f7f5;
+  background: #f2f7f6;
   border-radius: 10px;
   padding: 12px;
 }
 .choice {
-  background: #eaeae8;
+  background: #dfece9;
 }
 .choice button {
   flex: 1;
@@ -372,7 +445,7 @@ hr {
 }
 .metrics strong {
   display: block;
-  color: #202126;
+  color: var(--deep);
   font-size: 22px;
   white-space: nowrap;
 }
@@ -406,6 +479,7 @@ li + li {
   }
   .toolbar {
     padding: 10px;
+    flex-wrap: wrap;
   }
   .play {
     padding: 14px;
@@ -485,7 +559,7 @@ li + li {
     position: relative;
   }
   .map {
-    padding-top: 22px;
+    padding-top: 27px;
   }
   .hint {
     font-size: 12px;
@@ -535,7 +609,7 @@ li + li {
     height: 100%;
   }
   .hint {
-    padding-block: 6px;
+    padding-block: 5px;
     min-height: 36px;
   }
   .play {
@@ -554,7 +628,7 @@ li + li {
   }
   .toolbar,
   .play {
-    padding-block: 9px;
+    padding-block: 8px;
   }
   aside {
     padding: 14px 16px;
@@ -668,7 +742,7 @@ li + li {
     color: #a13a27;
   }
   #car {
-    color: #37383d;
+    color: #175449;
   }
   #comparison {
     color: #075f54;

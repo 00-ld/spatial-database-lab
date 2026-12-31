@@ -14,7 +14,11 @@
           <span id="summary">园区路网</span>
         </div>
         <div>
-          <button id="openSchedule">巡检计划</button
+          <button id="openSchedule">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 10h18m-13 5h4" />
+            </svg>巡检计划</button
           ><button id="restore">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" /></svg
@@ -62,6 +66,14 @@
                 href="./spatial/park.webp"
               />
               <g id="roads"></g>
+              <defs>
+                <clipPath id="parkBounds">
+                  <rect width="1000" height="540" />
+                </clipPath>
+              </defs>
+              <path id="routeBand" clip-path="url(#parkBounds)"
+                fill="none" stroke="#14d5ae" stroke-opacity=".32"
+                stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />
               <g id="planned"></g>
               <g id="junctions"></g>
               <g id="pins"></g>
@@ -122,6 +134,17 @@
                 </g>
               </g>
             </svg>
+          </div>
+          <div class="mapKey">
+            <span class="roadKey">巡检路线</span>
+            <button id="toggleBand" aria-pressed="true" aria-controls="routeBand">
+              <span id="bandLabel">覆盖带</span>
+            </button>
+            <span id="closedKey" hidden>封闭路段</span>
+            <span id="mapPosition">园区局部坐标</span>
+            <span class="scaleKey">
+              <span id="scaleRule"></span><span id="scaleLabel"></span>
+            </span>
           </div>
           <div class="hint">
             <span id="hint" role="status"></span
@@ -192,7 +215,7 @@
             </div>
             <div class="metrics">
               <div>路线总长<strong id="length"></strong></div>
-              <div>预计行驶<strong id="duration"></strong></div>
+              <div>行驶用时<strong id="duration"></strong></div>
             </div>
             <div id="comparison" aria-live="polite"></div>
             <button id="findGaps">查未覆盖设备</button
@@ -213,7 +236,7 @@
           <button id="closeAudit" aria-label="关闭分析">×</button>
         </div>
         <div class="row auditRange">
-          <label for="radius">设备距路线不超过</label
+          <label for="radius">路线覆盖半径</label
           ><select id="radius">
             <option value="10">10 米</option>
             <option value="25" selected>25 米</option>
@@ -276,14 +299,13 @@
           </div>
         </div>
         <p class="basis">
-          SQL Server
-          按道路折线到设备安装点的平面距离判定，按设备编号去重。距离达标不代表已完成现场检查。
+          覆盖按安装点到路线的最短平面距离计算，每台设备只计一次。现场检查情况需另行确认。
         </p>
       </dialog>
       <dialog id="schedule" aria-labelledby="schedTitle">
         <div class="row">
           <h2 id="schedTitle">巡检计划单</h2>
-          <button id="closeSchedule">关闭</button>
+          <button id="closeSchedule" aria-label="关闭计划单">×</button>
         </div>
         <p id="taskInfo"></p>
         <div class="config">
@@ -295,7 +317,7 @@
               required
               id="depart" /></label
           ><label
-            >每站停留（分钟）<input
+            >中途每站停留（分钟）<input
               id="stay"
               type="number"
               min="0"
@@ -306,11 +328,11 @@
         </div>
         <p id="scheduleStatus" role="status"></p>
         <div class="scroll">
-          <table>
+          <table aria-label="各站预计到离时间">
             <thead>
               <tr>
                 <th>巡检站</th>
-                <th>本段长度</th>
+                <th>本段里程</th>
                 <th>预计到达</th>
                 <th>预计离开</th>
                 <th>地图</th>
@@ -320,7 +342,7 @@
           </table>
         </div>
         <footer>
-          按匀速和中间站停留时间估算，模拟倍速不影响计划。<button
+          按匀速行驶估算，终点不计停留。计划时间仅供调度参考。<button
             disabled
             id="printPlan"
           >

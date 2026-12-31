@@ -68,3 +68,28 @@ test("closed XYZ windows include their boundary points and exclude the gap", () 
   );
   assert.equal(points.filter((p) => p.z > 20 && p.z < 30).length, 0);
 });
+
+test("layer statistics use the requested frame and its actual velocity vectors", async () => {
+  const { summarizeFlow, validateFrame } = await import("../frontend/app.js");
+  const frame = (index) => ({
+    frame: index,
+    points: points.map(({ id, x, y, z, frames }) => {
+      const [u, v, w] = frames[index];
+      return { id, x, y, z, u, v, w };
+    }),
+  });
+  const last = frame(9);
+  const layer = validateFrame(last, 9).filter((p) => p.z === 20);
+  const stats = summarizeFlow(layer);
+  assert.equal(stats.moving, 124);
+  assert.equal(stats.peak.toFixed(4), "2.4236");
+  assert.deepEqual(summarizeFlow(validateFrame(frame(0), 0)), {
+    peak: 0, moving: 0, mean: 0,
+  });
+  assert.throws(() => validateFrame(last, 8));
+  last.points[1] = last.points[0];
+  assert.throws(() => validateFrame(last, 9));
+  const broken = frame(1);
+  broken.points[0].v = null;
+  assert.throws(() => validateFrame(broken, 1));
+});

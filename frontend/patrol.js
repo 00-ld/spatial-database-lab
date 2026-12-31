@@ -121,10 +121,10 @@ export async function mountPatrol(
       b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
     status(
       {
-        visit: "点击白色路口添加巡检点，滚轮缩放，拖动平移。",
-        start: "点击路口设置出发位置。",
-        end: "点击路口设置终点，选择起点可规划往返巡检。",
-        block: "点击道路封闭或恢复通行，路线会自动重算。",
+        visit: "选择白色路口添加巡检点",
+        start: "选择出发路口",
+        end: "选择终点，选中起点可规划环线",
+        block: "选择路段封闭或恢复通行",
       }[mode],
     );
   }
@@ -281,6 +281,7 @@ export async function mountPatrol(
         ),
       );
     el("clearBlocked").hidden = !blocked.size;
+    el("closedKey").hidden = !blocked.size;
     const legs = el("legs");
     legs.replaceChildren();
     for (const leg of route?.legs ?? []) {
@@ -304,7 +305,7 @@ export async function mountPatrol(
     describe();
     refreshVehicle();
     setMode(mode);
-    if (!route) status("路网已断开，红色虚线为封闭路段。");
+    if (!route) status("路网已断开，请调整站点或解除封路。");
   }
   function refreshVehicle() {
     if (!route?.meters) {

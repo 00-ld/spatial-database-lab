@@ -94,9 +94,10 @@ export function createCoverage({
       cell.textContent = "此分类下没有设备";
     }
     const pages = Math.max(1, Math.ceil(count / 8));
+    el("printCoverage").disabled = !devices.length;
     el("earlier").disabled = page <= 1;
     el("later").disabled = page >= pages;
-    label("position", "第 " + page + " / " + pages + " 页");
+    label("position", count ? "第 " + page + " / " + pages + " 页" : "暂无记录");
   }
   function showResults(result) {
     const { total, covered, alternate, outside, devices, suggestion } = result;
@@ -116,13 +117,14 @@ export function createCoverage({
         : "两种顺序的行驶路线相同。",
     );
     label("useAlternate", "改用" + otherMode);
-    el("useAlternate").disabled = !canSwitch;
-    const percent = (value) => ((100 * value) / total).toFixed(1) + "%";
+    el("useAlternate").hidden = !canSwitch;
+    const percent = (value) => total ? ((100 * value) / total).toFixed(1) + "%" : "—";
     open.textContent =
       radius.value + " 米内覆盖 " + covered + " / " + total + "　查看分析 ›";
     label(
       "scopeNote",
-      "底图内 " + total + " 台设备参与计算，图外 " + outside + " 台单列。",
+      el("car").value + "　·　图内 " + total.toLocaleString("zh-CN") +
+        " 台，图外 " + outside + " 台",
     );
     for (const [key, mode, count] of [
       ["current", currentMode, covered],
@@ -209,6 +211,7 @@ export function createCoverage({
     open.disabled = false;
     label("queryStatus", "正在查询设备覆盖…");
     el("auditBody").inert = true;
+    el("auditBody").setAttribute("aria-busy", "true");
     timer = setTimeout(async () => {
       controller = new AbortController();
       try {
@@ -227,10 +230,13 @@ export function createCoverage({
         if (ticket !== version) return;
         show("auditBody", false);
         show("retryAudit", true);
-        label("queryStatus", "覆盖查询失败，请检查本机空间数据服务。");
+        label("queryStatus", "暂时无法获取覆盖数据，请稍后重试。");
         open.textContent = "覆盖查询失败 · 重试";
       } finally {
-        if (ticket === version) el("auditBody").inert = false;
+        if (ticket === version) {
+          el("auditBody").inert = false;
+          el("auditBody").removeAttribute("aria-busy");
+        }
       }
     }, delay);
   }

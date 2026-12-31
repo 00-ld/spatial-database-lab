@@ -26,40 +26,46 @@ function color(t) {
     ")"
   );
 }
-function renderTimings(target, timings) {
-  const max = Math.max(...timings.map((t) => t.median_us));
-  target.replaceChildren(
-    ...["单层局部", "双层局部", "全部四层"].map((label, i) => {
-      const pair = timings.filter((t) => t.scenario === i + 1);
-      const [before, after] = ["before", "after"].map(
-        (phase) => pair.find((t) => t.phase === phase).median_us,
-      );
-      const group = document.createElement("article"),
-        title = document.createElement("div"),
-        change = document.createElement("em");
-      change.textContent =
-        (after > before ? "增加 " : "减少 ") +
-        Math.abs(100 * (after / before - 1)).toFixed(1) +
-        "%";
-      if (after > before) change.className = "slower";
-      title.append(label + " · " + pair[0].hits + " 点", change);
-      group.append(title);
-      [before, after].forEach((value, j) => {
-        const line = document.createElement("div"),
-          bar = document.createElement("progress"),
-          num = document.createElement("span");
-        bar.max = max;
-        bar.value = value;
-        bar.className = j ? "after" : "before";
-        bar.setAttribute("aria-label", label + (j ? "建索引后" : "建索引前"));
-        num.textContent = value.toFixed(3);
-        line.append(bar, num);
-        group.append(line);
-      });
-      return group;
-    }),
-  );
+export function summarizeFlow(points) {
+  let peak = 0, sum = 0, moving = 0;
+  for (const point of points) {
+    const value = magnitude(point);
+    peak = Math.max(value, peak);
+    sum += value;
+    if (value > 0) moving++;
+  }
+  return { peak, moving, mean: points.length ? sum / points.length : 0 };
 }
+
+export function validateFrame(result, frame) {
+  if (result?.frame !== frame || !Array.isArray(result.points) ||
+      result.points.length !== 728 ||
+      new Set(result.points.map((p) => p.id)).size !== 728 ||
+      !result.points.every((p) => Number.isInteger(p.id) &&
+        [13, 20, 30, 44].includes(p.z) &&
+        [p.x, p.y, p.u, p.v, p.w].every(Number.isFinite)) ||
+      new Set(result.points.map((p) => [p.x, p.y, p.z].join(","))).size !== 728 ||
+      ![13, 20, 30, 44].every((z) => result.points.filter((p) => p.z === z).length === 182))
+    throw new Error("采样点数据不完整");
+  return result.points;
+}
+
+export async function mountField(host, origin, loadFrame) {
+  const response = await fetch(new URL("./field.html", import.meta.url), {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("流场视图加载失败");
+  const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  const main = page.querySelector("main");
+  if (!main) throw new Error("流场视图不可用");
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = new URL("./style.css", import.meta.url).href;
+  const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
+  root.replaceChildren(style, document.importNode(main, true));
+  return mountFlow(root, origin, loadFrame);
+}
+
 /** @param {Document|ShadowRoot} root @param {string} origin */
 export function mountFlow(root, origin, loadFrame) {
   const el = (id) => root.getElementById(id);
@@ -98,8 +104,8 @@ export function mountFlow(root, origin, loadFrame) {
     grid.height = Math.round(h * scale);
     pen.setTransform(scale, 0, 0, scale, 0, 0);
     const unit = Math.min(
-      width / (height ? 15 : width < 480 ? 25 : 23),
-      h / (height ? 15 : 13.8),
+      width / (height ? 15 : width < 480 ? 27 : 23),
+      h / (height ? 15 : 14.5),
     );
     const project = (p) => {
       const q = projectPoint(p, angle, !!height);
@@ -117,7 +123,10 @@ export function mountFlow(root, origin, loadFrame) {
         active.reduce((a, b) => (magnitude(a) >= magnitude(b) ? a : b));
       selectedId = selected.id;
     }
-    const peak = Math.max(...points.map(magnitude));
+    const { peak, moving, mean } = summarizeFlow(active);
+    el("visible").textContent = active.length + " 个采样点";
+    el("moving").textContent = moving + " / " + active.length;
+    el("mean").textContent = mean.toFixed(4);
     cells = [];
     for (const z of heights) {
       if (height && height !== z) continue;
@@ -210,6 +219,7 @@ export function mountFlow(root, origin, loadFrame) {
     draw();
   };
   el("maxPoint").onclick = () => {
+    if (!points.length) return;
     selectedId = visible().reduce((a, b) =>
       magnitude(a) >= magnitude(b) ? a : b,
     ).id;
@@ -264,23 +274,17 @@ export function mountFlow(root, origin, loadFrame) {
     const frame = Number(slider.value);
     prev.disabled = frame === 0;
     next.disabled = frame === 9;
-    el("frameNo").textContent = String(frame).padStart(3, "0");
-    el("status").textContent = "正在读取三维点…";
+
+    el("status").textContent = "正在读取流场…";
+    el("content").setAttribute("aria-busy", "true");
     try {
       const url = new URL("/api/flow", origin);
       url.searchParams.set("frame", String(frame));
-      const response = await loadFrame(url);
-      if (!response.ok) throw new Error("服务响应 " + response.status);
-      const result = await response.json();
+      const result = await loadFrame(url);
       if (ticket !== version) return;
-      if (
-        result.frame !== frame ||
-        result.points.length !== 728 ||
-        result.timings.length !== 6
-      )
-        throw new Error("记录不完整");
-      points = result.points;
-      renderTimings(el("times"), result.timings);
+      points = validateFrame(result, frame);
+      el("frameNo").textContent = String(frame).padStart(2, "0");
+      el("content").setAttribute("aria-busy", "false");
       el("content").hidden = false;
       el("status").textContent = "";
       draw();
@@ -290,7 +294,7 @@ export function mountFlow(root, origin, loadFrame) {
       const retry = document.createElement("button");
       retry.textContent = "重新连接";
       retry.onclick = render;
-      el("status").replaceChildren("流场读取失败，请检查本机实验服务。", retry);
+      el("status").replaceChildren("暂时无法读取流场数据。", retry);
       console.error("流场读取失败", error);
     }
   };
@@ -304,10 +308,4 @@ export function mountFlow(root, origin, loadFrame) {
     void render();
   };
   return render();
-}
-if (typeof document !== "undefined" && document.getElementById("flow")) {
-  const target = new URL("/staff/index.html", location.origin);
-  if (location.port === "5173") target.searchParams.set("park", "1");
-  target.hash = "flow";
-  location.replace(target.href);
 }

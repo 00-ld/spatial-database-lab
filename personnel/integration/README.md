@@ -27,9 +27,9 @@
 
 执行 Maven 测试和打包后，停止本副本原 Java 进程，备份并替换运行包的 app/backend.jar，再用原启动器启动。新旧 Java 服务都使用 8081 端口，不要同时运行。
 
-## 巡检规划与课程实验
+## 巡检规划与流场分析
 
-需要用 -OpenPark 联合启动时，在课程仓库根目录验证并应用 [course.patch](course.patch)。运行 `powershell.exe -NoProfile -File .\run.ps1 -Web -NoBrowser`，由本机 5173 端口的园区前端访问只读空间接口。巡检页通过 /api/patrol 读取配准路网，通过 /api/patrol/coverage 获取设备覆盖对照和补巡建议，通过 /api/patrol/schedule 获取到站时刻，/api/flow 保留逐帧速度接口，由 8081 端口的账号服务验证会话。完整演示依赖原工程已发布的超图服务和场景。
+需要用 -OpenPark 联合启动时，在本仓库根目录验证并应用 [course.patch](course.patch)。运行 `powershell.exe -NoProfile -File .\run.ps1 -Web -NoBrowser`，由本机 5173 端口的园区前端访问只读空间接口。巡检页通过 /api/patrol 读取配准路网，通过 /api/patrol/coverage 获取设备覆盖对照和补巡建议，通过 /api/patrol/schedule 获取到站时刻，流场分析通过 /api/flow 按帧读取点位和速度，由 8081 端口的账号服务验证会话。完整演示依赖原工程已发布的超图服务和场景。
 
 ## 回滚
 

@@ -26,8 +26,8 @@ IF NOT EXISTS(SELECT 1 FROM @legs WHERE plan_id=0)
 -- A repeated traversal adds mileage but cannot count the same device twice.
 DECLARE @cost TABLE (plan_id int PRIMARY KEY, meters float);
 INSERT @cost
-SELECT l.plan_id,SUM(e.shape.STLength())
-FROM @legs l JOIN dbo.patrol_edge e ON CAST(RIGHT(e.id,3) AS int)=l.road
+SELECT l.plan_id,SUM(e.length_m)
+FROM @legs l JOIN #patrol_road e ON e.road=l.road
 GROUP BY l.plan_id;
 
 SELECT roads.plan_id,d.device_id,MIN(d.meters) AS meters
@@ -42,12 +42,11 @@ DECLARE @total int=(SELECT COUNT(*) FROM #patrol_site),
         @covered int=(SELECT COUNT(*) FROM #nearest WHERE plan_id=0 AND meters<=@radius),
         @alternate int=(SELECT COUNT(*) FROM #nearest WHERE plan_id=-1),
         @length float=(SELECT meters FROM @cost WHERE plan_id=0);
-SELECT n.device_id,n.meters,d.kind,m.model_name,s.x,s.y,
+-- The comparison and suggestion need only identity, distance and set membership.
+SELECT n.device_id,n.meters,
        CASE WHEN a.device_id IS NULL THEN 0 ELSE 1 END AS on_alternate
 INTO #devices
-FROM #nearest n JOIN #patrol_site s ON s.device_id=n.device_id
-JOIN dbo.device d ON d.device_id=n.device_id LEFT JOIN dbo.model m ON m.model_id=d.model_id
-LEFT JOIN #nearest a ON a.plan_id=-1 AND a.device_id=n.device_id
+FROM #nearest n LEFT JOIN #nearest a ON a.plan_id=-1 AND a.device_id=n.device_id
 WHERE n.plan_id=0;
 DECLARE @lost int=(SELECT COUNT(*) FROM #devices WHERE meters>@radius AND on_alternate=1);
 
@@ -65,15 +64,24 @@ SELECT @total AS total,@covered AS covered,@alternate AS alternate,@lost AS lost
          FOR JSON PATH,WITHOUT_ARRAY_WRAPPER
        )) AS suggestion,
        JSON_QUERY((
-         SELECT d.device_id AS id,d.kind,d.model_name AS model,ROUND(d.meters,2) AS meters,
-                ROUND(d.x,3) AS x,ROUND(d.y,3) AS y
-         FROM #devices d
-         WHERE (@scope='covered' AND d.meters<=@radius)
-            OR (@scope='missed' AND d.meters>@radius)
-            OR (@scope='shared' AND d.meters<=@radius AND d.on_alternate=1)
-            OR (@scope='only' AND d.meters<=@radius AND d.on_alternate=0)
-            OR (@scope='lost' AND d.meters>@radius AND d.on_alternate=1)
-         ORDER BY d.meters,d.device_id OFFSET ((@page-1)*8) ROWS FETCH NEXT 8 ROWS ONLY
+         -- Fetch presentation fields only for the selected page. Preserve the
+         -- unrounded sort key on both sides of the one-to-one lookups.
+         SELECT p.device_id AS id,d.kind,m.model_name AS model,ROUND(p.meters,2) AS meters,
+                ROUND(s.x,3) AS x,ROUND(s.y,3) AS y
+         FROM (
+             SELECT device_id,meters
+             FROM #devices
+             WHERE (@scope='covered' AND meters<=@radius)
+                OR (@scope='missed' AND meters>@radius)
+                OR (@scope='shared' AND meters<=@radius AND on_alternate=1)
+                OR (@scope='only' AND meters<=@radius AND on_alternate=0)
+                OR (@scope='lost' AND meters>@radius AND on_alternate=1)
+             ORDER BY meters,device_id OFFSET ((@page-1)*8) ROWS FETCH NEXT 8 ROWS ONLY
+         ) p
+         JOIN #patrol_site s ON s.device_id=p.device_id
+         JOIN dbo.device d ON d.device_id=p.device_id
+         LEFT JOIN dbo.model m ON m.model_id=d.model_id
+         ORDER BY p.meters,p.device_id
          FOR JSON PATH
        )) AS devices
 FOR JSON PATH,WITHOUT_ARRAY_WRAPPER;

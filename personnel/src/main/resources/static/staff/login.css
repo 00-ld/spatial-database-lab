@@ -12,7 +12,7 @@
     "Microsoft YaHei UI",
     "Noto Sans CJK SC",
     sans-serif;
-  color: #1c1c20;
+  color: #123e37;
   background: white;
   color-scheme: light;
 }
@@ -28,13 +28,13 @@ main {
   position: relative;
   background: #e5f1eb url(./campus.svg) center center/cover no-repeat;
   overflow: hidden;
-  filter: saturate(0.62);
+  border-right: 1px solid #e4ece9;
 }
 .landscape:before {
   content: "";
   position: absolute;
   inset: 0;
-  background: #fbfaf615;
+  background: linear-gradient(168deg, #f3faf7d9 5%, #edf9f429 32%, transparent 66%);
 }
 .brand {
   position: absolute;
@@ -43,7 +43,7 @@ main {
   display: flex;
   gap: 15px;
   align-items: center;
-  color: #202125;
+  color: #103d39;
   font-weight: 700;
   font-size: clamp(20px, 1.65vw, 30px);
   letter-spacing: 1px;
@@ -61,7 +61,7 @@ main {
 .panel {
   display: grid;
   place-items: center;
-  background: #fcfcfa;
+  background: #fff;
   padding: 60px clamp(40px, 6vw, 115px);
 }
 .box {
@@ -81,12 +81,12 @@ h1 {
 }
 #authHint {
   margin-top: 12px;
-  color: #606269;
+  color: #536963;
   font-size: 15px;
   line-height: 1.75;
 }
 form {
-  margin-top: 36px;
+  margin-top: 30px;
 }
 .field + .field {
   margin-top: 22px;
@@ -102,7 +102,7 @@ label {
   align-items: center;
   min-height: 48px;
   background: #fff;
-  border: 1px solid #c5c6c8;
+  border: 1px solid #bdcec9;
   border-radius: 7px;
   padding: 0 4px 0 16px;
   gap: 12px;
@@ -136,7 +136,7 @@ button {
 input {
   flex: 1;
   padding: 13px 0;
-  color: #1c1c20;
+  color: #123e37;
   outline: 0;
 }
 input::placeholder {
@@ -172,15 +172,15 @@ button:focus-visible {
   min-height: 48px;
   border-radius: 7px;
   color: white;
-  background: #1c1c20;
+  background: #086e61;
   font-weight: 600;
   font-size: 16px;
   letter-spacing: 0.05em;
-  box-shadow: 0 5px 13px #00000000;
+  box-shadow: 0 4px 12px #094a3e1a;
   transition: background 0.15s;
 }
 .primary:hover {
-  background: #35353b;
+  background: #075549;
 }
 .primary:disabled {
   opacity: 0.65;

@@ -21,6 +21,29 @@ function Read-Coverage([string]$Plans=$routes,[int]$Radius=25,[string]$Scope='mi
     } finally { $command.Dispose() }
 }
 
+# Compare the session lookup to the source geometry before checking business results.
+$check=$Connection.CreateCommand()
+try {
+    $check.CommandText=@'
+SELECT COUNT(*) FROM #patrol_road r
+JOIN dbo.patrol_edge e ON e.id=r.edge_id
+WHERE r.road=CONVERT(int,RIGHT(e.id,3))
+  AND ABS(r.length_m-e.shape.STLength())<0.000001;
+'@
+    if ($check.ExecuteScalar() -ne 46) { throw 'Patrol length snapshot mismatch.' }
+    $check.CommandText=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../backend/patrol.sql'))
+    $reader=$check.ExecuteReader()
+    try {
+        $json=New-Object Text.StringBuilder
+        while ($reader.Read()) { [void]$json.Append($reader.GetString(0)) }
+        $graph=$json.ToString() | ConvertFrom-Json
+    } finally { $reader.Dispose() }
+    if ($graph.nodes.Count -ne 34 -or $graph.edges.Count -ne 46 -or
+        ($graph.edges | Where-Object { $_.lengthMeters -le 0 -or $_.points.Count -lt 2 })) {
+        throw 'Patrol graph did not preserve the full network.'
+    }
+} finally { $check.Dispose() }
+
 $report=Read-Coverage
 if ($report.total -ne 1062 -or $report.outside -ne 10 -or $report.covered -ne 100 -or
     $report.alternate -ne 164 -or $report.lost -ne 79) { throw 'Device count mismatch.' }
@@ -35,6 +58,17 @@ $pair='{"0":[13,23,24,33,32,31,2,3,39,22],"-1":[13,23,24,33,32,31,31,32,33,24,24
 $pairOnly=Read-Coverage -Plans $pair -Scope only -Page 2
 if ($pairOnly.suggestion -or ($pairOnly.devices.id -join ',') -ne ($exclusive.devices.id -join ',')) {
     throw 'Removing candidates changed page membership.'
+}
+# Preserve the device-ID tie break, even for devices sharing one installation point.
+$firstOnly=Read-Coverage -Scope only
+$bothPages=@($firstOnly.devices) + @($exclusive.devices)
+$ids=@($bothPages | ForEach-Object { $_.id })
+$high=[Array]::IndexOf($ids,'TK-479H')
+$low=[Array]::IndexOf($ids,'TK-479L')
+if (($ids | Sort-Object -Unique).Count -ne 15 -or $high -lt 0 -or $low -le $high -or
+    $bothPages[$low].kind -ne 'fixed-gas-low' -or $bothPages[$low].model -ne 'TANK_2048' -or
+    $null -eq $bothPages[$low].x -or $null -eq $bothPages[$low].y) {
+    throw 'Page order or device metadata changed.'
 }
 $last=Read-Coverage -Scope lost -Page 10
 if ($last.devices.Count -ne 7 -or ($last.devices | Where-Object {$_.meters -lt 25})) { throw 'Invalid differences page.' }

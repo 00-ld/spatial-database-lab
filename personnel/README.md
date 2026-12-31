@@ -1,12 +1,12 @@
 # 园区人员管理
 
-[返回空间数据库实验](../README.md) · [界面源码](src/main/resources/static/staff) · [Java 接口](src/main/java/com/at/controller) · [业务表](src/main/resources/schema.sql) · [会话表](src/main/resources/staff-session.sql)
+[返回园区空间管理系统](../README.md) · [界面源码](src/main/resources/static/staff) · [Java 接口](src/main/java/com/at/controller) · [业务表](src/main/resources/schema.sql) · [会话表](src/main/resources/staff-session.sql)
 
-![人员管理页面，使用独立测试库的虚构员工](preview.png)
+![新版人员管理页面，使用虚构员工数据](preview.png)
 
 ## 启动与首次登录
 
-建议使用仓库根目录的[联合启动方式](../README.md)，同时运行人员和空间数据服务。以下命令可单独启动人员模块，缺少空间数据服务时无法加载巡检路网。准备 JDK 21、Maven、Windows PowerShell 和本机 MySQL 8 或更高版本。建议单独建一个空的 park_staff 数据库，使用仅能在这个库建表、查询和增删改记录的本地账号。请勿选用生产库。首次构建需要下载 Maven 依赖。
+建议使用仓库根目录的[联合启动方式](../README.md)，同时运行人员和空间数据服务。以下命令可单独启动人员模块，缺少空间数据服务时无法加载巡检路网、设备与流场。准备 JDK 21、Maven、Windows PowerShell 和本机 MySQL 8 或更高版本。建议单独建一个空的 park_staff 数据库，使用仅能在这个库建表、查询和增删改记录的本地账号。请勿选用生产库。首次构建需要下载 Maven 依赖。
 
 在仓库根目录执行以下命令。启动器在本机终端询问 MySQL 用户名和密码，不会写入项目文件。
 
@@ -32,7 +32,7 @@ powershell.exe -NoProfile -File .\personnel\Start-Staff.ps1
 
 两张业务表没有员工与账号的一一对应约束。人员信息来自 MySQL，巡检路段和三维流场由 SQL Server LocalDB 计算。所有业务模块在登录后开放。巡检路网和三维流场接口逐次向账号服务确认会话，未登录时返回 HTTP 401。
 
-[分页查询](src/main/java/com/at/service/EmployeeDirectory.java)使用参数绑定、条件聚合、按主键倒序分页，每页最多 100 条。[会话服务](src/main/java/com/at/service/StaffSessions.java)核对账号角色和注销记录。退出后服务端拒绝旧会话，前端清除浏览器本地登录状态。仅限本机课程演示，勿直接暴露到互联网。
+[分页查询](src/main/java/com/at/service/EmployeeDirectory.java)使用参数绑定、条件聚合、按主键倒序分页，每页最多 100 条。[会话服务](src/main/java/com/at/service/StaffSessions.java)核对账号角色和注销记录。退出后服务端拒绝旧会话，前端清除浏览器本地登录状态。仅限本机使用，勿直接暴露到互联网。
 
 ## 测试与回滚
 
