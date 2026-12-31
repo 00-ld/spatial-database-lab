@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="550" viewBox="0 0 1200 550"><title>设备、安装、模型与监测项目的概念联系</title><rect width="100%" height="100%" fill="white"/>
+<path d="M88 44 L112 148" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="88" cy="44" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="88" y="51.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">模型编号</text>
+<path d="M41 60 L135 60" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<path d="M262 44 L202 148" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="262" cy="44" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="262" y="51.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">模型名称</text>
+<path d="M503 44 L562 148" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="503" cy="44" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="503" y="51.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">设备编号</text>
+<path d="M456 60 L550 60" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<path d="M697 44 L638 148" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="697" cy="44" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="697" y="51.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">设备类型</text>
+<path d="M935 44 L995 148" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="935" cy="44" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="935" y="51.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">设备编号</text>
+<path d="M888 60 L982 60" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<path d="M1111 44 L1084 148" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="1111" cy="44" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="1111" y="51.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">源序号</text>
+<rect x="39.0" y="148.0" width="236" height="82" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
+<text x="157" y="181.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">园区模型</text>
+<text x="157" y="214.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">model</text>
+<rect x="502.0" y="148.0" width="196" height="82" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
+<text x="600" y="181.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">监测设备</text>
+<text x="600" y="214.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">device</text>
+<rect x="925.0" y="148.0" width="236" height="82" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
+<text x="1043" y="181.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">安装记录</text>
+<text x="1043" y="214.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">installation</text>
+<path d="M275 189 L502 189" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<polygon points="327.5,189 388.5,150 449.5,189 388.5,228" stroke="#006b62" stroke-width="2.5" fill="white"/>
+<text x="388.5" y="197.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">关联</text>
+<text x="301.25" y="173.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..1</text>
+<text x="475.75" y="173.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
+<path d="M698 189 L925 189" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<polygon points="750.5,189 811.5,150 872.5,189 811.5,228" stroke="#006b62" stroke-width="2.5" fill="white"/>
+<text x="811.5" y="197.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">安装</text>
+<text x="724.25" y="173.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">1</text>
+<text x="898.75" y="173.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..1</text>
+<path d="M157 340 L157 230" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="157" cy="340" rx="90" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="157" y="347.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">外接矩形</text>
+<path d="M891 340 L966 230" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="891" cy="340" rx="58" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="891" y="347.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">高度</text>
+<path d="M1029 340 L1043 230" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="1029" cy="340" rx="58" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="1029" y="347.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">半径</text>
+<path d="M1150 340 L1120 230" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="1150" cy="340" rx="46" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="1150" y="347.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">位置</text>
+<path d="M600 230 L600 390" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<polygon points="524,310 600,270 676,310 600,350" stroke="#006b62" stroke-width="2.5" fill="white"/>
+<text x="600" y="318.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">监测</text>
+<text x="550" y="256.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
+<text x="550" y="381.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
+<rect x="493.0" y="390.0" width="214" height="82" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
+<text x="600" y="423.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">监测项目</text>
+<text x="600" y="456.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">indicator</text>
+<path d="M333 431 L493 431" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="333" cy="431" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="333" y="438.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">项目编号</text>
+<path d="M286 447 L380 447" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<path d="M867 431 L707 431" stroke="#365565" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
+<ellipse cx="867" cy="431" rx="79" ry="33" stroke="#365565" stroke-width="2.1" fill="white"/>
+<text x="867" y="438.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">项目标签</text>
+<text x="600" y="527.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#365565">下划线表示主键。端点数字表示对侧一条记录可对应的本端记录数。</text>
+</svg>
