@@ -1,5 +1,5 @@
 import { createSchedule } from "./schedule.js";
-import { candidatePlans } from "./coverage-plans.js";
+import { planTask } from "./coverage-plans.js";
 import { buildNetwork, planRoute } from "./routing.js";
 import { createCoverage } from "./coverage.js";
 import { createPatrolMap } from "./patrol-map.js";
@@ -69,6 +69,8 @@ export async function mountPatrol(
     mode = "visit",
     isOptimal = true,
     route,
+    alternate,
+    plans,
     distance = 0,
     animation = 0,
     lastTick = 0;
@@ -95,9 +97,12 @@ export async function mountPatrol(
   });
   const refreshCoverage = createCoverage({
     root,
-    network,
     query: queryCoverage,
-    addStop,
+    addStop: applyDetour,
+    switchOrder() {
+      isOptimal = !isOptimal;
+      replan();
+    },
     nameOf,
     pause,
     locate(device) {
@@ -128,6 +133,19 @@ export async function mountPatrol(
     if (stops.includes(id)) return status("该路口已在任务中，请选择其他路口。");
     stops.splice(stops.length - 1, 0, id);
     replan();
+  }
+  function applyDetour(id) {
+    if (!plans?.[Number(id.slice(2))] || stops.includes(id)) return false;
+    const before = [...stops];
+    addStop(id);
+    el("undoGap").hidden = false;
+    el("undoGap").onclick = () => {
+      stops = before;
+      replan();
+      el("fit").click();
+      status("已撤销补巡，恢复原路线。");
+    };
+    return true;
   }
   function pick(id, road) {
     if (mode === "block") {
@@ -218,7 +236,7 @@ export async function mountPatrol(
     el("duration").textContent = route ? minutes.toFixed(1) + " 分钟" : "—";
     let text = "当前路线不可达，请解除封路或调整任务。";
     if (route) {
-      const best = isOptimal ? route : planRoute(network, stops, blocked, true);
+      const best = isOptimal ? route : alternate;
       const saved = route.originalMeters - best.meters;
       text =
         saved > 0.5
@@ -245,11 +263,11 @@ export async function mountPatrol(
     el("undoGap").onclick = null;
     distance = 0;
     pause();
-    route = planRoute(network, stops, blocked, isOptimal);
+    ({ route, alternate, plans } = planTask(network, stops, blocked, isOptimal));
     const order = route?.order ?? stops;
     drawStops(order);
     map.render(order, route, blocked);
-    refreshCoverage(stops, blocked, isOptimal, route);
+    refreshCoverage(plans, isOptimal, route?.meters, alternate?.meters);
     el("manual").setAttribute("aria-pressed", String(!isOptimal));
     el("optimal").setAttribute("aria-pressed", String(isOptimal));
     barrier.replaceChildren(
@@ -277,7 +295,8 @@ export async function mountPatrol(
         leg.roads.map((id) => "R" + id.slice(-2)).join(" / ");
       legs.append(item);
     }
-    el("openSchedule").disabled =
+    el("findGaps").disabled =
+      el("openSchedule").disabled =
       el("download").disabled =
       play.disabled =
       scrub.disabled =
@@ -412,13 +431,11 @@ export async function mountPatrol(
   return function inspectTask() {
     pause();
     const original = route,
-      limit = el("radius").value;
-    const plans = route?.meters
-      ? candidatePlans(network, stops, blocked, isOptimal, route)
-      : {};
+      limit = el("radius").value,
+      snapshot = plans ?? {};
     const nodeId = (n) => "n-" + String(n).padStart(3, "0");
     const path = (n) =>
-      (plans[n] ?? [])
+      (snapshot[n] ?? [])
         .map((road) => {
           const edge = network.roads.get("e-" + String(road).padStart(3, "0"));
           return "M" + edge.points.map((p) => p.x + "," + p.y).join("L");
@@ -426,7 +443,7 @@ export async function mountPatrol(
         .join(" ");
     return {
       limit,
-      plans: JSON.stringify(plans),
+      plans: JSON.stringify(snapshot),
       path,
       name: (n) => nameOf(nodeId(n)),
       vehicle: car.selectedOptions[0].textContent,
@@ -436,18 +453,12 @@ export async function mountPatrol(
         if (
           original !== route ||
           limit !== el("radius").value ||
-          !plans[item.stopId]
+          !Number.isInteger(item.stopId) ||
+          item.stopId < 1 ||
+          !snapshot[item.stopId]
         )
           return false;
-        const before = [...stops];
-        addStop(nodeId(item.stopId));
-        el("undoGap").hidden = false;
-        el("undoGap").onclick = () => {
-          stops = before;
-          replan();
-          el("fit").click();
-          status("已撤销补巡，恢复原路线。");
-        };
+        if (!applyDetour(nodeId(item.stopId))) return false;
         map.locate(item);
         status(
           item.id +

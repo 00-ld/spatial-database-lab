@@ -2,7 +2,7 @@
 -- 0 = current, -1 = alternate order, positive = additional stop. All distances come from SQL.
 SET NOCOUNT ON;
 IF ISJSON(@plans)<>1 OR @radius NOT IN (10,25,50,100) OR @page NOT BETWEEN 1 AND 134
-   OR @scope NOT IN ('missed','covered','lost')
+   OR @scope NOT IN ('missed','covered','shared','only','lost')
     THROW 51051,'Invalid coverage parameters.',1;
 IF (SELECT COUNT(*) FROM OPENJSON(@plans)) NOT BETWEEN 2 AND 36 OR EXISTS (
     SELECT 1 FROM OPENJSON(@plans)
@@ -70,6 +70,8 @@ SELECT @total AS total,@covered AS covered,@alternate AS alternate,@lost AS lost
          FROM #devices d
          WHERE (@scope='covered' AND d.meters<=@radius)
             OR (@scope='missed' AND d.meters>@radius)
+            OR (@scope='shared' AND d.meters<=@radius AND d.on_alternate=1)
+            OR (@scope='only' AND d.meters<=@radius AND d.on_alternate=0)
             OR (@scope='lost' AND d.meters>@radius AND d.on_alternate=1)
          ORDER BY d.meters,d.device_id OFFSET ((@page-1)*8) ROWS FETCH NEXT 8 ROWS ONLY
          FOR JSON PATH

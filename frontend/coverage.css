@@ -101,6 +101,25 @@ meter::-webkit-meter-optimum-value {
   gap: 8px;
   align-items: center;
 }
+.routeChoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#useAlternate {
+  color: #175849;
+  border-color: #b5d8ca;
+}
+#audit #tradeoff {
+  color: #264c45;
+  font-weight: 600;
+}
+.tabs {
+  flex-wrap: wrap;
+}
 .tabs button {
   border-color: transparent;
   background: #f4f6f5;
@@ -154,7 +173,7 @@ meter::-webkit-meter-optimum-value {
 #queryStatus:empty {
   display: none;
 }
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
   #audit {
     padding: 16px 12px;
   }
@@ -171,12 +190,25 @@ meter::-webkit-meter-optimum-value {
     flex-direction: column;
   }
   .tabs {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
   }
   .tabs button {
-    padding-inline: 5px;
+    grid-column: span 2;
+    white-space: normal;
+    padding-inline: 2px;
     font-size: 12px;
+  }
+  .tabs button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  #audit .pager {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  #audit .pager button {
+    padding-inline: 7px;
   }
   .hint #openAudit {
     width: 100%;
@@ -187,7 +219,7 @@ meter::-webkit-meter-optimum-value {
   }
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
   #audit th:nth-child(2),
   #audit td:nth-child(2),
   #audit th:nth-child(3),

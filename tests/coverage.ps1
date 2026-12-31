@@ -26,6 +26,16 @@ if ($report.total -ne 1062 -or $report.outside -ne 10 -or $report.covered -ne 10
     $report.alternate -ne 164 -or $report.lost -ne 79) { throw 'Device count mismatch.' }
 if ($report.suggestion.stop -ne 12 -or $report.suggestion.net -ne 68 -or $report.suggestion.dropped -ne 0 -or
     $report.suggestion.extraMeters -ne 614) { throw 'Repeated roads must add mileage, not duplicate devices.' }
+$common=Read-Coverage -Scope shared -Page 11
+$exclusive=Read-Coverage -Scope only -Page 2
+if ($common.devices.Count -ne 5 -or $exclusive.devices.Count -ne 7 -or
+    ($common.devices | Where-Object { $_.meters -gt 25 }) -or
+    ($exclusive.devices | Where-Object { $_.meters -gt 25 })) { throw 'Shared or exclusive last page mismatch.' }
+$pair='{"0":[13,23,24,33,32,31,2,3,39,22],"-1":[13,23,24,33,32,31,31,32,33,24,24,25,26,41,40,22]}'
+$pairOnly=Read-Coverage -Plans $pair -Scope only -Page 2
+if ($pairOnly.suggestion -or ($pairOnly.devices.id -join ',') -ne ($exclusive.devices.id -join ',')) {
+    throw 'Removing candidates changed page membership.'
+}
 $last=Read-Coverage -Scope lost -Page 10
 if ($last.devices.Count -ne 7 -or ($last.devices | Where-Object {$_.meters -lt 25})) { throw 'Invalid differences page.' }
 if ((Read-Coverage -Scope covered -Page 13).devices.Count -ne 4) { throw 'Invalid partial page.' }
@@ -33,6 +43,7 @@ if ((Read-Coverage -Scope missed -Page 134).devices.Count) { throw 'Expected emp
 if ((Read-Coverage -Radius 10).covered -ne 31 -or (Read-Coverage -Radius 100).covered -ne 624) { throw 'Radius filter error.' }
 $same=Read-Coverage -Plans '{"0":[13,23,13],"-1":[13,23]}' -Scope lost
 if ($same.covered -ne $same.alternate -or $same.lost -or $same.devices.Count -or $same.suggestion) { throw 'Road duplication error.' }
+if ((Read-Coverage -Plans '{"0":[13,23,13],"-1":[13,23]}' -Scope only).devices.Count) { throw 'Identical route has exclusive devices.' }
 foreach ($invalid in @(@{Page=0},@{Page=135},@{Radius=26},@{Scope='bad'},@{Plans='{}'},@{Plans='{"0":[47],"-1":[1]}'},@{Plans='{"0":[1],"0":[1],"-1":[1]}'},@{Plans='{"0":["1"],"-1":[1]}'},@{Plans='{"0":[],"-1":[1]}'})) {
     try {
         $null=Read-Coverage @invalid

@@ -1,17 +1,42 @@
-import { candidatePlans } from "./coverage-plans.js";
+// A task has at most four distance thresholds. Only the recommendation depends
+// on additional stops. Always fetch the visible page through the authenticated API.
+export function coverageReader(plans, query) {
+  const all = JSON.stringify(plans);
+  const pair = JSON.stringify({ 0: plans[0], "-1": plans[-1] });
+  const suggestions = new Map();
+  return async (params, signal) => {
+    const { radius } = params;
+    const haveSuggestion = suggestions.has(radius);
+    const data = await query(
+      { ...params, plans: haveSuggestion ? pair : all },
+      signal,
+    );
+    signal.throwIfAborted();
+    if (!haveSuggestion) suggestions.set(radius, data.suggestion);
+    return { ...data, suggestion: suggestions.get(radius) };
+  };
+}
+
+export function coverageCounts({ total, covered, alternate, lost }) {
+  const shared = alternate - lost;
+  return { missed: total - covered, covered, shared, only: covered - shared, lost };
+}
+
 const kinds = new Map([
   ["fixed-gas-low", "低位气体探测器"],
   ["fixed-gas-high", "高位气体探测器"],
   ["flame-thermal", "火焰热成像"],
   ["ptz-camera", "云台摄像机"],
+  ["weather-station", "气象站"],
+  ["sound-light-alarm", "声光报警器"],
   ["edge-gateway", "边缘网关"],
 ]);
 
 export function createCoverage({
   root,
-  network,
   query,
   addStop,
+  switchOrder,
   nameOf,
   locate,
   pause,
@@ -27,7 +52,10 @@ export function createCoverage({
     version = 0,
     timer,
     controller,
-    plans,
+    readPage,
+    canAdd,
+    canSwitch,
+    distanceDelta,
     currentMode,
     otherMode;
   const show = (id, visible) => {
@@ -71,9 +99,24 @@ export function createCoverage({
     label("position", "第 " + page + " / " + pages + " 页");
   }
   function showResults(result) {
-    const { total, covered, alternate, outside, lost, devices, suggestion } =
-      result;
-    const counts = { missed: total - covered, covered, lost };
+    const { total, covered, alternate, outside, devices, suggestion } = result;
+    const counts = coverageCounts(result);
+    const delta = covered - alternate;
+    const mileage = distanceDelta === 0
+      ? "里程相同"
+      : (distanceDelta > 0 ? "多走 " : "少走 ") +
+        Math.abs(distanceDelta).toLocaleString("zh-CN") + " 米";
+    const difference = delta === 0
+      ? "覆盖总数相同"
+      : (delta > 0 ? "多覆盖 " : "少覆盖 ") + Math.abs(delta) + " 台";
+    label(
+      "tradeoff",
+      canSwitch
+        ? "当前路线" + mileage + "，" + difference + "。"
+        : "两种顺序的行驶路线相同。",
+    );
+    label("useAlternate", "改用" + otherMode);
+    el("useAlternate").disabled = !canSwitch;
     const percent = (value) => ((100 * value) / total).toFixed(1) + "%";
     open.textContent =
       radius.value + " 米内覆盖 " + covered + " / " + total + "　查看分析 ›";
@@ -124,7 +167,7 @@ export function createCoverage({
       label("recommend", "暂无可提高覆盖数的补巡点");
       label(
         "impact",
-        Object.keys(plans).length === 2
+        !canAdd
           ? "已达到巡检点上限或没有其他可达路口。"
           : "已比较可加入的单个路口，可调整路线或距离范围。",
       );
@@ -133,7 +176,9 @@ export function createCoverage({
     const names = {
       missed: "未覆盖",
       covered: "已覆盖",
-      lost: "仅另一路线覆盖",
+      shared: "共同覆盖",
+      only: "仅当前覆盖",
+      lost: "仅另一方案覆盖",
     };
     for (const tab of tabs) {
       const key = tab.dataset.scope;
@@ -142,9 +187,11 @@ export function createCoverage({
     }
     label(
       "listNote",
-      scope === "lost"
-        ? otherMode + "能覆盖、" + currentMode + "未覆盖的设备。"
-        : "按设备距当前路线的最短距离升序排列。",
+      ({
+        shared: "两种方案均覆盖的设备。",
+        only: currentMode + "能覆盖、" + otherMode + "未覆盖的设备。",
+        lost: otherMode + "能覆盖、" + currentMode + "未覆盖的设备。",
+      }[scope] ?? "") + "按距当前路线的最短距离升序排列。",
     );
     showDevices(devices, counts[scope]);
     show("auditBody", true);
@@ -154,7 +201,7 @@ export function createCoverage({
     clearTimeout(timer);
     controller?.abort();
     show("retryAudit", false);
-    if (!plans) {
+    if (!readPage) {
       open.disabled = true;
       open.textContent = "无可行路线";
       return;
@@ -165,9 +212,8 @@ export function createCoverage({
     timer = setTimeout(async () => {
       controller = new AbortController();
       try {
-        const result = await query(
+        const result = await readPage(
           {
-            plans: JSON.stringify(plans),
             radius: radius.value,
             page: String(page),
             scope,
@@ -193,6 +239,7 @@ export function createCoverage({
     audit.showModal();
     if (!el("retryAudit").hidden) load();
   };
+  el("useAlternate").onclick = switchOrder;
   el("closeAudit").onclick = () => audit.close();
   el("retryAudit").onclick = () => load();
   el("earlier").onclick = () => {
@@ -205,6 +252,8 @@ export function createCoverage({
   };
   radius.onchange = () => {
     page = 1;
+    show("auditBody", false);
+    open.textContent = "查询设备覆盖…";
     load();
   };
   for (const tab of tabs)
@@ -213,14 +262,17 @@ export function createCoverage({
       page = 1;
       load();
     };
-  return (stops, blocked, isOptimal, route) => {
+  return (plans, isOptimal, currentMeters, alternateMeters) => {
     currentMode = isOptimal ? "最短路线" : "添加顺序";
     otherMode = isOptimal ? "添加顺序" : "最短路线";
-    scope = "missed";
+    // Only an in-dialog order switch keeps the comparison open. Follow the
+    // same exclusive set even though the two route labels have swapped.
+    scope = audit.open ? ({ lost: "only", only: "lost" }[scope] ?? scope) : "missed";
     page = 1;
-    plans = route?.meters
-      ? candidatePlans(network, stops, blocked, isOptimal, route)
-      : null;
+    readPage = plans ? coverageReader(plans, query) : null;
+    canAdd = plans && Object.keys(plans).length > 2;
+    canSwitch = plans && plans[0].join(",") !== plans[-1].join(",");
+    distanceDelta = plans ? Math.round(currentMeters - alternateMeters) : 0;
     show("auditBody", false);
     label("scopeNote", "");
     open.textContent = "查询设备覆盖…";

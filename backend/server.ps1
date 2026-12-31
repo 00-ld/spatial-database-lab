@@ -88,7 +88,7 @@ function Read-SpatialLayer($path, $params, $database) {
             $plans = $params['plans']
             if ($params.Count -ne 4 -or !$plans -or $plans.Length -gt 12000 -or
                 $plans -cnotmatch '^\{[0-9":,\[\]\-]+\}\z' -or
-                $params['scope'] -cnotin 'covered','missed','lost' -or
+                $params['scope'] -cnotin 'covered','missed','shared','only','lost' -or
                 $params['page'] -notmatch '^(?:[1-9]|[1-9][0-9]|1[0-2][0-9]|13[0-4])\z' -or
                 $params['radius'] -notin '10','25','50','100') { throw [FormatException]::new() }
             $cmd.Parameters.Add('@plans',[Data.SqlDbType]::NVarChar,-1).Value = $plans

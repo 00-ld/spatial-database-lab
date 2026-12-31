@@ -66,24 +66,31 @@ function shortestPaths(network, source, blocked) {
   return { costs, previous };
 }
 
-export function planRoute(
-  network,
-  stops,
-  blocked = new Set(),
-  optimize = false,
-) {
+// One immutable closure snapshot per planning batch. Never reuse paths across closures.
+export function createRoutePlanner(network, blocked = new Set()) {
+  const closed = new Set(blocked);
+  for (const id of closed)
+    if (!network.roads.has(id)) throw new Error("未知封闭路段");
+  const trees = new Map();
+  function tree(id) {
+    if (!trees.has(id)) trees.set(id, shortestPaths(network, id, closed));
+    return trees.get(id);
+  }
+  return (stops, optimize = false) => buildRoute(network, tree, stops, optimize);
+}
+
+export function planRoute(network, stops, blocked = new Set(), optimize = false) {
+  return createRoutePlanner(network, blocked)(stops, optimize);
+}
+
+function buildRoute(network, tree, stops, optimize) {
   if (
     stops.length < 2 ||
     stops.length > 8 ||
     stops.some((id) => !network.places.has(id))
   )
     throw new Error("请指定起终点，最多添加 6 个巡检点");
-  if ([...blocked].some((id) => !network.roads.has(id)))
-    throw new Error("未知封闭路段");
-  const trees = new Map(
-    [...new Set(stops)].map((id) => [id, shortestPaths(network, id, blocked)]),
-  );
-  const cost = (a, b) => trees.get(a).costs.get(b) ?? Infinity;
+  const cost = (a, b) => tree(a).costs.get(b) ?? Infinity;
   const distance = (ids) =>
     ids.slice(1).reduce((sum, id, i) => sum + cost(ids[i], id), 0);
   const originalMeters = distance(stops);
@@ -119,7 +126,7 @@ export function planRoute(
       to = order[i],
       steps = [];
     for (let id = to; id !== from; ) {
-      const step = trees.get(from).previous.get(id);
+      const step = tree(from).previous.get(id);
       steps.unshift(step);
       id = step.from;
     }

@@ -62,6 +62,12 @@ if ([Math]::Abs($length - 6623.042158) -gt 0.001) { throw 'Invalid road lengths.
 $plans = [Uri]::EscapeDataString('{"0":[13,23,24,33,32,31,2,3,39,22],"-1":[13,23,24,33,32,31,31,32,33,24,24,25,26,41,40,22]}')
 $report = Invoke-RestMethod -Headers $headers -Uri "$base/api/patrol/coverage?plans=$plans&radius=25&page=1&scope=lost" -TimeoutSec 15
 if ($report.covered -ne 100 -or $report.alternate -ne 164 -or $report.lost -ne 79 -or $report.devices.Count -ne 8) { throw 'Invalid coverage.' }
+foreach ($scope in 'only','shared') {
+    $pageNumber = if ($scope -eq 'only') { 2 } else { 11 }
+    $expectedRows = if ($scope -eq 'only') { 7 } else { 5 }
+    $part = Invoke-RestMethod -Headers $headers -Uri "$base/api/patrol/coverage?plans=$plans&radius=25&page=$pageNumber&scope=$scope" -TimeoutSec 15
+    if ($part.devices.Count -ne $expectedRows) { throw "Invalid coverage page for $scope." }
+}
 $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot '../data/flow.json') | ConvertFrom-Json
 foreach ($frame in 0..9) {
     $result = Invoke-RestMethod -Headers $headers -Uri "$base/api/flow?frame=$frame" -TimeoutSec 15

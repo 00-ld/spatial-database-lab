@@ -235,6 +235,10 @@
               ><strong id="otherTotal"></strong>
             </div>
           </div>
+          <div class="routeChoice">
+            <p id="tradeoff" role="status"></p>
+            <button id="useAlternate"></button>
+          </div>
           <div class="row proposal">
             <div>
               <strong id="recommend"></strong>
@@ -245,6 +249,8 @@
           <div class="tabs" role="group" aria-label="设备筛选">
             <button data-scope="missed"></button
             ><button data-scope="covered"></button
+            ><button data-scope="shared"></button
+            ><button data-scope="only"></button
             ><button data-scope="lost"></button>
           </div>
           <p id="listNote"></p>
@@ -255,7 +261,7 @@
                   <th>设备编号</th>
                   <th>设备类型</th>
                   <th>关联模型</th>
-                  <th>最短距离</th>
+                  <th>距当前路线</th>
                   <th>地图</th>
                 </tr>
               </thead>
