@@ -8,6 +8,7 @@ $protected = @(
     "$base/api/devices",
     "$base/api/patrol",
     "$base/api/patrol/targets?radius=25&page=1",
+    "$base/api/patrol/area?xmin=0&ymin=0&xmax=1000&ymax=540&radius=25",
     "$base/api/patrol/schedule",
     "$base/api/patrol/coverage",
     "$base/api/route?x=456319.763&y=3855078.709",
@@ -131,3 +132,27 @@ foreach ($parameters in 'radius=25&page=0','radius=25&ids=%5B%5D',"radius=25&ids
     }
 }
 Write-Output 'PASS: target directory, candidate roads and invalid selections.'
+
+$api="$base/api/patrol/area"
+$zone=Invoke-RestMethod -Headers $headers -TimeoutSec 15 -Uri "${api}?xmin=500&ymin=100&xmax=700&ymax=220&radius=25"
+if ($zone.targets.Count -ne 56 -or ($zone.targets.id | Sort-Object -Unique).Count -ne 56 -or
+    @($zone.targets | Where-Object { $_.roads.Count -gt 0 }).Count -ne 22) {
+    throw 'Area API lost eligible or unreachable devices.'
+}
+$park=Invoke-RestMethod -Headers $headers -TimeoutSec 15 -Uri "${api}?xmin=0&ymin=0&xmax=1000&ymax=540&radius=100"
+if ($park.targets.Count -ne 1062 -or @($park.targets | Where-Object { !$_.roads.Count }).Count) {
+    throw 'Full map API truncated the response or lost road candidates.'
+}
+foreach ($parameters in 'xmin=-1&ymin=0&xmax=1&ymax=1&radius=25','xmin=0&ymin=0&xmax=1001&ymax=540&radius=25',
+    'xmin=0&ymin=0&xmax=1&ymax=541&radius=25','xmin=5&ymin=0&xmax=1&ymax=1&radius=25',
+    'xmin=0&ymin=2&xmax=1&ymax=1&radius=25','xmin=0&ymin=0&xmax=1&ymax=1&radius=30',
+    'xmin=0.1&ymin=0&xmax=1&ymax=1&radius=25','xmin=0&xmin=0&ymin=0&xmax=1&ymax=1&radius=25',
+    'xmin=0&ymin=0&xmax=1&radius=25','xmin=0&ymin=0&xmax=1&ymax=1&radius=25&other=0') {
+    try {
+        $null=Invoke-WebRequest -UseBasicParsing -Headers $headers -TimeoutSec 10 -Uri "${api}?$parameters"
+        throw 'Invalid area selection accepted.'
+    } catch [Net.WebException] {
+        if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
+    }
+}
+Write-Output 'PASS: area API, 56-device selection, full map, invalid bounds and duplicates.'

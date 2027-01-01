@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $flowSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'flow.sql'))
+$areaSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'area.sql'))
 $targetsSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'targets.sql'))
 $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
 $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
@@ -35,6 +36,7 @@ function Read-SpatialLayer($path, $params, $database) {
     $isDevices = $path -eq '/api/devices'
     $isSchedule = $path -eq '/api/patrol/schedule'
     $isCoverage = $path -eq '/api/patrol/coverage'
+    $isArea = $path -eq '/api/patrol/area'
     $isTargets = $path -eq '/api/patrol/targets'
     $isPatrol = $path -eq '/api/patrol'
     $isRoute = $path -eq '/api/route'
@@ -58,13 +60,29 @@ function Read-SpatialLayer($path, $params, $database) {
         }
     }
     $cmd = $database.CreateCommand()
-    $cmd.CommandText = if ($isRoute) { $routeSql } elseif ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isTargets) { $targetsSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
+    $cmd.CommandText = if ($isRoute) { $routeSql } elseif ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isArea) { $areaSql } elseif ($isTargets) { $targetsSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
     $cmd.CommandTimeout = if ($isRoute) { 20 } else { 15 }
     try {
         if ($isRoute) {
             foreach ($key in 'x','y') {
                 $cmd.Parameters.Add('@'+$key,[Data.SqlDbType]::Float).Value = [double]::Parse($params[$key],[Globalization.CultureInfo]::InvariantCulture)
             }
+        } elseif ($isArea) {
+            if ($params.Count -ne 5 -or $params['radius'] -notin '10','25','50','100') {
+                throw [FormatException]::new()
+            }
+            foreach ($key in 'xmin','xmax','ymin','ymax') {
+                $raw = $params[$key]
+                $limit = if ($key.StartsWith('x')) { 1000 } else { 540 }
+                if ($raw -notmatch '^[0-9]{1,4}\z' -or [int]$raw -gt $limit) {
+                    throw [FormatException]::new()
+                }
+                $cmd.Parameters.Add('@'+$key,[Data.SqlDbType]::Int).Value = [int]$raw
+            }
+            if ([int]$params['xmin'] -gt [int]$params['xmax'] -or [int]$params['ymin'] -gt [int]$params['ymax']) {
+                throw [FormatException]::new()
+            }
+            $cmd.Parameters.Add('@radius',[Data.SqlDbType]::Int).Value = [int]$params['radius']
         } elseif ($isTargets) {
             $ids = $params['ids']
             $page = $params['page']
@@ -140,13 +158,13 @@ function Read-SpatialLayer($path, $params, $database) {
             return $json.ToString()
         } finally { $reader.Dispose() }
     } catch [Data.SqlClient.SqlException] {
-        if (($isCoverage -or $isSchedule -or $isDevices -or $isTargets) -and $_.Exception.Number -in 51051,51052,51053,51054,13609) { throw [FormatException]::new() }
+        if (($isCoverage -or $isSchedule -or $isDevices -or $isTargets -or $isArea) -and $_.Exception.Number -in 51051,51052,51053,51054,51055,13609) { throw [FormatException]::new() }
         throw
     } finally { $cmd.Dispose() }
 }
 
 $protectedPaths = @('/api/devices','/api/flow','/api/patrol','/api/patrol/coverage',
-                    '/api/patrol/schedule','/api/patrol/targets','/api/route')
+                    '/api/patrol/schedule','/api/patrol/targets','/api/patrol/area','/api/route')
 $listener = New-Object Net.HttpListener
 $baseUrl = "http://localhost:$Port/"
 $listener.Prefixes.Add($baseUrl)

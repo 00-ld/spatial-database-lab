@@ -1,0 +1,117 @@
+#fleetDialog {
+  width: min(1210px, 97vw);
+  max-height: 95dvh;
+  border: 0;
+  border-radius: 14px;
+  color: var(--deep);
+  padding: 0;
+  font-size: 13px;
+  box-shadow: 0 20px 80px #052e2559;
+}
+#fleetDialog::backdrop { background: #0a2e299c; }
+#fleetDialog[open] { display: flex; flex-direction: column; }
+.fleetTop, .fleetBottom, .fleetTop label, #fleetCars, .fleetTools, .fleetTools div,
+.fleetHead, #fleetLegend, #fleetLegend span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fleetTop, .fleetBottom { padding: 15px 22px; flex-wrap: wrap; }
+.fleetTop { border-bottom: 1px solid var(--line); gap: 22px; }
+#fleetTitle { font-size: 21px; margin-right: auto; outline: none; }
+#fleetCars { gap: 16px; }
+#fleetCars label { gap: 6px; cursor: pointer; }
+#fleetCars input { accent-color: var(--action); width: 16px; height: 16px; margin: 0; cursor: pointer; }
+#fleetClose { border: none; padding: 0 7px; font-size: 24px; }
+.fleetBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 384px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.fleetLeft, .fleetRight { min-width: 0; padding: 20px 22px; }
+.fleetRight { background: #f0f6f4; border-left: 1px solid var(--line); }
+.fleetTools, .fleetHead { justify-content: space-between; flex-wrap: wrap; }
+.fleetTools { margin-bottom: 14px; color: var(--subdued); }
+.fleetTools div { background: #edf3f1; padding: 3px; gap: 2px; border-radius: 8px; }
+.fleetTools button { border: 0; background: transparent; min-height: 31px; }
+.fleetTools button[aria-pressed=true] { color: white; background: var(--action); font-weight: 600; }
+#fleetMap {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1000 / 540;
+  display: block;
+  border-radius: 8px;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+}
+#fleetMap * { pointer-events: none; }
+#fleetDots { stroke: white; stroke-width: 1.6; }
+#fleetLines { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+#fleetLines text { font-size: 20px; fill: white; font-weight: 600; }
+#fleetLegend { gap: 8px 18px; flex-wrap: wrap; margin: 15px 0 7px; min-height: 20px; }
+#fleetLegend span { gap: 6px; }
+#fleetLegend span::before { content: ""; width: 20px; height: 4px; background: var(--tone); border-radius: 3px; }
+#fleetHint, #fleetDescription, #fleetDistance, #fleetNote, #fleetStatus { color: var(--subdued); }
+.fleetNumbers { background: white; border: 1px solid var(--line); border-radius: 9px; padding: 12px 0; display: flex; }
+.fleetNumbers div { flex: 1; text-align: center; color: var(--subdued); }
+.fleetNumbers div + div { border-left: 1px solid var(--line); }
+.fleetNumbers strong { color: var(--deep); font-size: 22px; display: block; }
+#fleetAssigned { color: var(--action); }
+#fleetUnassigned.fleetAlert { color: #b53f12; }
+.fleetHead { margin: 14px 0 10px; min-height: 32px; }
+.fleetHead b { font-size: 16px; }
+#fleetRoutes { display: grid; gap: 8px; }
+#fleetRoutes button {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  text-align: left;
+  align-items: center;
+  padding: 13px 9px 13px 12px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tone);
+  gap: 10px;
+}
+#fleetRoutes b { color: var(--tone); }
+#fleetRoutes span { color: var(--subdued); text-align: right; }
+#fleetRoutes button:enabled::after { content: "›"; font-size: 17px; }
+#fleetIssues { width: 100%; margin-top: 10px; background: #ffefe3; color: #99350b; border: 1px solid #f2d4bf; min-height: 40px; }
+#fleetNote { margin-top: 14px; line-height: 1.7; }
+#fleetList { list-style: none; padding: 0; margin: 10px 0 0; max-height: 328px; overflow: auto; }
+#fleetList li + li { margin-top: 4px; }
+#fleetList button { width: 100%; padding: 8px; border: 0; justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#fleetList button:disabled { opacity: 1; cursor: default; }
+#fleetList button[aria-pressed=true] { background: #cfecdf; }
+#fleetList button small { color: var(--subdued); min-width: 22px; }
+#fleetList button span { margin-left: auto; text-align: right; color: var(--subdued); max-width: 50%; }
+.fleetBottom { border-top: 1px solid var(--line); justify-content: flex-end; }
+#fleetStatus { margin-right: auto; }
+#fleetExport { background: var(--action); border-color: var(--action); color: white; font-weight: 600; }
+#fleetExport:hover:not(:disabled) { background: var(--action-dark); }
+@media (max-width: 1090px) {
+  .fleetLeft, .fleetRight { padding: 14px; }
+  .fleetTop { gap: 10px; }
+  #fleetCars { gap: 10px; }
+  .fleetTools button { padding-inline: 8px; }
+}
+@media (max-width: 860px) {
+  .fleetBody { display: block; }
+  .fleetTop, .fleetBottom { padding: 8px 12px; gap: 6px; }
+  #fleetCars { order: 3; flex-basis: 100%; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  #fleetCars span { display: none; }
+  #fleetCars label { gap: 4px; font-size: 12px; padding: 4px 1px; }
+  .fleetLeft, .fleetRight { padding: 10px 12px; }
+  .fleetTools { margin-bottom: 6px; gap: 5px; }
+  .fleetTools div { width: 100%; }
+  .fleetTools button { flex: 1; padding-inline: 2px; }
+  #fleetTitle { font-size: 18px; }
+  #fleetLegend { margin: 7px 0 4px; gap: 3px 9px; font-size: 12px; }
+  #fleetLegend span::before { width: 12px; }
+  #fleetHint, #fleetStatus, #fleetArea { font-size: 12px; }
+  #fleetStatus { width: 100%; }
+  .fleetNumbers { padding: 6px 0; }
+  .fleetHead { margin: 8px 0; }
+  #fleetRoutes button { padding-block: 9px; gap: 6px; }
+  #fleetList { max-height: 35dvh; }
+}

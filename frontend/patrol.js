@@ -1,3 +1,5 @@
+import { mountFleet } from "./fleet.js";
+import { exportPlan, printPlan } from "./fleet-output.js";
 import { mountRequired } from "./required.js";
 import { planRequired } from "./required-route.js";
 import { createSchedule } from "./schedule.js";
@@ -97,6 +99,18 @@ export async function mountPatrol(
     map.locate(device);
     status(visit.id + " · 距路段 " + visit.meters.toFixed(1) + " 米");
   }
+  mountFleet(root, {
+    network, load: loadDevices, exportPlan,
+    printPlan: (plan) => printPlan(plan, nameOf),
+    snapshot() {
+      pause();
+      const vehicles = circuits.map((_, i) => {
+        const task = preset(i);
+        return { id: String(i + 1).padStart(2, "0"), start: task[0], end: task.at(-1) };
+      });
+      return { vehicles, blocked: new Set(blocked), speed: Number(el("speed").value) };
+    },
+  });
   mountRequired(root, {
     load: loadDevices,
     snapshot() {

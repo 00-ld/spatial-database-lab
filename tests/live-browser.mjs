@@ -239,6 +239,105 @@ try {
   await text("length", /1,?703/);
   console.log("PASS: multiple targets, cross-page selection, blocked roads, schedule, export and undo.");
 
+  // All plans below use the authenticated SQL response, including the drag.
+  const fleetReady = async (total, count) => {
+    await page.locator('#fleetDialog[data-state="ready"]').waitFor();
+    for (const [field, n] of [["fleetTotal", total], ["fleetAssigned", count], ["fleetUnassigned", total - count]])
+      assert.equal(Number(await loc(field).textContent()), n, field);
+  };
+  const fleetDownload = async () => {
+    const [job] = await Promise.all([page.waitForEvent("download"), click("fleetExport")]);
+    const data = JSON.parse(await readFile(await job.path(), "utf8"));
+    const visits = data.routes.flatMap((r) => r.visits);
+    assert.equal(data.assigned, visits.length);
+    assert.equal(data.total, data.assigned + data.unassigned.length);
+    assert.equal(data.total, new Set([...visits, ...data.unassigned].map((t) => t.id)).size);
+    assert.equal(data.complete, data.unassigned.length === 0);
+    return data;
+  };
+  const stats = (data) => ({
+    radius: data.radiusMeters, total: data.total, assigned: data.assigned,
+    pending: data.unassigned.length, meters: data.totalMeters,
+    cars: data.routes.map((r) => ({
+      id: r.id, count: r.visits.length, meters: r.meters, exact: r.exact,
+      roads: r.legs.flatMap((leg) => leg.roads),
+    })),
+  });
+  await click("openFleet");
+  await fleetReady(1062, 847);
+  const park50 = await fleetDownload();
+  measurements.fleet = { park50: stats(park50) };
+  await snap("19_fleet", loc("fleetDialog"));
+  await click("fleetIssues");
+  await text("fleetDetailName", /未分配/);
+  await click("fleetOverview");
+  await loc("fleetRadius").selectOption("100");
+  await fleetReady(1062, 1062);
+  measurements.fleet.park100 = stats(await fleetDownload());
+  await loc("fleetRadius").selectOption("50");
+  await fleetReady(1062, 847);
+  const map = await loc("fleetMap").boundingBox();
+  const drag = async (x, y) => page.mouse.move(map.x + map.width * x / 1000, map.y + map.height * y / 540);
+  const selection = waitApi("/api/patrol/area", { radius: "50" });
+  await drag(500, 100);
+  await page.mouse.down();
+  await drag(700, 220);
+  await page.mouse.up();
+  const areaRows = (await (await selection).json()).targets;
+  assert.equal(areaRows.length, 56);
+  await fleetReady(56, 56);
+  await snap("20_area", loc("fleetDialog"));
+  const zone = await fleetDownload();
+  measurements.fleet.area = stats(zone);
+  assert.deepEqual(zone.routes.map((r) => r.visits.length), [14, 14, 14, 14]);
+  for (const r of zone.routes) {
+    for (const v of r.visits) {
+      assert(areaRows.find((t) => t.id === v.id)?.roads.some((e) => e.road === v.road && e.meters === v.meters));
+    }
+  }
+  await writeFile(out + "dispatch.json", JSON.stringify(zone, null, 2) + "\n");
+  await page.locator('#fleetRoutes button[data-car="01"]').click();
+  await page.locator("#fleetList li").first().waitFor();
+  await snap("21_driver", loc("fleetDialog"));
+  await click("fleetOverview");
+  const [sheets] = await Promise.all([page.waitForEvent("popup"), click("fleetPrint")]);
+  await sheets.locator("section").first().waitFor();
+  assert.equal(await sheets.locator("section").count(), 4);
+  assert.equal(await sheets.locator("tbody tr").count(), 56);
+  await sheets.close();
+  for (const id of ["03", "04"]) await page.locator('#fleetCars input[value="' + id + '"]').uncheck();
+  await fleetReady(56, 56);
+  const pair = await fleetDownload();
+  assert.deepEqual(pair.routes.map((r) => r.visits.length), [28, 28]);
+  measurements.fleet.pair = stats(pair);
+  await loc("fleetRadius").selectOption("25");
+  await fleetReady(56, 22);
+  await loc("fleetRadius").selectOption("50");
+  await fleetReady(56, 56);
+  await click("fleetClose");
+  await click("chooseRequired");
+  await enterIds(areaRows.map((t) => t.id).join(",") + ",UNKNOWN-ID");
+  await fleetReady(57, 22);
+  assert.equal(await loc("fleetRadius").inputValue(), "25");
+  await loc("fleetRadius").selectOption("50");
+  await fleetReady(57, 56);
+  const fromList = await fleetDownload();
+  assert.equal(fromList.selection, "ids");
+  assert.equal(fromList.unassigned[0].id, "UNKNOWN-ID");
+  await click("fleetClose");
+  await text("length", /1,?703/);
+  await click("chooseRequired");
+  await text("requiredTotal", /448/);
+  for (let i = 0; i < 8; i++) await choices.nth(i).check();
+  await click("requiredNext");
+  await text("requiredPage", /^2\s*\//);
+  await choices.first().check();
+  await text("requiredCount", /已选 9/);
+  await click("requiredApply");
+  await fleetReady(9, 9);
+  await click("fleetClose");
+  console.log("PASS: fleet SQL, full map, rectangle, vehicle change, manifest, print and large pasted list.");
+
   await nav("field");
   await text("frameNo", /09/);
   await text("moving", /496\s*\/\s*728/);

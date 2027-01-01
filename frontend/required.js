@@ -49,7 +49,7 @@ export function mountRequired(root, { load, snapshot, apply }) {
             aria-label="搜索设备或粘贴多个编号" aria-describedby="requiredHelp">
           <button id="requiredSearch">查询</button>
         </form>
-        <p id="requiredHelp">批量粘贴可用逗号、空格或换行分隔，最多 8 台。</p>
+        <p id="requiredHelp">8 台内可单车精确规划，更多设备可用<button id="requiredFleet" type="button">区域调度</button></p>
         <p id="requiredMessage" role="alert" hidden></p>
         <div id="requiredRows"></div>
         <div class="reqPager">
@@ -94,10 +94,10 @@ export function mountRequired(root, { load, snapshot, apply }) {
   function sync() {
     for (const checkbox of rows.querySelectorAll("input")) {
       checkbox.checked = selected.has(checkbox.value);
-      checkbox.disabled = selected.size === 8 && !checkbox.checked;
     }
+    keep.parentElement.hidden = task.stops.length === 2 || selected.size > 8;
     el("requiredClear").disabled = !selected.size;
-    label("requiredCount", "已选 " + selected.size + " 台 / 8 台");
+    label("requiredCount", "已选 " + selected.size + " 台");
   }
   function draw(targets, route) {
     const line = el("requiredLine");
@@ -162,6 +162,13 @@ export function mountRequired(root, { load, snapshot, apply }) {
     sync();
     draw([]);
     showVisits([...selected].map((id) => ({ id })));
+    if (selected.size > 8) {
+      submit.textContent = "自动分车";
+      submit.disabled = false;
+      label("requiredLength", "已选 " + selected.size + " 台，等待分车");
+      status.textContent = "可继续勾选。分车沿用当前半径与封路，使用各车预设起终点。";
+      return;
+    }
     if (!selected.size) {
       if (task.ids.length) {
         submit.textContent = "解除必查";
@@ -259,11 +266,18 @@ export function mountRequired(root, { load, snapshot, apply }) {
       rows.replaceChildren(retry);
     }
   }
+  function dispatch(ids) {
+    dialog.close();
+    const fleet = el("openFleet");
+    if (ids.length) fleet.dispatchEvent(new CustomEvent("fleetIds", { detail: { ids, radius: radius.value } }));
+    else fleet.click();
+  }
+  el("requiredFleet").onclick = () => dispatch([...selected]);
   function batch(ids) {
     const merged = new Set([...selected, ...ids]);
-    if (merged.size > 8) return warn("最多 8 台，本次未添加，请减少编号。");
     if (ids.some((id) => !/^[A-Z0-9_-]{1,64}$/.test(id)))
       return warn("编号仅支持字母、数字、短横线与下划线。");
+    if (merged.size > 8) return dispatch([...merged]);
     selected = merged;
     query.value = "";
     list();
@@ -309,7 +323,9 @@ export function mountRequired(root, { load, snapshot, apply }) {
     calculation?.abort();
   };
   submit.onclick = () => {
-    if (submit.disabled || (selected.size && !draft)) return;
+    if (submit.disabled) return;
+    if (selected.size > 8) return dispatch([...selected]);
+    if (selected.size && !draft) return;
     apply(draft?.targets ?? [], draft?.route ?? null, Number(radius.value), keep.checked);
     dialog.close();
   };
@@ -318,7 +334,6 @@ export function mountRequired(root, { load, snapshot, apply }) {
     available = reachableRoads(task);
     selected = new Set(task.ids);
     keep.checked = task.keepStops !== false;
-    keep.parentElement.hidden = task.stops.length === 2;
     label("requiredKeepText", "保留原有 " + (task.stops.length - 2) + " 个中间站");
     query.value = "";
     radius.value = String(task.radius);

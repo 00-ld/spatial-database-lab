@@ -94,7 +94,7 @@ function start() {
       queryCoverage,
       (params, signal) => queryCoverage(params, signal, true),
       async (path, params, signal) => {
-        if (!["/api/devices", "/api/patrol/targets"].includes(path))
+        if (!["/api/devices", "/api/patrol/targets", "/api/patrol/area"].includes(path))
           throw new Error("设备查询路径无效");
         const url = new URL(path, spatialOrigin);
         url.search = new URLSearchParams(params).toString();

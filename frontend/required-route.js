@@ -33,7 +33,7 @@ class Queue {
 
 // Project onto the oriented polyline only to place the visit in travel order.
 // SQL's full precision STDistance determines eligibility and reported distance.
-function visitPosition(points, first, target) {
+export function visitPosition(points, first, target) {
   if (!Number.isFinite(target.x) || !Number.isFinite(target.y))
     return points[first].meters;
   let closest = Infinity, atMeters = points[first].meters;

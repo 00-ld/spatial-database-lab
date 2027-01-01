@@ -1,0 +1,121 @@
+// Build the manifest from the exact selection used to draw the map. Never
+// export a partial response as a complete list or give one job to two drivers.
+export function manifest({ ids, bounds, radius, vehicles, blocked, speed, targets, routes, unassigned }) {
+  const selected = new Set(ids ?? targets.map((device) => device.id));
+  const remaining = new Set(selected);
+  const devices = new Map(targets.map((device) => [device.id, device]));
+  const closed = new Set(blocked);
+  const location = (id) => {
+    const device = devices.get(id);
+    return device ? { x: device.x, y: device.y, kind: device.kind } : {};
+  };
+  const invalid = () => { throw new Error("设备清单和路线不一致，请重新规划"); };
+  const sheets = routes.map((route) => {
+    const roads = route.legs.flatMap((leg) => leg.roads);
+    if (roads.some((road) => closed.has(road))) invalid();
+    const used = new Set(roads.map((road) => Number(road.slice(2))));
+    const visits = route.visits.map((visit) => {
+      const device = devices.get(visit.id);
+      if (!remaining.delete(visit.id) || !used.has(visit.road) ||
+          !device?.roads.some((r) => r.road === visit.road && r.meters <= radius)) invalid();
+      return { ...visit, ...location(visit.id) };
+    });
+    return { ...route, visits, drivingSeconds: Math.round(3.6 * route.meters / speed) };
+  });
+  const pending = unassigned.map((item) => {
+    if (!remaining.delete(item.id)) invalid();
+    return { ...item, ...location(item.id) };
+  });
+  if (remaining.size) invalid();
+  return {
+    coordinateFrame: "MODEL_ALGORITHM_METERS", selection: ids ? "ids" : "rectangle",
+    bounds: ids ? null : bounds, radiusMeters: radius, speedKmh: speed,
+    vehicles, blocked: [...closed], complete: !pending.length,
+    total: selected.size, assigned: selected.size - pending.length,
+    totalMeters: sheets.reduce((sum, r) => sum + r.meters, 0),
+    routes: sheets, unassigned: pending,
+  };
+}
+
+export function exportPlan(plan) {
+  const data = manifest(plan);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  link.download = "区域巡检调度单" + (data.complete ? "" : "-含待安排设备") + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+const roadNo = (road) => "R" + String(road).padStart(2, "0");
+const fmt = (value) => Math.round(value).toLocaleString("zh-CN");
+const printCSS = `
+  @page { size: A4; margin: 14mm; }
+  body { font: 14px/1.55 "Microsoft YaHei",sans-serif; color:#173731; margin:0 auto; max-width:185mm; }
+  button { background:#056859; color:white; border:none; font:inherit; padding:8px 24px; border-radius:5px; cursor:pointer; }
+  nav { padding:10px 0; position:sticky; top:0; background:white; border-bottom:1px solid #a5bcba; }
+  h1 { font-size:21px; margin:16px 0 8px; }
+  p { margin:7px 0; }
+  .alert { color:#993500; font-weight:600; }
+  section { margin-bottom:40px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:5px 6px; border-bottom:1px solid #abbfbb; text-align:left; overflow-wrap:anywhere; }
+  th { border-top:2px solid #175d51; }
+  tr { break-inside:avoid; }
+  @media print { nav { display:none; } section { margin:0; } section+section { break-before:page; } }
+`;
+
+// Render user-supplied IDs as text. The preview is printable even after
+// the dispatch dialog has been closed or a different area has been selected.
+export function printPlan(plan, nameOf) {
+  const data = manifest(plan);
+  const preview = window.open("", "_blank");
+  if (!preview) return window.alert("请允许打开打印预览窗口后重试。");
+  preview.opener = null;
+  const doc = preview.document;
+  doc.title = "区域巡检调度单";
+  doc.documentElement.lang = "zh-CN";
+  function add(parent, tag, text) {
+    const element = doc.createElement(tag);
+    if (text != null) element.textContent = text;
+    parent.append(element);
+    return element;
+  }
+  add(doc.head, "style", printCSS);
+  const nav = add(doc.body, "nav");
+  add(nav, "button", "打印调度单").onclick = () => preview.print();
+  nav.append("　各车分开打印，可在打印窗口选择页码。");
+  const note = "选中 " + data.total + " 台，已分配 " + data.assigned + " 台，待安排 " + data.unassigned.length + " 台";
+  const sheet = (title) => {
+    const section = add(doc.body, "section");
+    add(section, "h1", title);
+    const summary = add(section, "p", note + "　｜　覆盖半径 " + data.radiusMeters + " 米");
+    if (!data.complete) summary.className = "alert";
+    return section;
+  };
+  function table(parent, titles, rows) {
+    const grid = add(parent, "table");
+    const head = grid.createTHead().insertRow();
+    for (const title of titles) add(head, "th", title);
+    const body = grid.createTBody();
+    for (const values of rows) {
+      const row = body.insertRow();
+      for (const value of values) row.insertCell().textContent = value;
+    }
+  }
+  for (const route of data.routes) {
+    const page = sheet(route.id + " 号车　｜　巡检任务单");
+    add(page, "p", nameOf(route.start) + " → " + nameOf(route.end) + "　｜　" + route.visits.length + " 台　｜　" +
+      fmt(route.meters) + " 米　｜　行车约 " + (route.drivingSeconds / 60).toFixed(1) + " 分钟");
+    const roads = route.legs.flatMap((leg) => leg.roads.map((road) => roadNo(Number(road.slice(2)))));
+    add(page, "p", roads.join(" → "));
+    add(page, "p", "按 " + data.speedKmh + " 千米/小时估算，未计作业时间。经过设备附近后，请核实并记录检查结果。");
+    table(page, [route.id + " 号车", "设备编号", "路段", "距道路", "累计里程", "检查结果"],
+      route.visits.map((v, i) => [i + 1, v.id, roadNo(v.road), v.meters.toFixed(1) + " 米", fmt(v.atMeters) + " 米", ""]));
+    add(page, "p", "巡检人 __________________　　　　日期 ______________");
+  }
+  if (data.unassigned.length) {
+    const page = sheet("待安排设备　｜　需另行处理");
+    table(page, ["序号", "设备编号", "原因", "处理记录"],
+      data.unassigned.map((v, i) => [i + 1, v.id, v.reason, ""]));
+  }
+}

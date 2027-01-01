@@ -78,3 +78,5 @@
   .reqPager { justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   #requiredDialog #requiredApply { padding-inline: 16px; }
 }
+
+#requiredVisits { max-height: 215px; overflow: auto; }
