@@ -1,0 +1,17 @@
+[
+  {
+    "minutes": 3,
+    "historyCount": 1,
+    "serviceSeconds": 180
+  },
+  {
+    "minutes": 4,
+    "historyCount": 2,
+    "serviceSeconds": 210
+  },
+  {
+    "minutes": 15,
+    "historyCount": 3,
+    "serviceSeconds": 240
+  }
+]

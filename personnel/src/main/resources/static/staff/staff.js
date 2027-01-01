@@ -106,6 +106,16 @@ function start() {
         if (!response.ok) throw new Error("请核对设备编号，稍后重试");
         return response.json();
       },
+      async (record) => {
+        const response = await fetch(new URL("/api/patrol/history", spatialOrigin), {
+          method: "POST", redirect: "error", cache: "no-store",
+          headers: { token: session, "Content-Type": "application/json" },
+          body: JSON.stringify(record), signal: AbortSignal.timeout(15000),
+        });
+        checkResponse(response);
+        if (!response.ok) throw new Error("未能保存巡检记录");
+        return response.json();
+      },
     );
     function findDevices(scope, keyword = "") {
       const form = getForm("deviceFilters");

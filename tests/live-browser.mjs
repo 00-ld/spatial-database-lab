@@ -1,4 +1,5 @@
 // Invoked by live-portal.ps1 -Browser against two real, local services.
+import { checkField } from "./field-browser.mjs";
 import { recordDispatch } from "./recording.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -400,7 +401,6 @@ try {
   assert(!partial.complete && !partial.timing.onTime);
   await loc("fleetRadius").selectOption("50");
   await fleetReady(56, 56);
-  await chapter("end");
   await loc("fleetDeparture").fill(day + "T09:00");
   await page.locator('#fleetDialog[data-state="invalid"]').waitFor();
   assert(await loc("fleetExport").isDisabled());
@@ -417,6 +417,12 @@ try {
   await text("fleetFinish", /00:30:30/);
   const overnight = await fleetDownload();
   assert(overnight.timing.onTime && overnight.timing.finishSeconds === 3030);
+  if (process.env.PARK_ISOLATED_HISTORY === "1") {
+    await loc("fleetDeparture").fill(day + "T08:00");
+    await loc("fleetDeadline").fill(day + "T09:00");
+    await fleetReady(56, 56);
+    await checkField({page, spatial, loc, click, chapter, fleetReady, fleetDownload, day, snap, out, areaRows, fontData});
+  } else await chapter("end");
   await click("fleetAll");
   await fleetReady(1062, 847);
   const parkTimed = await fleetDownload();

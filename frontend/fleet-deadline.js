@@ -89,7 +89,7 @@ export function mountDeadline(el, compute, getPlan) {
       const input = document.createElement("input");
       row.dataset.id = input.dataset.id = label.textContent = target.id;
       const baseMinutes = minutes(baseline ?? target.defaultSeconds);
-      hint.textContent = (baseline ? "统一 " : "预估 ") + baseMinutes + " 分";
+      hint.textContent = (baseline ? "统一 " : target.historyCount ? "历史 " + target.historyCount + " 次 · " : "类型 ") + baseMinutes + " 分";
       input.type = "number";
       input.min = "0.1";
       input.max = "1440";
@@ -150,6 +150,7 @@ export function mountDeadline(el, compute, getPlan) {
     const adjusted = targets.map((t) => {
       if (overrides.has(t.id)) count++;
       return { ...t, defaultSeconds: t.serviceSeconds,
+        serviceSource: overrides.has(t.id) ? "device" : baseline ? "uniform" : t.historyCount ? "history" : "type",
         serviceSeconds: overrides.get(t.id) ?? baseline ?? t.serviceSeconds };
     });
     edit.textContent = count ? "单台设置 · " + count : "单台设置";

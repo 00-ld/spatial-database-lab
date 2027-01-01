@@ -259,3 +259,64 @@
   #fleetEditor button { padding-inline: 8px; }
   #fleetDurations label { grid-template-columns: 1fr auto 72px; gap: 6px; }
 }
+
+#fleetConfig .fieldToggle { color: var(--action-dark); font-weight: 600; cursor: pointer; }
+#fleetConfig #fleetField { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--action); }
+#fleetFieldBar, #fleetFieldBar label, #recordForm label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#fleetFieldBar { flex-wrap: wrap; gap: 7px 14px; margin-bottom: 10px; }
+#fleetFieldBar input, .fieldDialog input {
+  min-width: 0;
+  border: 1px solid #b7cec9;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--deep);
+  background: white;
+}
+#fleetFieldBar input { width: 70px; }
+#fleetFieldBar button { padding-inline: 10px; }
+#fleetRecord { margin-left: auto; }
+#fleetDialog.inProgress #fleetMap { cursor: default; touch-action: auto; }
+#fleetDialog.inProgress #fleetFieldBar { gap: 6px; }
+#fleetDialog.inProgress #fleetFieldBar input { width: 52px; }
+#fleetDialog.inProgress input:disabled { opacity: .75; }
+#fleetDialog.inProgress #fleetRoutes button::after { grid-row: 1 / 4; }
+#fleetChange { background: #e0efe9; color: var(--action-dark); padding: 8px 10px; border-radius: 7px; margin-bottom: 10px; font-weight: 600; }
+#fleetHistory { color: var(--action-dark); margin-top: 6px; }
+#fleetTransfers { background: #eff5f3; border-radius: 6px; margin-top: 8px; padding: 7px 10px; }
+#fleetTransfers summary { cursor: pointer; font-weight: 600; }
+#fleetTransfers span { display: inline-block; margin-right: 15px; padding: 4px 0; }
+#fleetLive, #liveApply, #recordSave { background: var(--action); color: white; font-weight: 600; }
+.fieldDialog {
+  color: var(--deep);
+  border: none;
+  border-radius: 12px;
+  width: min(460px, 95vw);
+  padding: 22px;
+  line-height: 1.65;
+}
+.fieldDialog::backdrop { background: #08261f80; }
+.fieldDialog p, .liveGrid span { color: var(--subdued); }
+#recordForm label { margin: 10px 0; gap: 20px; }
+#recordForm input { flex: 1; }
+#recordHint, #liveHint { color: var(--action-dark); background: #eff7f4; padding: 8px 10px; margin: 12px 0; border-radius: 5px; }
+.liveGrid { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 14px; align-items: center; }
+#liveRows .liveGrid { padding: 7px 0; border-bottom: 1px solid var(--line); }
+#fleetDialog.fieldMode .fleetTools { margin-bottom: 9px; }
+#fleetDialog.fieldMode #fleetLegend { margin: 7px 0; }
+@media (max-width: 1090px) {
+  #fleetConfig { gap: 8px; }
+  #fleetFieldBar { gap: 6px; }
+}
+@media (max-width: 670px) {
+  #fleetConfig .fieldToggle { grid-column: 1 / -1; }
+  #fleetFieldBar input { width: 60px; padding: 5px; }
+  #fleetFieldBar { font-size: 12px; }
+  #fleetRecord { margin-left: 0; }
+  .fieldDialog { padding: 15px; }
+  .liveGrid { gap: 6px; }
+}

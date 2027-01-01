@@ -121,13 +121,14 @@ try {
     if ($CheckCoverage) {
         & (Join-Path $PSScriptRoot 'tests/coverage.ps1') -Connection $connection
         & (Join-Path $PSScriptRoot 'tests/area.ps1') -Connection $connection -OutDir $outDir
+        & (Join-Path $PSScriptRoot 'tests/history.ps1') -Connection $connection -OutDir $outDir
         & (Join-Path $PSScriptRoot 'tests/targets.ps1') -Connection $connection -OutDir $outDir
     }
     if ($BenchmarkBaseline) {
         & (Join-Path $PSScriptRoot 'tests/measure.ps1') -Connection $connection -Baseline $BenchmarkBaseline -OutDir $outDir
     }
     if ($Web) {
-        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
+        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -CheckCoverage:$CheckCoverage -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
     }
 } finally {
     try {

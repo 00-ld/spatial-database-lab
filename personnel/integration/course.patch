@@ -1,14 +1,14 @@
 diff --git a/backend/server.ps1 b/backend/server.ps1
 --- a/backend/server.ps1
 +++ b/backend/server.ps1
-@@ -4,5 +4,5 @@
+@@ -5,5 +5,5 @@
      [int]$Port,
      [switch]$NoBrowser,
 -    [switch]$Portal,
 +    [switch]$OpenPark,
      [int]$SessionSeconds
  )
-@@ -15,5 +15,5 @@
+@@ -16,5 +16,5 @@
  $scheduleSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'schedule.sql'))
  $routeSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'route.sql'))
 -$entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#flow' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
@@ -26,10 +26,10 @@ diff --git a/run.ps1 b/run.ps1
 +    [switch]$OpenPark,
      [switch]$NoBrowser,
      [ValidateRange(1024,65535)][int]$Port = 8765,
-@@ -126,5 +126,5 @@
+@@ -127,5 +127,5 @@
      }
      if ($Web) {
--        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
-+        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -Port $Port -OpenPark:$OpenPark -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
+-        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -CheckCoverage:$CheckCoverage -Port $Port -Portal:$Portal -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
++        & (Join-Path $PSScriptRoot 'backend/server.ps1') -Connection $connection -CheckCoverage:$CheckCoverage -Port $Port -OpenPark:$OpenPark -NoBrowser:$NoBrowser -SessionSeconds $SessionSeconds
      }
  } finally {

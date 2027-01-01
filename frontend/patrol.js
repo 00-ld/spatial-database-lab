@@ -63,6 +63,7 @@ export async function mountPatrol(
   queryCoverage,
   querySchedule,
   loadDevices,
+  saveRecord,
 ) {
   const el = (id) => root.getElementById(id);
   const network = buildNetwork(await requestRoads());
@@ -100,7 +101,7 @@ export async function mountPatrol(
     status(visit.id + " · 距路段 " + visit.meters.toFixed(1) + " 米");
   }
   mountFleet(root, {
-    network, load: loadDevices, exportPlan,
+    network, load: loadDevices, saveRecord, exportPlan,
     printPlan: (plan) => printPlan(plan, nameOf),
     snapshot() {
       pause();

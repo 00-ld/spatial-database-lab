@@ -1,0 +1,194 @@
+{
+  "fullMap": {
+    "directMedianMs": 150.1818,
+    "directP95Ms": 152.0487,
+    "directMilliseconds": [
+      149.9305,
+      150.7208,
+      149.25230000000002,
+      149.9197,
+      152.0487,
+      151.75220000000002,
+      151.08960000000002,
+      152.0242,
+      149.3089,
+      148.97570000000002,
+      151.321,
+      149.2311,
+      150.1818,
+      159.3552,
+      149.0755,
+      150.2396,
+      151.9605,
+      148.6553,
+      150.5234,
+      149.8342,
+      149.6373
+    ],
+    "buildMs": 170.5668,
+    "devices": 1062,
+    "radiusMeters": 50,
+    "records": 22302,
+    "perDevice": 21,
+    "serviceSeconds": 111,
+    "warmups": 3,
+    "milliseconds": [
+      19.8171,
+      20.0023,
+      20.5627,
+      19.9828,
+      19.9997,
+      19.9589,
+      21.159100000000002,
+      69.2855,
+      20.058400000000002,
+      19.8209,
+      19.848100000000002,
+      19.592200000000002,
+      20.1869,
+      19.9177,
+      19.999000000000002,
+      20.026300000000003,
+      20.0894,
+      20.1206,
+      19.6106,
+      19.9127,
+      20.140800000000002
+    ],
+    "medianMs": 19.9997,
+    "p95Ms": 21.159100000000002,
+    "bytes": 237552
+  },
+  "source": "isolated SQL Server test inputs, not field observations",
+  "initial": [
+    {
+      "id": "TK-513H",
+      "kind": "fixed-gas-high",
+      "x": 688.2119999999995,
+      "y": 128.4849999998696,
+      "serviceSeconds": 120,
+      "roads": [
+        {
+          "road": 39,
+          "meters": 18.03800000000047
+        }
+      ]
+    },
+    {
+      "id": "TK-513L",
+      "kind": "fixed-gas-low",
+      "x": 688.2119999999995,
+      "y": 128.4849999998696,
+      "serviceSeconds": 120,
+      "roads": [
+        {
+          "road": 39,
+          "meters": 18.03800000000047
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "TK-513L": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121
+    ],
+    "TK-513H": [
+      150,
+      180,
+      3600
+    ]
+  },
+  "afterRetry": {
+    "id": "TK-513H",
+    "serviceSeconds": 150,
+    "historyCount": 1
+  },
+  "conflictingEventRejected": true,
+  "invalidSecondsAndUnknownDeviceRejected": true,
+  "twoSampleEstimate": {
+    "id": "TK-513H",
+    "serviceSeconds": 165,
+    "historyCount": 2
+  },
+  "afterOutlier": [
+    {
+      "id": "TK-513H",
+      "kind": "fixed-gas-high",
+      "x": 688.2119999999995,
+      "y": 128.4849999998696,
+      "serviceSeconds": 180,
+      "historyCount": 3,
+      "roads": [
+        {
+          "road": 39,
+          "meters": 18.03800000000047
+        }
+      ]
+    },
+    {
+      "id": "TK-513L",
+      "kind": "fixed-gas-low",
+      "x": 688.2119999999995,
+      "y": 128.4849999998696,
+      "serviceSeconds": 120,
+      "roads": [
+        {
+          "road": 39,
+          "meters": 18.03800000000047
+        }
+      ]
+    }
+  ],
+  "restoredRows": 25,
+  "restored": [
+    {
+      "id": "TK-513H",
+      "kind": "fixed-gas-high",
+      "x": 688.2119999999995,
+      "y": 128.4849999998696,
+      "serviceSeconds": 180,
+      "historyCount": 3,
+      "roads": [
+        {
+          "road": 39,
+          "meters": 18.03800000000047
+        }
+      ]
+    },
+    {
+      "id": "TK-513L",
+      "kind": "fixed-gas-low",
+      "x": 688.2119999999995,
+      "y": 128.4849999998696,
+      "serviceSeconds": 111,
+      "historyCount": 21,
+      "roads": [
+        {
+          "road": 39,
+          "meters": 18.03800000000047
+        }
+      ]
+    }
+  ]
+}

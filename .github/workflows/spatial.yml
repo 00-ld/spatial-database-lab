@@ -21,6 +21,7 @@ jobs:
           persist-credentials: false
       - name: Run SQL Server, MySQL, Java and authenticated API checks
         env:
+          PARK_ISOLATED_HISTORY: '1'
           PARK_CAPTURE: ${{ inputs.record && '1' || '0' }}
         run: |
           $env:JAVA_HOME=$env:JAVA_HOME_21_X64

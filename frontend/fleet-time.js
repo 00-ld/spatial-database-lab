@@ -1,3 +1,4 @@
+import { fieldCosts, replan } from "./fleet-adjust.js";
 import { fleetProblem, insertion, routeFor, followRoads } from "./fleet-route.js";
 
 const byId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -181,7 +182,8 @@ function rank(a, b) {
  * solver reports exactness only for its own fixed assignment of devices.
  * All times are elapsed seconds from the common departure, including return.
  */
-export function recommendFleet(network, vehicles, blocked, targets, { speed, budgetSeconds }) {
+export function recommendFleet(network, vehicles, blocked, targets, settings) {
+  const { speed, budgetSeconds, parkingSeconds = 0, walkSpeed = 0, live } = settings;
   if (!Number.isFinite(speed) || speed <= 0 || !Number.isSafeInteger(budgetSeconds) || budgetSeconds < 0)
     throw new Error("请核对车速和截止时间");
   const { fleet, costs, jobs, unassigned } = fleetProblem(network, vehicles, blocked, targets);
@@ -190,6 +192,15 @@ export function recommendFleet(network, vehicles, blocked, targets, { speed, bud
     if (!Number.isInteger(serviceSeconds) || serviceSeconds < 1 || serviceSeconds > 86400)
       throw new Error("请核对设备检查时长");
     service.set(id, serviceSeconds);
+  }
+  const field = live || parkingSeconds !== 0 || walkSpeed !== 0 ? fieldCosts(network, targets, settings) : null;
+  if (live) return replan(field, live, fleet, blocked, jobs, unassigned, budgetSeconds);
+  // For insertion and exchange use the cheapest reachable parking/foot cost.
+  // Score every resulting plan again at the actual stops on its driven roads.
+  if (field) for (const job of jobs) {
+    const overhead = Math.min(...job.target.roads.filter((r) =>
+      job.options.some((arc) => Number(arc.id.slice(2)) === r.road)).map((r) => field.overhead(r.meters)));
+    job.target = { ...job.target, serviceSeconds: job.target.serviceSeconds + overhead };
   }
   if (!jobs.length) return {
     routes: [], unassigned, options: [], onTime: false, finishSeconds: 0, spreadSeconds: 0,
@@ -215,10 +226,11 @@ export function recommendFleet(network, vehicles, blocked, targets, { speed, bud
       if (length) balance(split.cars, speed, length);
       let routes = split.cars.map((c) => routeFor(network, c, blocked, costs));
       if (!length) routes = balanceAlongRoutes(network, split.cars, speed, routes);
+      if (field) routes = field.adjust(routes).routes;
       const count = routes.length;
       const issueCount = split.unassigned.length + unassigned.length;
       const result = metrics(
-        routes.map((r, i) => seconds(r.meters, speed) + split.cars[i].work),
+        routes.map((r, i) => field ? r.finishSeconds : seconds(r.meters, speed) + split.cars[i].work),
         routes.reduce((sum, r) => sum + r.meters, 0),
       );
       const option = {
@@ -236,7 +248,7 @@ export function recommendFleet(network, vehicles, blocked, targets, { speed, bud
   const best = plans.reduce((a, b) => rank(a.option, b.option) <= 0 ? a : b);
   const { onTime, finishSeconds, spreadSeconds } = best.option;
   return {
-    routes: best.routes.map((r) => schedule(r, speed, service)),
+    routes: field ? best.routes : best.routes.map((r) => schedule(r, speed, service)),
     unassigned: [...unassigned, ...best.missing].sort(byId),
     options: plans.map((p) => p.option),
     onTime, finishSeconds, spreadSeconds,

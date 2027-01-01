@@ -1,0 +1,2482 @@
+{
+  "coordinateFrame": "MODEL_ALGORITHM_METERS",
+  "selection": "rectangle",
+  "bounds": {
+    "xmin": 500,
+    "ymin": 100,
+    "xmax": 700,
+    "ymax": 220
+  },
+  "radiusMeters": 50,
+  "speedKmh": 10,
+  "vehicles": [
+    {
+      "id": "01",
+      "start": "n-015",
+      "end": "n-017"
+    },
+    {
+      "id": "02",
+      "start": "n-001",
+      "end": "n-008"
+    },
+    {
+      "id": "03",
+      "start": "n-024",
+      "end": "n-024"
+    },
+    {
+      "id": "04",
+      "start": "n-008",
+      "end": "n-013"
+    }
+  ],
+  "blocked": [],
+  "complete": true,
+  "total": 56,
+  "assigned": 56,
+  "totalMeters": 6947.333954115162,
+  "routes": [
+    {
+      "id": "01",
+      "start": "n-015",
+      "end": "n-017",
+      "meters": 1699,
+      "points": [
+        {
+          "id": "n-015",
+          "x": 8.25,
+          "y": 220.25,
+          "meters": 0
+        },
+        {
+          "x": 8.25,
+          "y": 389.25,
+          "meters": 169
+        },
+        {
+          "x": 13.75,
+          "y": 389.25,
+          "meters": 174.5
+        },
+        {
+          "x": 13.75,
+          "y": 388.75,
+          "meters": 175
+        },
+        {
+          "x": 14.25,
+          "y": 388.75,
+          "meters": 175.5
+        },
+        {
+          "x": 14.25,
+          "y": 388.25,
+          "meters": 176
+        },
+        {
+          "x": 33.25,
+          "y": 388.25,
+          "meters": 195
+        },
+        {
+          "x": 33.25,
+          "y": 387.75,
+          "meters": 195.5
+        },
+        {
+          "x": 38.75,
+          "y": 387.75,
+          "meters": 201
+        },
+        {
+          "x": 38.75,
+          "y": 389.25,
+          "meters": 202.5
+        },
+        {
+          "x": 60.75,
+          "y": 389.25,
+          "meters": 224.5
+        },
+        {
+          "x": 60.75,
+          "y": 389.75,
+          "meters": 225
+        },
+        {
+          "x": 71.75,
+          "y": 389.75,
+          "meters": 236
+        },
+        {
+          "x": 71.75,
+          "y": 389.25,
+          "meters": 236.5
+        },
+        {
+          "x": 174.75,
+          "y": 389.25,
+          "meters": 339.5
+        },
+        {
+          "x": 174.75,
+          "y": 389.75,
+          "meters": 340
+        },
+        {
+          "x": 185.75,
+          "y": 389.75,
+          "meters": 351
+        },
+        {
+          "x": 185.75,
+          "y": 389.25,
+          "meters": 351.5
+        },
+        {
+          "x": 191.25,
+          "y": 389.25,
+          "meters": 357
+        },
+        {
+          "x": 191.25,
+          "y": 388.75,
+          "meters": 357.5
+        },
+        {
+          "x": 207.75,
+          "y": 388.75,
+          "meters": 374
+        },
+        {
+          "x": 207.75,
+          "y": 388.25,
+          "meters": 374.5
+        },
+        {
+          "x": 208.75,
+          "y": 388.25,
+          "meters": 375.5
+        },
+        {
+          "x": 208.75,
+          "y": 387.75,
+          "meters": 376
+        },
+        {
+          "x": 210.25,
+          "y": 387.75,
+          "meters": 377.5
+        },
+        {
+          "x": 210.25,
+          "y": 388.25,
+          "meters": 378
+        },
+        {
+          "x": 235.25,
+          "y": 388.25,
+          "meters": 403
+        },
+        {
+          "x": 235.25,
+          "y": 387.75,
+          "meters": 403.5
+        },
+        {
+          "x": 292.75,
+          "y": 387.75,
+          "meters": 461
+        },
+        {
+          "x": 292.75,
+          "y": 389.25,
+          "meters": 462.5
+        },
+        {
+          "x": 348.25,
+          "y": 389.25,
+          "meters": 518
+        },
+        {
+          "x": 518.25,
+          "y": 389.25,
+          "meters": 688
+        },
+        {
+          "x": 518.25,
+          "y": 383.75,
+          "meters": 693.5
+        },
+        {
+          "x": 517.75,
+          "y": 383.75,
+          "meters": 694
+        },
+        {
+          "x": 517.75,
+          "y": 360.75,
+          "meters": 717
+        },
+        {
+          "x": 517.25,
+          "y": 360.75,
+          "meters": 717.5
+        },
+        {
+          "x": 517.25,
+          "y": 307.25,
+          "meters": 771
+        },
+        {
+          "x": 517.25,
+          "y": 252.25,
+          "meters": 826
+        },
+        {
+          "x": 516.75,
+          "y": 252.25,
+          "meters": 826.5
+        },
+        {
+          "x": 516.75,
+          "y": 228.25,
+          "meters": 850.5
+        },
+        {
+          "x": 517.25,
+          "y": 228.25,
+          "meters": 851
+        },
+        {
+          "x": 517.25,
+          "y": 227.75,
+          "meters": 851.5
+        },
+        {
+          "x": 518.25,
+          "y": 227.75,
+          "meters": 852.5
+        },
+        {
+          "x": 518.25,
+          "y": 220.25,
+          "meters": 860
+        },
+        {
+          "x": 617.25,
+          "y": 220.25,
+          "meters": 959
+        },
+        {
+          "x": 617.25,
+          "y": 38.25,
+          "meters": 1141
+        },
+        {
+          "x": 706.25,
+          "y": 38.25,
+          "meters": 1230
+        },
+        {
+          "x": 706.25,
+          "y": 220.25,
+          "meters": 1412
+        },
+        {
+          "x": 706.25,
+          "y": 219.25,
+          "meters": 1413
+        },
+        {
+          "x": 712.25,
+          "y": 219.25,
+          "meters": 1419
+        },
+        {
+          "x": 712.25,
+          "y": 220.25,
+          "meters": 1420
+        },
+        {
+          "x": 767.25,
+          "y": 220.25,
+          "meters": 1475
+        },
+        {
+          "x": 767.25,
+          "y": 217.75,
+          "meters": 1477.5
+        },
+        {
+          "x": 767.75,
+          "y": 217.75,
+          "meters": 1478
+        },
+        {
+          "x": 767.75,
+          "y": 217.25,
+          "meters": 1478.5
+        },
+        {
+          "x": 773.25,
+          "y": 217.25,
+          "meters": 1484
+        },
+        {
+          "x": 773.25,
+          "y": 217.75,
+          "meters": 1484.5
+        },
+        {
+          "x": 773.75,
+          "y": 217.75,
+          "meters": 1485
+        },
+        {
+          "x": 773.75,
+          "y": 220.25,
+          "meters": 1487.5
+        },
+        {
+          "x": 957.25,
+          "y": 220.25,
+          "meters": 1671
+        },
+        {
+          "x": 957.25,
+          "y": 218.75,
+          "meters": 1672.5
+        },
+        {
+          "x": 957.75,
+          "y": 218.75,
+          "meters": 1673
+        },
+        {
+          "x": 957.75,
+          "y": 218.25,
+          "meters": 1673.5
+        },
+        {
+          "x": 960.75,
+          "y": 218.25,
+          "meters": 1676.5
+        },
+        {
+          "x": 960.75,
+          "y": 219.25,
+          "meters": 1677.5
+        },
+        {
+          "x": 961.25,
+          "y": 219.25,
+          "meters": 1678
+        },
+        {
+          "x": 961.25,
+          "y": 220.25,
+          "meters": 1679
+        },
+        {
+          "x": 981.25,
+          "y": 220.25,
+          "meters": 1699
+        }
+      ],
+      "legs": [
+        {
+          "from": "n-015",
+          "to": "n-017",
+          "roads": [
+            "e-013",
+            "e-023",
+            "e-024",
+            "e-033",
+            "e-032",
+            "e-020",
+            "e-035",
+            "e-003",
+            "e-039",
+            "e-022"
+          ],
+          "meters": 1699,
+          "arrival": 1699
+        }
+      ],
+      "visits": [
+        {
+          "id": "IR-TK-005",
+          "road": 20,
+          "meters": 20.73799999989569,
+          "atMeters": 909.7019999999902,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 33,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 327,
+          "finishSeconds": 570,
+          "x": 567.9519999999902,
+          "y": 199.5120000001043,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "TK-005H",
+          "road": 20,
+          "meters": 20.73799999989569,
+          "atMeters": 909.7019999999902,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 33,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 570,
+          "finishSeconds": 753,
+          "x": 567.9519999999902,
+          "y": 199.5120000001043,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-TK-413",
+          "road": 35,
+          "meters": 13.19199999998091,
+          "atMeters": 994.3740000003017,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 21,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 784,
+          "finishSeconds": 1015,
+          "x": 604.0580000000191,
+          "y": 184.8759999996983,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "TK-413L",
+          "road": 35,
+          "meters": 13.19199999998091,
+          "atMeters": 994.3740000003017,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 21,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1015,
+          "finishSeconds": 1186,
+          "x": 604.0580000000191,
+          "y": 184.8759999996983,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-411H",
+          "road": 35,
+          "meters": 12.61800000001676,
+          "atMeters": 1009.6230000001378,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 20,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1191,
+          "finishSeconds": 1361,
+          "x": 604.6319999999832,
+          "y": 169.6269999998622,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-EQ-002",
+          "road": 35,
+          "meters": 49.93400000000838,
+          "atMeters": 1012.0690000001341,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 80,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1362,
+          "finishSeconds": 1652,
+          "x": 567.3159999999916,
+          "y": 167.1809999998659,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "TK-006H",
+          "road": 35,
+          "meters": 39.57500000001164,
+          "atMeters": 1029.3969999998808,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 63,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1659,
+          "finishSeconds": 1872,
+          "x": 577.6749999999884,
+          "y": 149.8530000001192,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-499L",
+          "road": 35,
+          "meters": 24.67399999999907,
+          "atMeters": 1033.496999999974,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 39,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1873,
+          "finishSeconds": 2062,
+          "x": 641.9239999999991,
+          "y": 145.7530000000261,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-500H",
+          "road": 35,
+          "meters": 24.67399999999907,
+          "atMeters": 1040.7730000000447,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 39,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2065,
+          "finishSeconds": 2254,
+          "x": 641.9239999999991,
+          "y": 138.4769999999553,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-500L",
+          "road": 35,
+          "meters": 24.67399999999907,
+          "atMeters": 1040.7730000000447,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 39,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2254,
+          "finishSeconds": 2443,
+          "x": 641.9239999999991,
+          "y": 138.4769999999553,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-512L",
+          "road": 35,
+          "meters": 24.67399999999907,
+          "atMeters": 1049.8599999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 39,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2446,
+          "finishSeconds": 2635,
+          "x": 641.9239999999991,
+          "y": 129.3900000001304,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-513H",
+          "road": 39,
+          "meters": 18.03800000000047,
+          "atMeters": 1320.2349999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 29,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2732,
+          "finishSeconds": 2911,
+          "x": 688.2119999999995,
+          "y": 128.4849999998696,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-513L",
+          "road": 39,
+          "meters": 18.03800000000047,
+          "atMeters": 1320.2349999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 29,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2911,
+          "finishSeconds": 3090,
+          "x": 688.2119999999995,
+          "y": 128.4849999998696,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-515H",
+          "road": 39,
+          "meters": 17.96299999998882,
+          "atMeters": 1325.0290000000969,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 29,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 3092,
+          "finishSeconds": 3271,
+          "x": 688.2870000000112,
+          "y": 133.2790000000969,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-515L",
+          "road": 39,
+          "meters": 17.96299999998882,
+          "atMeters": 1325.0290000000969,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 29,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 3271,
+          "finishSeconds": 3450,
+          "x": 688.2870000000112,
+          "y": 133.2790000000969,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        }
+      ],
+      "exact": true,
+      "completed": 0,
+      "delaySeconds": 0,
+      "drivingSeconds": 612,
+      "parkingSeconds": 450,
+      "walkingSeconds": 543,
+      "serviceSeconds": 1980,
+      "finishSeconds": 3585
+    },
+    {
+      "id": "02",
+      "start": "n-001",
+      "end": "n-008",
+      "meters": 2067.3339541151618,
+      "points": [
+        {
+          "id": "n-001",
+          "x": 8.25,
+          "y": 38.25,
+          "meters": 0
+        },
+        {
+          "x": 335.25,
+          "y": 38.25,
+          "meters": 327
+        },
+        {
+          "x": 335.25,
+          "y": 39.25,
+          "meters": 328
+        },
+        {
+          "x": 336.25,
+          "y": 39.75,
+          "meters": 329.1180339887499
+        },
+        {
+          "x": 339.25,
+          "y": 39.75,
+          "meters": 332.1180339887499
+        },
+        {
+          "x": 340.25,
+          "y": 39.25,
+          "meters": 333.23606797749983
+        },
+        {
+          "x": 340.25,
+          "y": 38.25,
+          "meters": 334.23606797749983
+        },
+        {
+          "x": 348.25,
+          "y": 38.25,
+          "meters": 342.23606797749983
+        },
+        {
+          "x": 348.25,
+          "y": 55.75,
+          "meters": 359.73606797749983
+        },
+        {
+          "x": 346.75,
+          "y": 55.75,
+          "meters": 361.23606797749983
+        },
+        {
+          "x": 346.75,
+          "y": 56.25,
+          "meters": 361.73606797749983
+        },
+        {
+          "x": 346.25,
+          "y": 56.25,
+          "meters": 362.23606797749983
+        },
+        {
+          "x": 346.25,
+          "y": 56.75,
+          "meters": 362.73606797749983
+        },
+        {
+          "x": 345.75,
+          "y": 56.75,
+          "meters": 363.23606797749983
+        },
+        {
+          "x": 345.75,
+          "y": 87.25,
+          "meters": 393.73606797749983
+        },
+        {
+          "x": 346.25,
+          "y": 87.25,
+          "meters": 394.23606797749983
+        },
+        {
+          "x": 346.25,
+          "y": 185.75,
+          "meters": 492.73606797749983
+        },
+        {
+          "x": 346.75,
+          "y": 185.75,
+          "meters": 493.23606797749983
+        },
+        {
+          "x": 346.75,
+          "y": 218.75,
+          "meters": 526.2360679774998
+        },
+        {
+          "x": 347.25,
+          "y": 218.75,
+          "meters": 526.7360679774998
+        },
+        {
+          "x": 347.25,
+          "y": 219.25,
+          "meters": 527.2360679774998
+        },
+        {
+          "x": 348.25,
+          "y": 219.25,
+          "meters": 528.2360679774998
+        },
+        {
+          "x": 348.25,
+          "y": 220.25,
+          "meters": 529.2360679774998
+        },
+        {
+          "x": 380.25,
+          "y": 219.25,
+          "meters": 561.2516891646641
+        },
+        {
+          "x": 491.25,
+          "y": 218.75,
+          "meters": 672.2528152850778
+        },
+        {
+          "x": 493.25,
+          "y": 218.75,
+          "meters": 674.2528152850778
+        },
+        {
+          "x": 493.75,
+          "y": 220.25,
+          "meters": 675.833954115162
+        },
+        {
+          "x": 518.25,
+          "y": 220.25,
+          "meters": 700.333954115162
+        },
+        {
+          "x": 617.25,
+          "y": 220.25,
+          "meters": 799.333954115162
+        },
+        {
+          "x": 617.25,
+          "y": 38.25,
+          "meters": 981.333954115162
+        },
+        {
+          "x": 518.25,
+          "y": 38.25,
+          "meters": 1080.333954115162
+        },
+        {
+          "x": 518.25,
+          "y": 55.25,
+          "meters": 1097.333954115162
+        },
+        {
+          "x": 516.25,
+          "y": 55.25,
+          "meters": 1099.333954115162
+        },
+        {
+          "x": 516.25,
+          "y": 144.25,
+          "meters": 1188.333954115162
+        },
+        {
+          "x": 516.75,
+          "y": 144.25,
+          "meters": 1188.833954115162
+        },
+        {
+          "x": 516.75,
+          "y": 217.75,
+          "meters": 1262.333954115162
+        },
+        {
+          "x": 517.25,
+          "y": 217.75,
+          "meters": 1262.833954115162
+        },
+        {
+          "x": 517.25,
+          "y": 218.25,
+          "meters": 1263.333954115162
+        },
+        {
+          "x": 518.25,
+          "y": 218.25,
+          "meters": 1264.333954115162
+        },
+        {
+          "x": 518.25,
+          "y": 220.25,
+          "meters": 1266.333954115162
+        },
+        {
+          "x": 518.25,
+          "y": 227.75,
+          "meters": 1273.833954115162
+        },
+        {
+          "x": 517.25,
+          "y": 227.75,
+          "meters": 1274.833954115162
+        },
+        {
+          "x": 517.25,
+          "y": 228.25,
+          "meters": 1275.333954115162
+        },
+        {
+          "x": 516.75,
+          "y": 228.25,
+          "meters": 1275.833954115162
+        },
+        {
+          "x": 516.75,
+          "y": 252.25,
+          "meters": 1299.833954115162
+        },
+        {
+          "x": 517.25,
+          "y": 252.25,
+          "meters": 1300.333954115162
+        },
+        {
+          "x": 517.25,
+          "y": 307.25,
+          "meters": 1355.333954115162
+        },
+        {
+          "x": 517.25,
+          "y": 360.75,
+          "meters": 1408.833954115162
+        },
+        {
+          "x": 517.75,
+          "y": 360.75,
+          "meters": 1409.333954115162
+        },
+        {
+          "x": 517.75,
+          "y": 383.75,
+          "meters": 1432.333954115162
+        },
+        {
+          "x": 518.25,
+          "y": 383.75,
+          "meters": 1432.833954115162
+        },
+        {
+          "x": 518.25,
+          "y": 389.25,
+          "meters": 1438.333954115162
+        },
+        {
+          "x": 348.25,
+          "y": 389.25,
+          "meters": 1608.333954115162
+        },
+        {
+          "x": 348.25,
+          "y": 392.25,
+          "meters": 1611.333954115162
+        },
+        {
+          "x": 347.75,
+          "y": 392.25,
+          "meters": 1611.833954115162
+        },
+        {
+          "x": 347.75,
+          "y": 393.25,
+          "meters": 1612.833954115162
+        },
+        {
+          "x": 347.25,
+          "y": 393.25,
+          "meters": 1613.333954115162
+        },
+        {
+          "x": 347.25,
+          "y": 412.25,
+          "meters": 1632.333954115162
+        },
+        {
+          "x": 347.75,
+          "y": 412.25,
+          "meters": 1632.833954115162
+        },
+        {
+          "x": 347.75,
+          "y": 484.25,
+          "meters": 1704.833954115162
+        },
+        {
+          "x": 348.25,
+          "y": 484.25,
+          "meters": 1705.333954115162
+        },
+        {
+          "x": 348.25,
+          "y": 506.25,
+          "meters": 1727.333954115162
+        },
+        {
+          "x": 8.25,
+          "y": 506.25,
+          "meters": 2067.3339541151618
+        }
+      ],
+      "legs": [
+        {
+          "from": "n-001",
+          "to": "n-008",
+          "roads": [
+            "e-001",
+            "e-028",
+            "e-019",
+            "e-020",
+            "e-035",
+            "e-002",
+            "e-031",
+            "e-032",
+            "e-033",
+            "e-024",
+            "e-030",
+            "e-006"
+          ],
+          "meters": 2067.3339541151618,
+          "arrival": 2067.3339541151618
+        }
+      ],
+      "visits": [
+        {
+          "id": "TK-007L",
+          "road": 20,
+          "meters": 37.96299999998882,
+          "atMeters": 750.0329541151843,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 61,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 270,
+          "finishSeconds": 481,
+          "x": 567.9490000000224,
+          "y": 182.2870000000112,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-005L",
+          "road": 20,
+          "meters": 20.73799999989569,
+          "atMeters": 750.0359541151522,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 33,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 481,
+          "finishSeconds": 664,
+          "x": 567.9519999999902,
+          "y": 199.5120000001043,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "EQ-002H",
+          "road": 35,
+          "meters": 49.93400000000838,
+          "atMeters": 852.4029541152961,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 80,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 701,
+          "finishSeconds": 931,
+          "x": 567.3159999999916,
+          "y": 167.1809999998659,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-412L",
+          "road": 35,
+          "meters": 12.61800000001676,
+          "atMeters": 864.8909541151918,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 20,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 935,
+          "finishSeconds": 1105,
+          "x": 604.6319999999832,
+          "y": 154.6929999999702,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-006L",
+          "road": 35,
+          "meters": 39.57500000001164,
+          "atMeters": 869.7309541150428,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 63,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1107,
+          "finishSeconds": 1320,
+          "x": 577.6749999999884,
+          "y": 149.8530000001192,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-501H",
+          "road": 35,
+          "meters": 38.79999999998836,
+          "atMeters": 881.1069541152067,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1324,
+          "finishSeconds": 1536,
+          "x": 656.0499999999884,
+          "y": 138.4769999999553,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-503L",
+          "road": 35,
+          "meters": 38.79999999998836,
+          "atMeters": 890.1939541150316,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1539,
+          "finishSeconds": 1751,
+          "x": 656.0499999999884,
+          "y": 129.3900000001304,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-514L",
+          "road": 35,
+          "meters": 31.74300000001676,
+          "atMeters": 890.1939541150316,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 51,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1751,
+          "finishSeconds": 1952,
+          "x": 648.9930000000168,
+          "y": 129.3900000001304,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-002L",
+          "road": 35,
+          "meters": 38.46899999998277,
+          "atMeters": 918.9439541150316,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1963,
+          "finishSeconds": 2175,
+          "x": 578.7810000000172,
+          "y": 100.6400000001304,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-TK-009",
+          "road": 31,
+          "meters": 30.22399999998743,
+          "atMeters": 1176.958954115162,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 48,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2268,
+          "finishSeconds": 2526,
+          "x": 546.4739999999874,
+          "y": 132.875,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "IR-TK-012",
+          "road": 31,
+          "meters": 48.57799999997951,
+          "atMeters": 1201.0989541152924,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 78,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2534,
+          "finishSeconds": 2822,
+          "x": 565.3279999999795,
+          "y": 156.5150000001304,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "TK-012L",
+          "road": 31,
+          "meters": 48.57799999997951,
+          "atMeters": 1201.0989541152924,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 78,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2822,
+          "finishSeconds": 3050,
+          "x": 565.3279999999795,
+          "y": 156.5150000001304,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-003L",
+          "road": 31,
+          "meters": 48.13800000003539,
+          "atMeters": 1212.0229541149422,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 77,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 3054,
+          "finishSeconds": 3281,
+          "x": 564.8880000000354,
+          "y": 167.4389999997802,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        }
+      ],
+      "exact": true,
+      "completed": 0,
+      "delaySeconds": 0,
+      "drivingSeconds": 744,
+      "parkingSeconds": 390,
+      "walkingSeconds": 775,
+      "serviceSeconds": 1680,
+      "finishSeconds": 3589
+    },
+    {
+      "id": "03",
+      "start": "n-024",
+      "end": "n-024",
+      "meters": 1250,
+      "points": [
+        {
+          "id": "n-024",
+          "x": 348.25,
+          "y": 389.25,
+          "meters": 0
+        },
+        {
+          "x": 518.25,
+          "y": 389.25,
+          "meters": 170
+        },
+        {
+          "x": 518.25,
+          "y": 383.75,
+          "meters": 175.5
+        },
+        {
+          "x": 517.75,
+          "y": 383.75,
+          "meters": 176
+        },
+        {
+          "x": 517.75,
+          "y": 360.75,
+          "meters": 199
+        },
+        {
+          "x": 517.25,
+          "y": 360.75,
+          "meters": 199.5
+        },
+        {
+          "x": 517.25,
+          "y": 307.25,
+          "meters": 253
+        },
+        {
+          "x": 517.25,
+          "y": 252.25,
+          "meters": 308
+        },
+        {
+          "x": 516.75,
+          "y": 252.25,
+          "meters": 308.5
+        },
+        {
+          "x": 516.75,
+          "y": 228.25,
+          "meters": 332.5
+        },
+        {
+          "x": 517.25,
+          "y": 228.25,
+          "meters": 333
+        },
+        {
+          "x": 517.25,
+          "y": 227.75,
+          "meters": 333.5
+        },
+        {
+          "x": 518.25,
+          "y": 227.75,
+          "meters": 334.5
+        },
+        {
+          "x": 518.25,
+          "y": 220.25,
+          "meters": 342
+        },
+        {
+          "x": 617.25,
+          "y": 220.25,
+          "meters": 441
+        },
+        {
+          "x": 617.25,
+          "y": 38.25,
+          "meters": 623
+        },
+        {
+          "x": 518.25,
+          "y": 38.25,
+          "meters": 722
+        },
+        {
+          "x": 518.25,
+          "y": 55.25,
+          "meters": 739
+        },
+        {
+          "x": 516.25,
+          "y": 55.25,
+          "meters": 741
+        },
+        {
+          "x": 516.25,
+          "y": 144.25,
+          "meters": 830
+        },
+        {
+          "x": 516.75,
+          "y": 144.25,
+          "meters": 830.5
+        },
+        {
+          "x": 516.75,
+          "y": 217.75,
+          "meters": 904
+        },
+        {
+          "x": 517.25,
+          "y": 217.75,
+          "meters": 904.5
+        },
+        {
+          "x": 517.25,
+          "y": 218.25,
+          "meters": 905
+        },
+        {
+          "x": 518.25,
+          "y": 218.25,
+          "meters": 906
+        },
+        {
+          "x": 518.25,
+          "y": 220.25,
+          "meters": 908
+        },
+        {
+          "x": 518.25,
+          "y": 227.75,
+          "meters": 915.5
+        },
+        {
+          "x": 517.25,
+          "y": 227.75,
+          "meters": 916.5
+        },
+        {
+          "x": 517.25,
+          "y": 228.25,
+          "meters": 917
+        },
+        {
+          "x": 516.75,
+          "y": 228.25,
+          "meters": 917.5
+        },
+        {
+          "x": 516.75,
+          "y": 252.25,
+          "meters": 941.5
+        },
+        {
+          "x": 517.25,
+          "y": 252.25,
+          "meters": 942
+        },
+        {
+          "x": 517.25,
+          "y": 307.25,
+          "meters": 997
+        },
+        {
+          "x": 517.25,
+          "y": 360.75,
+          "meters": 1050.5
+        },
+        {
+          "x": 517.75,
+          "y": 360.75,
+          "meters": 1051
+        },
+        {
+          "x": 517.75,
+          "y": 383.75,
+          "meters": 1074
+        },
+        {
+          "x": 518.25,
+          "y": 383.75,
+          "meters": 1074.5
+        },
+        {
+          "x": 518.25,
+          "y": 389.25,
+          "meters": 1080
+        },
+        {
+          "x": 348.25,
+          "y": 389.25,
+          "meters": 1250
+        }
+      ],
+      "legs": [
+        {
+          "from": "n-024",
+          "to": "n-024",
+          "roads": [
+            "e-024",
+            "e-033",
+            "e-032",
+            "e-020",
+            "e-035",
+            "e-002",
+            "e-031",
+            "e-032",
+            "e-033",
+            "e-024"
+          ],
+          "meters": 1250,
+          "arrival": 1250
+        }
+      ],
+      "visits": [
+        {
+          "id": "TK-413H",
+          "road": 35,
+          "meters": 13.19199999998091,
+          "atMeters": 476.3740000003017,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 21,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 171,
+          "finishSeconds": 342,
+          "x": 604.0580000000191,
+          "y": 184.8759999996983,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-TK-411",
+          "road": 35,
+          "meters": 12.61800000001676,
+          "atMeters": 491.62300000013784,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 20,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 348,
+          "finishSeconds": 578,
+          "x": 604.6319999999832,
+          "y": 169.6269999998622,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "TK-411L",
+          "road": 35,
+          "meters": 12.61800000001676,
+          "atMeters": 491.62300000013784,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 20,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 578,
+          "finishSeconds": 748,
+          "x": 604.6319999999832,
+          "y": 169.6269999998622,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-412H",
+          "road": 35,
+          "meters": 12.61800000001676,
+          "atMeters": 506.5570000000298,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 20,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 753,
+          "finishSeconds": 923,
+          "x": 604.6319999999832,
+          "y": 154.6929999999702,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-499H",
+          "road": 35,
+          "meters": 24.67399999999907,
+          "atMeters": 515.4969999999739,
+          "completed": false,
+          "serviceSeconds": 240,
+          "walkingSeconds": 39,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 927,
+          "finishSeconds": 1236,
+          "x": 641.9239999999991,
+          "y": 145.7530000000261,
+          "kind": "fixed-gas-high",
+          "serviceSource": "history",
+          "historyCount": 3,
+          "defaultSeconds": 240
+        },
+        {
+          "id": "TK-501L",
+          "road": 35,
+          "meters": 38.79999999998836,
+          "atMeters": 522.7730000000447,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1238,
+          "finishSeconds": 1450,
+          "x": 656.0499999999884,
+          "y": 138.4769999999553,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-503H",
+          "road": 35,
+          "meters": 38.79999999998836,
+          "atMeters": 531.8599999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1453,
+          "finishSeconds": 1665,
+          "x": 656.0499999999884,
+          "y": 129.3900000001304,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-514H",
+          "road": 35,
+          "meters": 31.74300000001676,
+          "atMeters": 531.8599999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 51,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1665,
+          "finishSeconds": 1866,
+          "x": 648.9930000000168,
+          "y": 129.3900000001304,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-002H",
+          "road": 35,
+          "meters": 38.46899999998277,
+          "atMeters": 560.6099999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1877,
+          "finishSeconds": 2089,
+          "x": 578.7810000000172,
+          "y": 100.6400000001304,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-009H",
+          "road": 31,
+          "meters": 30.22399999998743,
+          "atMeters": 818.625,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 48,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2182,
+          "finishSeconds": 2380,
+          "x": 546.4739999999874,
+          "y": 132.875,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-008H",
+          "road": 31,
+          "meters": 41.47899999999208,
+          "atMeters": 840.4320000000298,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 66,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2388,
+          "finishSeconds": 2604,
+          "x": 558.2289999999921,
+          "y": 154.1820000000298,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-008L",
+          "road": 31,
+          "meters": 41.47899999999208,
+          "atMeters": 840.4320000000298,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 66,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2604,
+          "finishSeconds": 2820,
+          "x": 558.2289999999921,
+          "y": 154.1820000000298,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-003H",
+          "road": 31,
+          "meters": 48.13800000003539,
+          "atMeters": 853.6889999997802,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 77,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2824,
+          "finishSeconds": 3051,
+          "x": 564.8880000000354,
+          "y": 167.4389999997802,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-004H",
+          "road": 31,
+          "meters": 28.65700000000652,
+          "atMeters": 871.1999999997206,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 46,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 3058,
+          "finishSeconds": 3254,
+          "x": 545.4070000000065,
+          "y": 184.9499999997206,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-004L",
+          "road": 31,
+          "meters": 28.65700000000652,
+          "atMeters": 871.1999999997206,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 46,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 3254,
+          "finishSeconds": 3450,
+          "x": 545.4070000000065,
+          "y": 184.9499999997206,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        }
+      ],
+      "exact": true,
+      "completed": 0,
+      "delaySeconds": 0,
+      "drivingSeconds": 450,
+      "parkingSeconds": 450,
+      "walkingSeconds": 706,
+      "serviceSeconds": 1980,
+      "finishSeconds": 3586
+    },
+    {
+      "id": "04",
+      "start": "n-008",
+      "end": "n-013",
+      "meters": 1931,
+      "points": [
+        {
+          "id": "n-008",
+          "x": 8.25,
+          "y": 506.25,
+          "meters": 0
+        },
+        {
+          "x": 348.25,
+          "y": 506.25,
+          "meters": 340
+        },
+        {
+          "x": 348.25,
+          "y": 484.25,
+          "meters": 362
+        },
+        {
+          "x": 347.75,
+          "y": 484.25,
+          "meters": 362.5
+        },
+        {
+          "x": 347.75,
+          "y": 412.25,
+          "meters": 434.5
+        },
+        {
+          "x": 347.25,
+          "y": 412.25,
+          "meters": 435
+        },
+        {
+          "x": 347.25,
+          "y": 393.25,
+          "meters": 454
+        },
+        {
+          "x": 347.75,
+          "y": 393.25,
+          "meters": 454.5
+        },
+        {
+          "x": 347.75,
+          "y": 392.25,
+          "meters": 455.5
+        },
+        {
+          "x": 348.25,
+          "y": 392.25,
+          "meters": 456
+        },
+        {
+          "x": 348.25,
+          "y": 389.25,
+          "meters": 459
+        },
+        {
+          "x": 518.25,
+          "y": 389.25,
+          "meters": 629
+        },
+        {
+          "x": 518.25,
+          "y": 383.75,
+          "meters": 634.5
+        },
+        {
+          "x": 517.75,
+          "y": 383.75,
+          "meters": 635
+        },
+        {
+          "x": 517.75,
+          "y": 360.75,
+          "meters": 658
+        },
+        {
+          "x": 517.25,
+          "y": 360.75,
+          "meters": 658.5
+        },
+        {
+          "x": 517.25,
+          "y": 307.25,
+          "meters": 712
+        },
+        {
+          "x": 517.25,
+          "y": 252.25,
+          "meters": 767
+        },
+        {
+          "x": 516.75,
+          "y": 252.25,
+          "meters": 767.5
+        },
+        {
+          "x": 516.75,
+          "y": 228.25,
+          "meters": 791.5
+        },
+        {
+          "x": 517.25,
+          "y": 228.25,
+          "meters": 792
+        },
+        {
+          "x": 517.25,
+          "y": 227.75,
+          "meters": 792.5
+        },
+        {
+          "x": 518.25,
+          "y": 227.75,
+          "meters": 793.5
+        },
+        {
+          "x": 518.25,
+          "y": 220.25,
+          "meters": 801
+        },
+        {
+          "x": 518.25,
+          "y": 218.25,
+          "meters": 803
+        },
+        {
+          "x": 517.25,
+          "y": 218.25,
+          "meters": 804
+        },
+        {
+          "x": 517.25,
+          "y": 217.75,
+          "meters": 804.5
+        },
+        {
+          "x": 516.75,
+          "y": 217.75,
+          "meters": 805
+        },
+        {
+          "x": 516.75,
+          "y": 144.25,
+          "meters": 878.5
+        },
+        {
+          "x": 516.25,
+          "y": 144.25,
+          "meters": 879
+        },
+        {
+          "x": 516.25,
+          "y": 55.25,
+          "meters": 968
+        },
+        {
+          "x": 518.25,
+          "y": 55.25,
+          "meters": 970
+        },
+        {
+          "x": 518.25,
+          "y": 38.25,
+          "meters": 987
+        },
+        {
+          "x": 617.25,
+          "y": 38.25,
+          "meters": 1086
+        },
+        {
+          "x": 617.25,
+          "y": 220.25,
+          "meters": 1268
+        },
+        {
+          "x": 631.25,
+          "y": 220.25,
+          "meters": 1282
+        },
+        {
+          "x": 631.25,
+          "y": 219.75,
+          "meters": 1282.5
+        },
+        {
+          "x": 680.25,
+          "y": 219.75,
+          "meters": 1331.5
+        },
+        {
+          "x": 680.25,
+          "y": 220.25,
+          "meters": 1332
+        },
+        {
+          "x": 706.25,
+          "y": 220.25,
+          "meters": 1358
+        },
+        {
+          "x": 706.25,
+          "y": 219.25,
+          "meters": 1359
+        },
+        {
+          "x": 712.25,
+          "y": 219.25,
+          "meters": 1365
+        },
+        {
+          "x": 712.25,
+          "y": 220.25,
+          "meters": 1366
+        },
+        {
+          "x": 767.25,
+          "y": 220.25,
+          "meters": 1421
+        },
+        {
+          "x": 767.25,
+          "y": 217.75,
+          "meters": 1423.5
+        },
+        {
+          "x": 767.75,
+          "y": 217.75,
+          "meters": 1424
+        },
+        {
+          "x": 767.75,
+          "y": 217.25,
+          "meters": 1424.5
+        },
+        {
+          "x": 773.25,
+          "y": 217.25,
+          "meters": 1430
+        },
+        {
+          "x": 773.25,
+          "y": 217.75,
+          "meters": 1430.5
+        },
+        {
+          "x": 773.75,
+          "y": 217.75,
+          "meters": 1431
+        },
+        {
+          "x": 773.75,
+          "y": 220.25,
+          "meters": 1433.5
+        },
+        {
+          "x": 957.25,
+          "y": 220.25,
+          "meters": 1617
+        },
+        {
+          "x": 957.25,
+          "y": 218.75,
+          "meters": 1618.5
+        },
+        {
+          "x": 957.75,
+          "y": 218.75,
+          "meters": 1619
+        },
+        {
+          "x": 957.75,
+          "y": 218.25,
+          "meters": 1619.5
+        },
+        {
+          "x": 960.75,
+          "y": 218.25,
+          "meters": 1622.5
+        },
+        {
+          "x": 960.75,
+          "y": 219.25,
+          "meters": 1623.5
+        },
+        {
+          "x": 961.25,
+          "y": 219.25,
+          "meters": 1624
+        },
+        {
+          "x": 961.25,
+          "y": 220.25,
+          "meters": 1625
+        },
+        {
+          "x": 981.25,
+          "y": 220.25,
+          "meters": 1645
+        },
+        {
+          "x": 981.25,
+          "y": 506.25,
+          "meters": 1931
+        }
+      ],
+      "legs": [
+        {
+          "from": "n-008",
+          "to": "n-013",
+          "roads": [
+            "e-006",
+            "e-030",
+            "e-024",
+            "e-033",
+            "e-032",
+            "e-031",
+            "e-002",
+            "e-035",
+            "e-021",
+            "e-022",
+            "e-016"
+          ],
+          "meters": 1931,
+          "arrival": 1931
+        }
+      ],
+      "visits": [
+        {
+          "id": "EQ-001L",
+          "road": 31,
+          "meters": 48.12099999998463,
+          "atMeters": 855.155999999959,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 77,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 308,
+          "finishSeconds": 535,
+          "x": 564.8709999999846,
+          "y": 167.594000000041,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-TK-003",
+          "road": 31,
+          "meters": 48.13800000003539,
+          "atMeters": 855.3110000002198,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 77,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 535,
+          "finishSeconds": 822,
+          "x": 564.8880000000354,
+          "y": 167.4389999997802,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "EQ-004L",
+          "road": 31,
+          "meters": 37.33100000000559,
+          "atMeters": 858.9440000001341,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 60,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 823,
+          "finishSeconds": 1033,
+          "x": 554.0810000000056,
+          "y": 163.8059999998659,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-012H",
+          "road": 31,
+          "meters": 48.57799999997951,
+          "atMeters": 866.2349999998696,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 78,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1036,
+          "finishSeconds": 1264,
+          "x": 565.3279999999795,
+          "y": 156.5150000001304,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "EQ-003L",
+          "road": 31,
+          "meters": 37.37300000002142,
+          "atMeters": 877.0109999999404,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 60,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1268,
+          "finishSeconds": 1478,
+          "x": 554.1230000000214,
+          "y": 145.7390000000596,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-009L",
+          "road": 31,
+          "meters": 30.22399999998743,
+          "atMeters": 890.375,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 48,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1483,
+          "finishSeconds": 1681,
+          "x": 546.4739999999874,
+          "y": 132.875,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-TK-002",
+          "road": 35,
+          "meters": 38.46899999998277,
+          "atMeters": 1148.3900000001304,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 62,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 1773,
+          "finishSeconds": 2045,
+          "x": 578.7810000000172,
+          "y": 100.6400000001304,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "TK-512H",
+          "road": 35,
+          "meters": 24.67399999999907,
+          "atMeters": 1177.1400000001304,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 39,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2056,
+          "finishSeconds": 2245,
+          "x": 641.9239999999991,
+          "y": 129.3900000001304,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-502H",
+          "road": 35,
+          "meters": 31.74300000001676,
+          "atMeters": 1186.2269999999553,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 51,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2248,
+          "finishSeconds": 2449,
+          "x": 648.9930000000168,
+          "y": 138.4769999999553,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-502L",
+          "road": 35,
+          "meters": 31.74300000001676,
+          "atMeters": 1186.2269999999553,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 51,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2449,
+          "finishSeconds": 2650,
+          "x": 648.9930000000168,
+          "y": 138.4769999999553,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "IR-TK-412",
+          "road": 35,
+          "meters": 12.61800000001676,
+          "atMeters": 1202.4429999999702,
+          "completed": false,
+          "serviceSeconds": 180,
+          "walkingSeconds": 20,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2656,
+          "finishSeconds": 2886,
+          "x": 604.6319999999832,
+          "y": 154.6929999999702,
+          "kind": "flame-thermal",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 180
+        },
+        {
+          "id": "EQ-002L",
+          "road": 35,
+          "meters": 49.93400000000838,
+          "atMeters": 1214.930999999866,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 80,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 2890,
+          "finishSeconds": 3120,
+          "x": 567.3159999999916,
+          "y": 167.1809999998659,
+          "kind": "fixed-gas-low",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        },
+        {
+          "id": "TK-007H",
+          "road": 35,
+          "meters": 49.30099999997765,
+          "atMeters": 1230.0370000000112,
+          "completed": false,
+          "serviceSeconds": 120,
+          "walkingSeconds": 79,
+          "parkingSeconds": 30,
+          "delaySeconds": 0,
+          "arrivalSeconds": 3126,
+          "finishSeconds": 3355,
+          "x": 567.9490000000224,
+          "y": 182.2870000000112,
+          "kind": "fixed-gas-high",
+          "serviceSource": "type",
+          "historyCount": 0,
+          "defaultSeconds": 120
+        }
+      ],
+      "exact": true,
+      "completed": 0,
+      "delaySeconds": 0,
+      "drivingSeconds": 695,
+      "parkingSeconds": 390,
+      "walkingSeconds": 782,
+      "serviceSeconds": 1740,
+      "finishSeconds": 3607
+    }
+  ],
+  "unassigned": [],
+  "timing": {
+    "departure": "2027-01-01T08:00",
+    "deadline": "2027-01-01T09:15",
+    "budgetSeconds": 4500,
+    "parkingSeconds": 30,
+    "walkSpeed": 4.5,
+    "finishSeconds": 3607,
+    "spreadSeconds": 22,
+    "onTime": true,
+    "options": [
+      {
+        "count": 1,
+        "ids": [
+          "03"
+        ],
+        "assigned": 56,
+        "finishSeconds": 12666,
+        "spreadSeconds": 0,
+        "meters": 1789,
+        "onTime": false
+      },
+      {
+        "count": 2,
+        "ids": [
+          "03",
+          "04"
+        ],
+        "assigned": 56,
+        "finishSeconds": 6624,
+        "spreadSeconds": 64,
+        "meters": 3533,
+        "onTime": false
+      },
+      {
+        "count": 3,
+        "ids": [
+          "01",
+          "03",
+          "04"
+        ],
+        "assigned": 56,
+        "finishSeconds": 4581,
+        "spreadSeconds": 46,
+        "meters": 4880,
+        "onTime": false
+      },
+      {
+        "count": 4,
+        "ids": [
+          "01",
+          "02",
+          "03",
+          "04"
+        ],
+        "assigned": 56,
+        "finishSeconds": 3607,
+        "spreadSeconds": 22,
+        "meters": 6947.333954115162,
+        "onTime": true
+      }
+    ]
+  }
+}

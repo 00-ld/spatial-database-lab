@@ -1,6 +1,7 @@
 #requires -Version 5.1
 param(
     [Parameter(Mandatory)][System.Data.SqlClient.SqlConnection]$Connection,
+    [switch]$CheckCoverage,
     [int]$Port,
     [switch]$NoBrowser,
     [switch]$Portal,
@@ -163,12 +164,22 @@ function Read-SpatialLayer($path, $params, $database) {
     } finally { $cmd.Dispose() }
 }
 
-$protectedPaths = @('/api/devices','/api/flow','/api/patrol','/api/patrol/coverage',
+. (Join-Path $PSScriptRoot 'history.ps1')
+$historyPath='/api/patrol/history'
+$protectedPaths = @($historyPath,'/api/devices','/api/flow','/api/patrol','/api/patrol/coverage',
                     '/api/patrol/schedule','/api/patrol/targets','/api/patrol/area','/api/route')
 $listener = New-Object Net.HttpListener
 $baseUrl = "http://localhost:$Port/"
 $listener.Prefixes.Add($baseUrl)
+$historyLock=$null
+$historyDirectory=if ($CheckCoverage) {
+    Join-Path ([IO.Path]::GetTempPath()) ('park-history-'+[guid]::NewGuid().ToString('N'))
+} else { Join-Path $root '.park-data' }
+$historyFile=Join-Path $historyDirectory 'inspection-history.json'
 try {
+    [void][IO.Directory]::CreateDirectory($historyDirectory)
+    $historyLock=[IO.File]::Open($historyFile+'.lock',[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    Restore-InspectionHistory $Connection $historyFile
     $listener.Start()
     Write-Host "Spatial database lab: $baseUrl  Press Q to stop."
     if (-not $NoBrowser) { Start-Process -FilePath $entry }
@@ -193,18 +204,20 @@ try {
             $response.Headers['X-Content-Type-Options'] = 'nosniff'
             $response.Headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'"
             $origin = $request.Headers['Origin']
-            if ($origin -in @('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:8081','http://localhost:8081')) {
+            $trustedOrigin=$origin -in @('http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:8081','http://localhost:8081')
+            if ($trustedOrigin) {
                 $response.Headers['Access-Control-Allow-Origin'] = $origin
                 $response.Headers['Vary'] = 'Origin'
-                $response.Headers['Access-Control-Allow-Headers'] = 'token'
-                $response.Headers['Access-Control-Allow-Methods'] = 'GET'
+                $response.Headers['Access-Control-Allow-Headers'] = 'token, content-type'
+                $response.Headers['Access-Control-Allow-Methods'] = if ($path -eq $historyPath) { 'POST' } else { 'GET' }
                 if ($request.HttpMethod -eq 'OPTIONS' -and $path -in $protectedPaths) {
                     $response.StatusCode = 204
                     continue
                 }
             }
             $response.Headers['Cache-Control'] = 'no-store'
-            if ($request.HttpMethod -ne 'GET') {
+            $method=if ($path -eq $historyPath) { 'POST' } else { 'GET' }
+            if ($request.HttpMethod -ne $method) {
                 $response.StatusCode = 405
                 continue
             }
@@ -219,7 +232,30 @@ try {
                     continue
                 }
                 $response.ContentType = 'application/json; charset=utf-8'
-                $json = Read-SpatialLayer $path $request.QueryString $Connection
+                if ($path -eq $historyPath) {
+                    if ($origin -and !$trustedOrigin) {
+                        $response.StatusCode=403
+                        continue
+                    }
+                    if ($request.QueryString.Count -or $request.ContentType -notmatch '^application/json(?:;|$)' -or
+                        $request.ContentLength64 -lt 1 -or $request.ContentLength64 -gt 4096) {
+                        throw [FormatException]::new()
+                    }
+                    $reader=[IO.StreamReader]::new($request.InputStream,$inspectionUtf8,$false)
+                    try { $body=$reader.ReadToEnd() } finally { $reader.Dispose() }
+                    try {
+                        $json=Save-Inspection $Connection $historyFile $body
+                    } catch {
+                        $cause=$_.Exception.GetBaseException()
+                        if ($cause -isnot [Data.SqlClient.SqlException]) { throw }
+                        if ($cause.Number -eq 51058) { throw [FormatException]::new() }
+                        if ($cause.Number -ne 51059) { throw }
+                        $response.StatusCode=409
+                        continue
+                    }
+                } else {
+                    $json = Read-SpatialLayer $path $request.QueryString $Connection
+                }
                 $bytes = [Text.Encoding]::UTF8.GetBytes($json)
             } else {
                 $response.StatusCode = 404
@@ -236,4 +272,10 @@ try {
             Write-Warning $_.Exception.Message
         } finally { $response.Close() }
     }
-} finally { $listener.Close() }
+} finally {
+    $listener.Close()
+    if ($historyLock) { $historyLock.Dispose() }
+    if ($CheckCoverage -and [IO.Directory]::Exists($historyDirectory)) {
+        [IO.Directory]::Delete($historyDirectory,$true)
+    }
+}
