@@ -11,7 +11,7 @@ SELECT CONVERT(int,s.[key]),SUM(e.length_m)
 FROM OPENJSON(@legs) s CROSS APPLY OPENJSON(s.value) r
 LEFT JOIN #patrol_road e ON r.[type]=2 AND e.road=TRY_CONVERT(int,r.value)
 GROUP BY s.[key]
-HAVING COUNT(*) BETWEEN 1 AND 33 AND COUNT(e.road)=COUNT(*);
+HAVING COUNT(*) BETWEEN 1 AND 92 AND COUNT(e.road)=COUNT(*);
 IF @@ROWCOUNT<>(SELECT COUNT(*) FROM OPENJSON(@legs))
     THROW 51052,'Invalid road in schedule.',1;
 WITH times AS (

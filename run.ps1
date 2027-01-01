@@ -120,6 +120,7 @@ try {
     Write-Output 'PASS: six flow plans, four plans, identical ordered IDs, SQL assertions.'
     if ($CheckCoverage) {
         & (Join-Path $PSScriptRoot 'tests/coverage.ps1') -Connection $connection
+        & (Join-Path $PSScriptRoot 'tests/targets.ps1') -Connection $connection -OutDir $outDir
     }
     if ($BenchmarkBaseline) {
         & (Join-Path $PSScriptRoot 'tests/measure.ps1') -Connection $connection -Baseline $BenchmarkBaseline -OutDir $outDir

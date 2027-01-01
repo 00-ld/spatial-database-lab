@@ -42,6 +42,11 @@ CREATE UNIQUE CLUSTERED INDEX ix_patrol_distance ON #patrol_distance(road,device
 CREATE NONCLUSTERED INDEX ix_patrol_near ON #patrol_distance(road,meters)
 WHERE meters<=100;
 
+-- Target planning looks up roads by device rather than devices by road.
+-- The clustered key supplies road, so this index covers the candidate query.
+CREATE NONCLUSTERED INDEX ix_patrol_target ON #patrol_distance(device_id,meters)
+WHERE meters<=100;
+
 IF (SELECT COUNT(*) FROM #patrol_site)<>1062 OR
    (SELECT COUNT(meters) FROM #patrol_distance)<>48852
     THROW 51050,'Unexpected patrol registration or device count.',1;

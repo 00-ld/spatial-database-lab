@@ -1,3 +1,5 @@
+import { mountRequired } from "./required.js";
+import { planRequired } from "./required-route.js";
 import { createSchedule } from "./schedule.js";
 import { planTask } from "./coverage-plans.js";
 import { buildNetwork, planRoute } from "./routing.js";
@@ -58,6 +60,7 @@ export async function mountPatrol(
   requestRoads,
   queryCoverage,
   querySchedule,
+  loadDevices,
 ) {
   const el = (id) => root.getElementById(id);
   const network = buildNetwork(await requestRoads());
@@ -68,6 +71,8 @@ export async function mountPatrol(
   let stops = preset(0),
     mode = "visit",
     isOptimal = true,
+    targets = [],
+    keepStops = true,
     route,
     alternate,
     plans,
@@ -82,7 +87,50 @@ export async function mountPatrol(
   const status = (text) => {
     el("hint").textContent = text;
   };
+  const activeStops = () => keepStops ? stops : [stops[0], stops.at(-1)];
+  function locateVisit(visit) {
+    const device = targets.find((t) => t.id === visit.id);
+    if (!device || !route) return;
+    pause();
+    distance = visit.atMeters;
+    refreshVehicle();
+    map.locate(device);
+    status(visit.id + " · 距路段 " + visit.meters.toFixed(1) + " 米");
+  }
+  mountRequired(root, {
+    load: loadDevices,
+    snapshot() {
+      pause();
+      return {
+        network, stops: [...stops], blocked: new Set(blocked), keepStops,
+        ids: targets.map((t) => t.id), radius: Number(el("radius").value), route,
+      };
+    },
+    apply(next, proposal, radius, keep) {
+      const before = { targets, keepStops, radius: el("radius").value };
+      function select(items, retain, limit, ready) {
+        targets = items;
+        keepStops = !items.length || retain;
+        const field = el("radius");
+        if (field.value !== String(limit)) {
+          field.value = String(limit);
+          field.dispatchEvent(new Event("change"));
+        }
+        replan(ready);
+        el("fit").click();
+      }
+      select(next, keep, radius ?? before.radius, proposal);
+      el("undoGap").hidden = false;
+      el("undoGap").textContent = "撤销调整";
+      el("undoGap").onclick = () => {
+        select(before.targets, before.keepStops, before.radius);
+        if (route) status("已恢复调整前的巡检任务。");
+      };
+    },
+  });
+  el("editRequired").onclick = () => el("chooseRequired").click();
   createSchedule({
+    locateVisit,
     el,
     pause,
     nameOf,
@@ -129,6 +177,11 @@ export async function mountPatrol(
     );
   }
   function addStop(id) {
+    if (!keepStops) {
+      if (activeStops().includes(id)) return status("此路口已在任务中。");
+      stops = activeStops();
+      keepStops = true;
+    }
     if (stops.length >= 8) return status("最多可设置 6 个巡检点。");
     if (stops.includes(id)) return status("该路口已在任务中，请选择其他路口。");
     stops.splice(stops.length - 1, 0, id);
@@ -214,7 +267,7 @@ export async function mountPatrol(
       }
       list.append(row);
     });
-    el("addStop").disabled = stops.length >= 8;
+    el("addStop").disabled = activeStops().length >= 8;
     el("addStop").onclick = () => {
       setMode("visit");
       status("请在地图上点选新的白色路口，或从列表选择。");
@@ -225,7 +278,7 @@ export async function mountPatrol(
     select.hidden = true;
     select.replaceChildren(option("请选择新增路口", ""));
     for (const key of network.places.keys())
-      if (!stops.includes(key)) select.add(option(nameOf(key), key));
+      if (!activeStops().includes(key)) select.add(option(nameOf(key), key));
     select.onchange = () => {
       if (select.value) addStop(select.value);
     };
@@ -237,6 +290,13 @@ export async function mountPatrol(
     el("length").textContent = route ? lengthLabel(route.meters) : "不可达";
     const minutes = route ? route.meters / speed() / 60 : 0;
     el("duration").textContent = route ? minutes.toFixed(1) + " 分钟" : "—";
+    if (targets.length) {
+      const delta = route && alternate ? Math.round(route.meters - alternate.meters) : 0;
+      el("comparison").textContent = !route
+        ? "无法经过全部必查设备，请调整封路、半径或设备。"
+        : "已覆盖全部必查设备" + (delta ? " · 比仅巡路口多走 " + lengthLabel(delta) : " · 无需绕行");
+      return;
+    }
     let text = "当前路线不可达，请解除封路或调整任务。";
     if (route) {
       const best = isOptimal ? route : alternate;
@@ -268,16 +328,52 @@ export async function mountPatrol(
       : "查看可补巡";
   }
   quick.oninput = updateSearch;
-  function replan() {
+  function replan(proposal) {
+    el("undoGap").textContent = "撤销补巡";
     el("undoGap").hidden = true;
     el("undoGap").onclick = null;
     distance = 0;
     pause();
-    ({ route, alternate, plans } = planTask(network, stops, blocked, isOptimal));
-    const order = route?.order ?? stops;
+    const required = targets.length > 0;
+    const effective = activeStops();
+    if (required) {
+      // No single-stop suggestion or order change may silently drop a required site.
+      route = proposal ?? planRequired(network, effective, blocked, targets);
+      alternate = planRoute(network, effective, blocked, true);
+      const edges = (r) => r.legs.flatMap((leg) => leg.roads.map((id) => Number(id.slice(2))));
+      plans = route?.meters
+        ? { 0: edges(route), "-1": edges(alternate?.meters ? alternate : route) }
+        : null;
+    } else {
+      ({ route, alternate, plans } = planTask(network, stops, blocked, isOptimal));
+    }
+    const order = route?.order ?? effective;
     drawStops(order);
-    map.render(order, route, blocked);
-    refreshCoverage(plans, isOptimal, route?.meters, alternate?.meters);
+    map.render(order, route, blocked, targets);
+    el("requiredTask").hidden = !required;
+    el("requiredLabel").textContent = required ? "必查设备 · " + targets.length : "必查设备";
+    el("orderChoice").hidden = required;
+    el("quickForm").hidden = required;
+    el("editRequired").hidden = !required;
+    el("radius").disabled = required;
+    el("requiredSummary").textContent = route
+      ? "必查顺序 · " + targets.length + " 台 · " + el("radius").value + " 米内"
+      : "必查设备 · 暂无可行路线";
+    const list = el("visitOrder");
+    list.replaceChildren();
+    for (const [i, visit] of (route?.visits ?? targets).entries()) {
+      const entry = document.createElement("button");
+      entry.textContent = (i + 1) + "　" + visit.id;
+      const info = document.createElement("span");
+      info.textContent = route
+        ? "R" + String(visit.road).padStart(2, "0") + " · " + visit.meters.toFixed(1) + " 米"
+        : "待重排";
+      entry.append(info);
+      entry.disabled = !route;
+      entry.onclick = () => locateVisit(visit);
+      list.append(entry);
+    }
+    refreshCoverage(plans, isOptimal, route?.meters, alternate?.meters, required);
     el("manual").setAttribute("aria-pressed", String(!isOptimal));
     el("optimal").setAttribute("aria-pressed", String(isOptimal));
     barrier.replaceChildren(
@@ -316,7 +412,10 @@ export async function mountPatrol(
     updateSearch();
     refreshVehicle();
     setMode(mode);
-    if (!route) status("路网已断开，请调整站点或解除封路。");
+    if (required) status(route
+      ? "点击设备编号查看沿途位置"
+      : "无法覆盖全部必查设备，请调整封路或修改必查清单。");
+    else if (!route) status("路网已断开，请调整站点或解除封路。");
   }
   function refreshVehicle() {
     if (!route?.meters) {
@@ -406,6 +505,8 @@ export async function mountPatrol(
   };
   el("speed").onchange = describe;
   function reset() {
+    targets = [];
+    keepStops = true;
     stops = preset(car.selectedIndex);
     isOptimal = true;
     mode = "visit";
@@ -427,6 +528,8 @@ export async function mountPatrol(
       speedKmh: Number(el("speed").value),
       seconds: route.meters / speed(),
       blocked: [...blocked],
+      ...(targets.length ? { requiredIds: targets.map((t) => t.id),
+        radiusMeters: Number(el("radius").value) } : {}),
       ...route,
     };
     const link = document.createElement("a");
@@ -456,6 +559,7 @@ export async function mountPatrol(
         .join(" ");
     return {
       limit,
+      required: targets.length > 0,
       plans: JSON.stringify(snapshot),
       path,
       name: (n) => nameOf(nodeId(n)),

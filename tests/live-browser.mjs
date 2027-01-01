@@ -154,6 +154,91 @@ try {
   });
   console.log("Single-stop coverage:", JSON.stringify(measurements.coverage));
 
+  await nav("flow");
+  await click("chooseRequired");
+  const choices = page.locator("#requiredRows input");
+  await text("requiredTotal", /448/);
+  await choices.first().check();
+  await click("requiredNext");
+  await text("requiredPage", /^2\s*\//);
+  await choices.first().check();
+  await text("requiredCount", /已选 2/);
+  await click("requiredPrev");
+  await text("requiredPage", /^1\s*\//);
+  assert(await choices.first().isChecked());
+  await click("requiredClear");
+  const enterIds = async (ids) => {
+    await loc("requiredQuery").fill(ids);
+    await loc("requiredQuery").press("Enter");
+  };
+  await enterIds("IR-TK-329,PTZ-03,NOT-FOUND");
+  await text("requiredVisits", /半径内无道路/);
+  await text("requiredVisits", /位于底图外/);
+  await text("requiredVisits", /未找到编号/);
+  assert(await loc("requiredApply").isDisabled());
+  await click("requiredCancel");
+  await text("length", /1,?703/);
+  await click("chooseRequired");
+  const group = ["IR-TK-411", "TK-513L", "TK-005L"];
+  const [candidates] = await Promise.all([
+    waitApi("/api/patrol/targets", { radius: "25", ids: JSON.stringify(group) }),
+    enterIds(group.join("，") + " tk-005l"),
+  ]);
+  const targets = (await candidates.json()).targets;
+  assert.deepEqual(targets.map((t) => t.roads.map((r) => r.road)), [[35], [39], [20]]);
+  await text("requiredLength", /1,?897/);
+  await text("requiredTotal", /448/);
+  await snap("16_required", loc("requiredDialog"));
+  await click("requiredApply");
+  await text("length", /1,?897/);
+  await text("visitOrder", /TK-005L.*IR-TK-411.*TK-513L/);
+  await text("openAudit", /1,?062/);
+  await snap("17_dispatch");
+  const [download] = await Promise.all([page.waitForEvent("download"), click("download")]);
+  const plan = JSON.parse(await readFile(await download.path(), "utf8"));
+  assert.deepEqual(plan.requiredIds, group);
+  assert.equal(plan.meters, 1897);
+  const traversals = plan.legs.flatMap((leg) => leg.roads.map((id) => Number(id.slice(2))));
+  assert.equal(traversals.filter((n) => n === 2).length, 2);
+  assert.deepEqual(plan.visits.map((v) => v.road), [20, 35, 39]);
+  await click("openSchedule");
+  await text("itinerary", /00:07:23/);
+  await text("visitTimes", /TK-513L/);
+  assert.equal(await page.locator("#visitTimes tr").count(), 3);
+  await snap("18_required_schedule", loc("schedule"));
+  measurements.required = {
+    ids: group, radius: plan.radiusMeters, meters: plan.meters, stops: plan.order,
+    traversals, visits: plan.visits, times: await page.locator("#visitTimes td:nth-child(4)").allTextContents(),
+  };
+  await click("closeSchedule");
+  await click("openAudit");
+  await ready();
+  assert(await loc("useAlternate").isHidden());
+  await click("closeAudit");
+  await page.locator("#routeOptions summary").click();
+  await loc("barrier").selectOption("e-035");
+  await text("length", /不可达/);
+  assert(await loc("download").isDisabled());
+  await click("chooseRequired");
+  await text("requiredVisits", /封路后不可达/);
+  assert(await loc("requiredApply").isDisabled());
+  await click("requiredCancel");
+  await click("clearBlocked");
+  await text("length", /1,?897/);
+  await click("chooseRequired");
+  await text("requiredLength", /1,?897/);
+  await loc("requiredKeep").uncheck();
+  await click("requiredApply");
+  assert.equal(await page.locator("#stops .stop").count(), 2);
+  measurements.required.endpointsOnly = await loc("length").innerText();
+  await click("undoGap");
+  await text("length", /1,?897/);
+  await click("chooseRequired");
+  await click("requiredClear");
+  await click("requiredApply");
+  await text("length", /1,?703/);
+  console.log("PASS: multiple targets, cross-page selection, blocked roads, schedule, export and undo.");
+
   await nav("field");
   await text("frameNo", /09/);
   await text("moving", /496\s*\/\s*728/);

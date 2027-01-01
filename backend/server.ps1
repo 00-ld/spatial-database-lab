@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $flowSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'flow.sql'))
+$targetsSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'targets.sql'))
 $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
 $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
 $devicesSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'devices.sql'))
@@ -34,6 +35,7 @@ function Read-SpatialLayer($path, $params, $database) {
     $isDevices = $path -eq '/api/devices'
     $isSchedule = $path -eq '/api/patrol/schedule'
     $isCoverage = $path -eq '/api/patrol/coverage'
+    $isTargets = $path -eq '/api/patrol/targets'
     $isPatrol = $path -eq '/api/patrol'
     $isRoute = $path -eq '/api/route'
     $isFlow = $path -eq '/api/flow'
@@ -56,12 +58,33 @@ function Read-SpatialLayer($path, $params, $database) {
         }
     }
     $cmd = $database.CreateCommand()
-    $cmd.CommandText = if ($isRoute) { $routeSql } elseif ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
+    $cmd.CommandText = if ($isRoute) { $routeSql } elseif ($isDevices) { $devicesSql } elseif ($isSchedule) { $scheduleSql } elseif ($isCoverage) { $coverageSql } elseif ($isTargets) { $targetsSql } elseif ($isPatrol) { $patrolSql } else { $flowSql }
     $cmd.CommandTimeout = if ($isRoute) { 20 } else { 15 }
     try {
         if ($isRoute) {
             foreach ($key in 'x','y') {
                 $cmd.Parameters.Add('@'+$key,[Data.SqlDbType]::Float).Value = [double]::Parse($params[$key],[Globalization.CultureInfo]::InvariantCulture)
+            }
+        } elseif ($isTargets) {
+            $ids = $params['ids']
+            $page = $params['page']
+            if ($params.Count -ne 2 -or $params['radius'] -notin '10','25','50','100') {
+                throw [FormatException]::new()
+            }
+            $cmd.Parameters.Add('@radius',[Data.SqlDbType]::Int).Value = [int]$params['radius']
+            $cmd.Parameters.Add('@ids',[Data.SqlDbType]::NVarChar,1024).Value = [DBNull]::Value
+            $cmd.Parameters.Add('@page',[Data.SqlDbType]::Int).Value = [DBNull]::Value
+            if ($null -ne $page) {
+                if ($page -notmatch '^[1-9][0-9]{0,2}\z' -or [int]$page -gt 134) {
+                    throw [FormatException]::new()
+                }
+                $cmd.Parameters['@page'].Value = [int]$page
+            } else {
+                if (!$ids -or $ids.Length -gt 1024 -or
+                    $ids -cnotmatch '^\[\s*"[A-Za-z0-9_-]{1,64}"(?:\s*,\s*"[A-Za-z0-9_-]{1,64}"){0,7}\s*\]\z') {
+                    throw [FormatException]::new()
+                }
+                $cmd.Parameters['@ids'].Value = $ids
             }
         } elseif ($isDevices) {
             $hasRoute = $params.Count -eq 8
@@ -117,11 +140,13 @@ function Read-SpatialLayer($path, $params, $database) {
             return $json.ToString()
         } finally { $reader.Dispose() }
     } catch [Data.SqlClient.SqlException] {
-        if (($isCoverage -or $isSchedule -or $isDevices) -and $_.Exception.Number -in 51051,51052,51053,13609) { throw [FormatException]::new() }
+        if (($isCoverage -or $isSchedule -or $isDevices -or $isTargets) -and $_.Exception.Number -in 51051,51052,51053,51054,13609) { throw [FormatException]::new() }
         throw
     } finally { $cmd.Dispose() }
 }
 
+$protectedPaths = @('/api/devices','/api/flow','/api/patrol','/api/patrol/coverage',
+                    '/api/patrol/schedule','/api/patrol/targets','/api/route')
 $listener = New-Object Net.HttpListener
 $baseUrl = "http://localhost:$Port/"
 $listener.Prefixes.Add($baseUrl)
@@ -155,7 +180,7 @@ try {
                 $response.Headers['Vary'] = 'Origin'
                 $response.Headers['Access-Control-Allow-Headers'] = 'token'
                 $response.Headers['Access-Control-Allow-Methods'] = 'GET'
-                if ($request.HttpMethod -eq 'OPTIONS' -and $path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule','/api/route') {
+                if ($request.HttpMethod -eq 'OPTIONS' -and $path -in $protectedPaths) {
                     $response.StatusCode = 204
                     continue
                 }
@@ -169,7 +194,7 @@ try {
                 $response.Redirect($entry)
                 continue
             }
-            if ($path -in '/api/devices','/api/flow','/api/patrol','/api/patrol/coverage','/api/patrol/schedule','/api/route') {
+            if ($path -in $protectedPaths) {
                 $access = Get-SpatialAccessStatus $request.Headers['token']
                 if ($access -ne 200) {
                     $response.StatusCode = $access

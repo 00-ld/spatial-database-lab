@@ -55,6 +55,7 @@ export function createCoverage({
     readPage,
     canAdd,
     canSwitch,
+    required,
     distanceDelta,
     currentMode,
     otherMode;
@@ -114,10 +115,13 @@ export function createCoverage({
       "tradeoff",
       canSwitch
         ? "当前路线" + mileage + "，" + difference + "。"
-        : "两种顺序的行驶路线相同。",
+        : required ? "当前已按必查设备自动规划。" : "两种顺序的行驶路线相同。",
     );
     label("useAlternate", "改用" + otherMode);
-    el("useAlternate").hidden = !canSwitch;
+    el("useAlternate").hidden = required || !canSwitch;
+    el("otherBar").parentElement.hidden = required && !canSwitch;
+    el("applyStop").parentElement.hidden = required && !canSwitch;
+    if (required && !canSwitch && !["missed", "covered"].includes(scope)) scope = "missed";
     const percent = (value) => total ? ((100 * value) / total).toFixed(1) + "%" : "—";
     open.textContent =
       radius.value + " 米内覆盖 " + covered + " / " + total + "　查看分析 ›";
@@ -165,6 +169,10 @@ export function createCoverage({
         audit.close();
         addStop(id);
       };
+    } else if (required) {
+      label("recommend", "已保留必查设备");
+      label("impact", "对比路线只考虑路口。请在必查设备中调整名单和半径。");
+      apply.onclick = null;
     } else {
       label("recommend", "暂无可提高覆盖数的补巡点");
       label(
@@ -184,6 +192,7 @@ export function createCoverage({
     };
     for (const tab of tabs) {
       const key = tab.dataset.scope;
+      tab.hidden = required && !canSwitch && !["missed", "covered"].includes(key);
       tab.textContent = names[key] + " " + counts[key];
       tab.setAttribute("aria-pressed", String(key === scope));
     }
@@ -268,9 +277,14 @@ export function createCoverage({
       page = 1;
       load();
     };
-  return (plans, isOptimal, currentMeters, alternateMeters) => {
+  return (plans, isOptimal, currentMeters, alternateMeters, hasRequired = false) => {
+    required = hasRequired;
     currentMode = isOptimal ? "最短路线" : "添加顺序";
     otherMode = isOptimal ? "添加顺序" : "最短路线";
+    if (required) {
+      currentMode = "必查路线";
+      otherMode = "仅巡路口";
+    }
     // Only an in-dialog order switch keeps the comparison open. Follow the
     // same exclusive set even though the two route labels have swapped.
     scope = audit.open ? ({ lost: "only", only: "lost" }[scope] ?? scope) : "missed";

@@ -65,7 +65,7 @@ export function createPatrolMap(el, network, nameOf, pick) {
   radius.addEventListener("change", updateBand);
   updateBand();
 
-  function render(order, route, blocked) {
+  function render(order, route, blocked, targets = []) {
     el("deviceMark").setAttribute("visibility", "hidden");
     for (const [id, line] of segments)
       line.classList.toggle("closed", blocked.has(id));
@@ -141,6 +141,22 @@ export function createPatrolMap(el, network, nameOf, pick) {
       svg("title", {}, pin).textContent = nameOf(id);
       pin.dataset.node = id;
     });
+    const marks = el("taskMarks");
+    marks.replaceChildren();
+    const groups = new Map();
+    for (const [index, visit] of (route?.visits ?? targets).entries()) {
+      const t = targets.find((item) => item.id === visit.id);
+      const key = [t.x, t.y].join(",");
+      if (!groups.has(key)) groups.set(key, { t, labels: [] });
+      groups.get(key).labels.push(index + 1);
+    }
+    for (const { t, labels } of groups.values()) {
+      const g = svg("g", { transform: transform(t) }, marks);
+      const label = labels.length > 1 ? "×" + labels.length : String(labels[0]);
+      svg("circle", { r: 14, fill: "#b6420d", stroke: "white", "stroke-width": 3 }, g);
+      svg("text", { y: 5, "text-anchor": "middle", "font-size": 15, "font-weight": 700,
+        fill: "#fff" }, g).textContent = label;
+    }
     el("vehicle").setAttribute(
       "transform",
       transform(network.places.get(order[0])),

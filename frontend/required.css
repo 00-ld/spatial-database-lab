@@ -1,0 +1,80 @@
+#requiredDialog {
+  width: min(960px, 96vw);
+  max-height: 94dvh;
+  color: var(--deep);
+  border: 0;
+  padding: 0;
+  border-radius: 14px;
+  box-shadow: 0 14px 75px #09292140;
+}
+#requiredDialog::backdrop { background: #0b2a2894; }
+#requiredDialog[open] { display: flex; flex-direction: column; }
+.reqHead, .reqSettings, .reqSettings label, .reqFooter, .reqPager,
+.reqSummary, .reqSubhead, #requiredForm, #requiredRows label, #requiredVisits div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reqHead, .reqSummary, .reqSubhead { justify-content: space-between; }
+.reqHead { padding: 16px 22px; border-bottom: 1px solid var(--line); }
+#requiredTitle { font-size: 21px; }
+.reqSettings { gap: 20px; color: var(--subdued); font-size: 13px; }
+.reqSettings label { gap: 7px; }
+#requiredDialog input[type=checkbox] { margin: 0; accent-color: var(--action); width: 16px; height: 16px; cursor: pointer; }
+.reqBody {
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.reqBody section { padding: 20px 22px; min-width: 0; }
+#requiredQuery { flex: 1; min-width: 0; font: inherit; border-radius: 7px; border: 1px solid #b9cdc8; padding: 9px 12px; }
+#requiredDialog #requiredSearch { min-height: 41px; padding: 8px 18px; color: var(--action); font-weight: 600; }
+#requiredHelp, #requiredMessage { color: var(--subdued); margin: 8px 0 13px; font-size: 12px; }
+#requiredRows { min-height: 168px; font-size: 13px; }
+#requiredRows label { padding: 10px 9px; border-bottom: 1px solid #e5ecea; cursor: pointer; }
+#requiredRows label:hover { background: #f2f8f5; }
+#requiredRows label:has(:checked) { background: #e1f5ec; }
+#requiredRows strong { font-weight: 600; overflow-wrap: anywhere; }
+#requiredRows span, #requiredVisits span { margin-left: auto; color: var(--subdued); text-align: right; }
+#requiredRows label:has(:disabled) { opacity: .58; cursor: default; }
+.reqPager { margin-top: 14px; font-size: 12px; gap: 8px; }
+#requiredTotal { margin-right: auto; color: var(--subdued); }
+.reqPreview { background: #f1f7f5; border-left: 1px solid var(--line); }
+.reqPreview svg { width: 100%; display: block; border-radius: 6px; margin: 10px 0 13px; }
+.reqSummary { font-size: 13px; margin-bottom: 12px; gap: 6px; flex-wrap: wrap; }
+#requiredLength { color: var(--action-dark); font-size: 18px; }
+#requiredDelta { color: #4c655e; }
+#requiredVisits div { border-radius: 6px; background: white; padding: 3px 6px 3px 12px; font-size: 13px; margin: 5px 0; overflow-wrap: anywhere; }
+#requiredVisits div strong { min-width: 0; }
+#requiredVisits span { white-space: nowrap; }
+#requiredVisits button, #requiredClear { background: transparent; color: var(--action-dark); min-height: 30px; border: 0; }
+#requiredVisits button { font-size: 18px; padding: 2px 8px; }
+.reqFooter { border-top: 1px solid var(--line); padding: 15px 22px; background: white; }
+#requiredStatus { margin-right: auto; color: var(--subdued); font-size: 13px; }
+#requiredApply, #chooseRequired { background: var(--action); color: white; border-color: var(--action); font-weight: 600; }
+#requiredApply:hover:not(:disabled), #chooseRequired:hover:not(:disabled) { background: var(--action-dark); }
+#requiredApply { min-height: 39px; padding-inline: 22px; }
+#requiredDialog .reqIssue span, #requiredMessage, #requiredStatus.reqIssue { color: #a5360a; }
+#requiredTask { margin-top: 12px; background: #f2f7f5; padding: 10px; border-radius: 8px; }
+#requiredSummary { display: block; color: var(--action-dark); font-size: 13px; margin-bottom: 5px; }
+#visitOrder button { border: 0; min-height: 30px; font-size: 13px; width: 100%; padding: 4px 7px; justify-content: space-between; margin-top: 3px; }
+#visitOrder span { color: var(--subdued); font-variant-numeric: tabular-nums; }
+#editRequired { background: #e1f3ec; border-color: #c6e0d7; color: #08534a; }
+#visitPlan h3 { margin: 18px 0 4px; font-size: 16px; }
+#visitBasis { margin: 0 0 8px; font-size: 13px; }
+@media (max-width: 760px) {
+  .reqHead { flex-wrap: wrap; gap: 5px; padding: 10px 14px; }
+  .reqSettings { flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+  #requiredRadius { padding-inline: 3px; font-size: 12px; }
+  .reqBody { display: block; }
+  .reqBody section { padding: 12px; }
+  #requiredRows { max-height: 190px; overflow: auto; min-height: 0; }
+  .reqPreview svg { max-height: 176px; }
+  #requiredHelp { margin-bottom: 4px; }
+  .reqFooter { flex-wrap: wrap; gap: 5px; padding: 9px 12px; justify-content: flex-end; }
+  #requiredStatus { width: 100%; font-size: 12px; }
+  #requiredDialog .reqPager button { padding: 3px 6px; }
+  .reqPager { justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #requiredDialog #requiredApply { padding-inline: 16px; }
+}

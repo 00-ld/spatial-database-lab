@@ -71,6 +71,7 @@ jobs:
           name: measurements
           path: |
             results/*.json
+            results/targets-timing.csv
             results/spatial-timing.csv
             results/spatial-reads.csv
             results/16_access_1.csv

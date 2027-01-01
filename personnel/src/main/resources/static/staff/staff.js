@@ -93,6 +93,19 @@ function start() {
       requestRoads,
       queryCoverage,
       (params, signal) => queryCoverage(params, signal, true),
+      async (path, params, signal) => {
+        if (!["/api/devices", "/api/patrol/targets"].includes(path))
+          throw new Error("设备查询路径无效");
+        const url = new URL(path, spatialOrigin);
+        url.search = new URLSearchParams(params).toString();
+        const response = await fetch(url, {
+          headers: { token: session }, cache: "no-store", redirect: "error",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        });
+        checkResponse(response);
+        if (!response.ok) throw new Error("请核对设备编号，稍后重试");
+        return response.json();
+      },
     );
     function findDevices(scope, keyword = "") {
       const form = getForm("deviceFilters");
@@ -329,6 +342,8 @@ function start() {
       show("keyRoute", Boolean(task?.meters));
       if (!task?.meters) scope.value = "all";
       scope.disabled = !task?.meters;
+      scope.querySelector('[value="ready"]').disabled = Boolean(task?.required);
+      if (task?.required && scope.value === "ready") scope.value = "gap";
       byId("taskSummary").textContent = task?.meters
         ? task.vehicle + " · 正在核对覆盖范围…"
         : "暂无可用路线，仅显示设备。请先在小车巡检中设置可达路线。";
@@ -441,6 +456,8 @@ function start() {
                   ? "当前路线不可用，请返回巡检调整站点或封路。"
                   : item.currentMeters <= Number(limit)
                     ? "已覆盖，无需绕行。"
+                    : task.required
+                      ? "返回小车巡检，在必查设备中勾选此设备后重新规划。"
                     : task.isFull
                       ? "巡检点已满，请先移除一个中途点。"
                       : "按当前路线和封路设置，新增一个路口无法覆盖。可调整任务或安排人工复核。";

@@ -19,7 +19,11 @@ try {
     if ($times[0].meters -ne 1036 -or $times[0].arrival -ne '2026-12-16 23:56:13') {
         throw 'Repeated road length omitted from the schedule.'
     }
-    foreach ($legs in '[]','[[99]]','[[]]','[1]','[[1,"2"]]','[[0]]','[[1.5]]') {
+    # A route with required devices can revisit junctions between two stops.
+    $cmd.Parameters['@legs'].Value='[['+(('13,' * 91)+'13')+']]'
+    if (($cmd.ExecuteScalar() | ConvertFrom-Json)[0].meters -le 0) { throw 'Long detour rejected.' }
+    $tooLong='[['+(('13,' * 92)+'13')+']]'
+    foreach ($legs in $tooLong,'[]','[[99]]','[[]]','[1]','[[1,"2"]]','[[0]]','[[1.5]]') {
         $cmd.Parameters['@legs'].Value=$legs
         try { $null=$cmd.ExecuteScalar(); throw 'Invalid road accepted.' }
         catch [Data.SqlClient.SqlException] { if ($_.Exception.Number -ne 51052) {throw} }

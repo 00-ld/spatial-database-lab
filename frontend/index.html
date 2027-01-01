@@ -14,6 +14,10 @@
           <span id="summary">园区路网</span>
         </div>
         <div>
+          <button id="chooseRequired" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l2 2 4-5M2 16l2 2 4-5M11 6h11M11 16h11"/></svg>
+            <span id="requiredLabel">必查设备</span>
+          </button>
           <button id="openSchedule">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="5" width="18" height="16" rx="3" />
@@ -53,6 +57,7 @@
                 placeholder="输入设备编号" autocomplete="off" enterkeyhint="search" />
               <button id="quickSearch" type="submit">查看可补巡</button>
             </form>
+            <button id="editRequired" hidden>调整必查设备</button>
             <div class="zoom">
               <button id="less" aria-label="缩小地图">−</button
               ><button id="fit" title="显示完整园区">全园</button
@@ -85,6 +90,7 @@
               <g id="planned"></g>
               <g id="junctions"></g>
               <g id="pins"></g>
+              <g id="taskMarks" pointer-events="none"></g>
               <circle
                 id="deviceMark"
                 r="8"
@@ -197,6 +203,10 @@
               <option>04 号车 · 南区巡检</option>
             </select>
           </div>
+          <section id="requiredTask" hidden>
+            <strong id="requiredSummary"></strong>
+            <div id="visitOrder"></div>
+          </section>
           <div id="stops"></div>
           <div class="row add">
             <button id="addStop">＋ 添加巡检点</button
@@ -204,7 +214,7 @@
           </div>
           <select id="newStop" hidden aria-label="新增巡检路口"></select>
           <div class="analysis">
-            <div class="choice" role="group" aria-label="巡检顺序">
+            <div id="orderChoice" class="choice" role="group" aria-label="巡检顺序">
               <button id="manual">按添加顺序</button
               ><button id="optimal">最短路线</button>
             </div>
@@ -237,6 +247,7 @@
           </details>
         </aside>
       </div>
+      <dialog id="requiredDialog" aria-label="必查设备"></dialog>
       <dialog id="audit" aria-labelledby="auditTitle">
         <div class="row auditHead">
           <div>
@@ -351,6 +362,14 @@
             <tbody id="itinerary"></tbody>
           </table>
         </div>
+        <section id="visitPlan" hidden>
+          <h3>必查设备 · 沿途经过顺序</h3>
+          <p id="visitBasis"></p>
+          <table aria-label="必查设备经过时刻">
+            <thead><tr><th>设备编号</th><th>经过路段</th><th>距设备</th><th>预计经过</th><th>地图</th></tr></thead>
+            <tbody id="visitTimes"></tbody>
+          </table>
+        </section>
         <footer>
           按匀速行驶估算，终点不计停留。计划时间仅供调度参考。<button
             disabled

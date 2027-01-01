@@ -7,6 +7,7 @@ $protected = @(
     "$base/api/flow?frame=9&height=20",
     "$base/api/devices",
     "$base/api/patrol",
+    "$base/api/patrol/targets?radius=25&page=1",
     "$base/api/patrol/schedule",
     "$base/api/patrol/coverage",
     "$base/api/route?x=456319.763&y=3855078.709",
@@ -111,3 +112,22 @@ foreach ($path in '/api/flow','/api/flow?frame=-1','/api/flow?frame=10','/api/fl
     }
 }
 Write-Output 'PASS: 7280 vectors, 40 height slices, XYZ, device search, missing parameters, invalid frames and retired routes.'
+
+$ids=[Uri]::EscapeDataString('["IR-TK-411","TK-513L","TK-005L"]')
+$api="$base/api/patrol/targets"
+$choices=Invoke-RestMethod -Headers $headers -TimeoutSec 15 -Uri "${api}?radius=25&ids=$ids"
+if (($choices.targets.id -join ',') -ne 'IR-TK-411,TK-513L,TK-005L' -or
+    ($choices.targets.roads.road -join ',') -ne '35,39,20') { throw 'Incorrect target road selection.' }
+$directory=Invoke-RestMethod -Headers $headers -TimeoutSec 15 -Uri "${api}?radius=25&page=1"
+if ($directory.total -ne 448 -or $directory.rows.Count -ne 8) { throw 'Target directory mismatch.' }
+$duplicate=[Uri]::EscapeDataString('["tk-005l","TK-005L"]')
+foreach ($parameters in 'radius=25&page=0','radius=25&ids=%5B%5D',"radius=25&ids=$duplicate",
+    "radius=25&page=1&ids=$ids","radius=30&ids=$ids",'radius=25&page=1&page=2') {
+    try {
+        $null=Invoke-WebRequest -UseBasicParsing -Headers $headers -TimeoutSec 10 -Uri "${api}?$parameters"
+        throw 'Invalid target selection accepted.'
+    } catch [Net.WebException] {
+        if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
+    }
+}
+Write-Output 'PASS: target directory, candidate roads and invalid selections.'

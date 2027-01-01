@@ -5,6 +5,7 @@ export function createSchedule({
   querySchedule,
   getRoute,
   seek,
+  locateVisit,
 }) {
   const panel = el("schedule"),
     start = el("depart"),
@@ -17,6 +18,8 @@ export function createSchedule({
     pending?.abort();
     print.disabled = true;
     rows.replaceChildren();
+    el("visitPlan").hidden = true;
+    el("visitTimes").replaceChildren();
     feedback.textContent = "出发时间或停留时长已变更，请重新计算。";
   }
   async function calculate() {
@@ -69,6 +72,29 @@ export function createSchedule({
           t.arrival,
           t.seq === times.length - 1 ? "—" : t.departure,
         );
+      if (route.visits?.length) {
+        el("visitBasis").textContent =
+          "按首次符合 " + el("radius").value + " 米范围的路段估算，计入中间站停留，未计设备检查用时。";
+        const depart = Date.parse(start.value + ":00Z");
+        for (const visit of route.visits) {
+          const prior = route.legs.filter((leg) => leg.arrival < visit.atMeters - 1e-7).length;
+          const seconds = Math.round(visit.atMeters * 3.6 / Number(speed)) + prior * Number(wait.value) * 60;
+          const eta = new Date(depart + seconds * 1000).toISOString().slice(0, 19).replace("T", " ");
+          const row = el("visitTimes").insertRow();
+          const values = [visit.id, "R" + String(visit.road).padStart(2, "0"),
+            visit.meters.toFixed(1) + " 米", eta];
+          values.forEach((value, index) => {
+            const cell = row.insertCell();
+            cell.textContent = value;
+            cell.dataset.label = ["设备编号", "经过路段", "距设备", "预计经过"][index];
+          });
+          const jump = document.createElement("button");
+          jump.textContent = "定位";
+          jump.onclick = () => { panel.close(); locateVisit(visit); };
+          row.insertCell().append(jump);
+        }
+        el("visitPlan").hidden = false;
+      }
       feedback.textContent =
         "预计完成 " +
         times.at(-1).arrival +
