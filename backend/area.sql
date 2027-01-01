@@ -11,7 +11,7 @@ IF @xmin IS NULL OR @xmax IS NULL OR @ymin IS NULL OR @ymax IS NULL
 -- The radius predicate also includes the constant bound of ix_patrol_target.
 -- Return every qualifying road in distance order, keeping tied roads and sites.
 SELECT JSON_QUERY(ISNULL((
-    SELECT c.id,c.kind,c.x,c.y,
+    SELECT c.id,c.kind,c.x,c.y,s.service_seconds AS serviceSeconds,
            JSON_QUERY(ISNULL((
                SELECT d.road,d.meters
                FROM #patrol_distance AS d
@@ -20,6 +20,7 @@ SELECT JSON_QUERY(ISNULL((
                FOR JSON PATH
            ),N'[]')) AS roads
     FROM #patrol_catalog AS c
+    JOIN #patrol_service AS s ON s.kind=c.kind
     WHERE c.x BETWEEN @xmin AND @xmax AND c.y BETWEEN @ymin AND @ymax
     ORDER BY c.id
     FOR JSON PATH

@@ -1,4 +1,5 @@
 // Invoked by live-portal.ps1 -Browser against two real, local services.
+import { recordDispatch } from "./recording.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -263,8 +264,11 @@ try {
       roads: r.legs.flatMap((leg) => leg.roads),
     })),
   });
+  const chapter = await recordDispatch(page);
+  await chapter("home", loc("openFleet"));
   await click("openFleet");
   await fleetReady(1062, 847);
+  await chapter("park");
   const park50 = await fleetDownload();
   measurements.fleet = { park50: stats(park50) };
   await snap("19_fleet", loc("fleetDialog"));
@@ -276,16 +280,24 @@ try {
   measurements.fleet.park100 = stats(await fleetDownload());
   await loc("fleetRadius").selectOption("50");
   await fleetReady(1062, 847);
-  const map = await loc("fleetMap").boundingBox();
+  let map = await loc("fleetMap").boundingBox();
   const drag = async (x, y) => page.mouse.move(map.x + map.width * x / 1000, map.y + map.height * y / 540);
   const selection = waitApi("/api/patrol/area", { radius: "50" });
+  await chapter("draw");
   await drag(500, 100);
   await page.mouse.down();
+  if (process.env.PARK_CAPTURE === "1") {
+    for (let i = 1; i < 24; i++) {
+      await drag(500 + 200 * i / 24, 100 + 120 * i / 24);
+      await page.waitForTimeout(42);
+    }
+  }
   await drag(700, 220);
   await page.mouse.up();
   const areaRows = (await (await selection).json()).targets;
   assert.equal(areaRows.length, 56);
   await fleetReady(56, 56);
+  await chapter("zone");
   await snap("20_area", loc("fleetDialog"));
   const zone = await fleetDownload();
   measurements.fleet.area = stats(zone);
@@ -305,6 +317,128 @@ try {
   assert.equal(await sheets.locator("section").count(), 4);
   assert.equal(await sheets.locator("tbody tr").count(), 56);
   await sheets.close();
+  // A real SQL selection, captured before changing any of its job durations.
+  assert.equal(areaRows.reduce((sum, t) => sum + t.serviceSeconds, 0), 7260);
+  await chapter("timed", loc("fleetTimed"));
+  await click("fleetTimed");
+  await fleetReady(56, 56);
+  await text("fleetRecommendation", /3/);
+  assert.equal(await page.locator("#fleetOptions tbody tr").count(), 4);
+  await chapter("recommended");
+  await snap("22_recommend", loc("fleetDialog"));
+  const timed = await fleetDownload();
+  const { timing } = timed;
+  assert(timing.onTime && timing.budgetSeconds === 3600);
+  assert.equal(timed.routes.length, 3);
+  assert.equal(timed.routes.reduce((sum, r) => sum + r.serviceSeconds, 0), 7260);
+  const finishes = timed.routes.map((r) => r.finishSeconds);
+  assert.equal(Math.max(...finishes), timing.finishSeconds);
+  assert.equal(Math.max(...finishes) - Math.min(...finishes), timing.spreadSeconds);
+  for (const route of timed.routes) {
+    let work = 0;
+    for (const v of route.visits) {
+      assert.equal(v.serviceSeconds, areaRows.find((t) => t.id === v.id).serviceSeconds);
+      assert.equal(v.arrivalSeconds, Math.round(v.atMeters * 3.6 / timed.speedKmh) + work);
+      work += v.serviceSeconds;
+      assert.equal(v.finishSeconds, Math.round(v.atMeters * 3.6 / timed.speedKmh) + work);
+    }
+    assert.equal(route.finishSeconds, Math.round(route.meters * 3.6 / timed.speedKmh) + work);
+  }
+  await writeFile(out + "timed.json", JSON.stringify(timed, null, 2) + "\n");
+  const driver = page.locator("#fleetRoutes button[data-car]:enabled").first();
+  await chapter("pick", driver);
+  await driver.click();
+  await page.locator("#fleetList li").first().waitFor();
+  await chapter("car");
+  await page.locator("#fleetList button").first().click();
+  await chapter("pin");
+  await snap("23_timetable", loc("fleetDialog"));
+  await loc("fleetList").evaluate((e) => e.scrollTo({top:e.scrollHeight, behavior:"smooth"}));
+  await chapter("scroll");
+  await click("fleetOverview");
+  const [paper] = await Promise.all([page.waitForEvent("popup"), click("fleetPrint")]);
+  await paper.locator("section").first().waitFor();
+  assert.equal(await paper.locator("section").count(), 3);
+  assert.equal(await paper.locator("tbody tr").count(), 56);
+  await paper.close();
+  const day = timing.departure.slice(0, 10);
+  await chapter("edit", loc("fleetEdit"));
+  await click("fleetEdit");
+  await chapter("editor");
+  await loc("fleetSearch").fill("TK-499");
+  await page.locator('#fleetDurations input[data-id="TK-499H"]').fill("8");
+  await chapter("adjust");
+  await click("fleetSave");
+  await fleetReady(56, 56);
+  await chapter("replanned");
+  const adjusted = await fleetDownload();
+  assert.equal(adjusted.routes.flatMap((r) => r.visits).find((v) => v.id === "TK-499H").serviceSeconds, 480);
+  assert.equal(adjusted.routes.reduce((sum, r) => sum + r.serviceSeconds, 0), 7620);
+  await click("fleetEdit");
+  await click("fleetDefaults");
+  await click("fleetSave");
+  await fleetReady(56, 56);
+  await chapter("limit", loc("fleetDeadline"));
+  await loc("fleetDeadline").fill(day + "T08:30");
+  await fleetReady(56, 56);
+  await text("fleetRecommendation", /超时/);
+  await chapter("late");
+  await snap("24_late", loc("fleetDialog"));
+  const late = await fleetDownload();
+  assert(!late.timing.onTime && late.timing.finishSeconds > 1800);
+  await loc("fleetDeadline").fill(day + "T09:30");
+  await fleetReady(56, 56);
+  await chapter("relax");
+  const longer = await fleetDownload();
+  assert(longer.timing.onTime && longer.routes.length === 2);
+  await loc("fleetDeadline").fill(day + "T09:00");
+  await fleetReady(56, 56);
+  await loc("fleetRadius").selectOption("25");
+  await fleetReady(56, 22);
+  await chapter("partial");
+  const partial = await fleetDownload();
+  assert(!partial.complete && !partial.timing.onTime);
+  await loc("fleetRadius").selectOption("50");
+  await fleetReady(56, 56);
+  await chapter("end");
+  await loc("fleetDeparture").fill(day + "T09:00");
+  await page.locator('#fleetDialog[data-state="invalid"]').waitFor();
+  assert(await loc("fleetExport").isDisabled());
+  await loc("fleetDeparture").fill(day + "T08:00");
+  await loc("fleetService").fill("1");
+  await fleetReady(56, 56);
+  const uniform = await fleetDownload();
+  assert.equal(uniform.routes.reduce((sum, r) => sum + r.serviceSeconds, 0), 3360);
+  await loc("fleetService").fill("");
+  await fleetReady(56, 56);
+  await loc("fleetDeparture").fill("2027-01-01T23:40");
+  await loc("fleetDeadline").fill("2027-01-02T00:40");
+  await fleetReady(56, 56);
+  await text("fleetFinish", /00:30:30/);
+  const overnight = await fleetDownload();
+  assert(overnight.timing.onTime && overnight.timing.finishSeconds === 3030);
+  await click("fleetAll");
+  await fleetReady(1062, 847);
+  const parkTimed = await fleetDownload();
+  assert.equal(parkTimed.timing.onTime, false);
+  assert.equal(parkTimed.unassigned.length, 215);
+  await loc("fleetRadius").selectOption("100");
+  await fleetReady(1062, 1062);
+  const allTimed = await fleetDownload();
+  assert(!allTimed.timing.onTime && allTimed.complete);
+  measurements.parkTimed = stats(allTimed);
+  await loc("fleetRadius").selectOption("50");
+  await click("fleetRegular");
+  await fleetReady(1062, 847);
+  map = await loc("fleetMap").boundingBox();
+  await drag(500, 100);
+  await page.mouse.down();
+  await drag(700, 220);
+  await page.mouse.up();
+  await fleetReady(56, 56);
+  measurements.deadline = { timing, adjusted: adjusted.timing, late: late.timing,
+    relaxed: longer.timing, partial: partial.timing, uniform: uniform.timing };
+  console.log("PASS: timed plan, every service stop, 3 printed sheets, overrides, late and unreachable tasks.");
   for (const id of ["03", "04"]) await page.locator('#fleetCars input[value="' + id + '"]').uncheck();
   await fleetReady(56, 56);
   const pair = await fleetDownload();

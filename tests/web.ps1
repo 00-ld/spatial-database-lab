@@ -139,6 +139,11 @@ if ($zone.targets.Count -ne 56 -or ($zone.targets.id | Sort-Object -Unique).Coun
     @($zone.targets | Where-Object { $_.roads.Count -gt 0 }).Count -ne 22) {
     throw 'Area API lost eligible or unreachable devices.'
 }
+if (($zone.targets | Measure-Object -Property serviceSeconds -Sum).Sum -ne 7260 -or
+    ($zone.targets | Where-Object { $_.roads.Count } | Measure-Object -Property serviceSeconds -Sum).Sum -ne 2880) {
+    throw 'Area API lost service time or counted an installation multiple times.'
+}
+Write-Output 'PASS: area API, 7260 service seconds selected and 2880 eligible at 25 m.'
 $park=Invoke-RestMethod -Headers $headers -TimeoutSec 15 -Uri "${api}?xmin=0&ymin=0&xmax=1000&ymax=540&radius=100"
 if ($park.targets.Count -ne 1062 -or @($park.targets | Where-Object { !$_.roads.Count }).Count) {
     throw 'Full map API truncated the response or lost road candidates.'

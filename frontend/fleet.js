@@ -1,3 +1,4 @@
+import { mountDeadline, scheduleInBackground, finishAt } from "./fleet-deadline.js";
 import { planFleet } from "./fleet-route.js";
 
 const colors = ["#1460cf", "#007755", "#813eb7", "#b95700"];
@@ -32,6 +33,10 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
   dialog.innerHTML = `
     <div class="fleetTop">
       <h2 id="fleetTitle" tabindex="-1" autofocus>区域调度</h2>
+      <div class="fleetModes" role="group" aria-label="调度方式">
+        <button id="fleetRegular" aria-pressed="true">按台数分车</button>
+        <button id="fleetTimed" aria-pressed="false">按时调度</button>
+      </div>
       <div id="fleetCars" role="group" aria-label="参与车辆"></div>
       <label>覆盖半径<select id="fleetRadius">
         <option value="10">10 米</option><option value="25">25 米</option>
@@ -40,6 +45,12 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
       <button id="fleetClose" aria-label="关闭区域调度">×</button>
     </div>
     <div class="fleetBody">
+      <div id="fleetConfig" hidden>
+        <label>出发<input type="datetime-local" id="fleetDeparture" required></label>
+        <label>截止<input type="datetime-local" id="fleetDeadline" required></label>
+        <label>每台检查<input type="number" id="fleetService" min="0.1" max="1440" step="0.1" placeholder="按类型">分钟</label>
+        <button id="fleetEdit" aria-haspopup="dialog">单台设置</button>
+      </div>
       <section class="fleetLeft">
         <div class="fleetTools">
           <div role="group" aria-label="快速选区">
@@ -66,10 +77,18 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
           <div>已分配<strong id="fleetAssigned"></strong></div>
           <div>未分配<strong id="fleetUnassigned"></strong></div>
         </div>
+        <div id="fleetAdvice" hidden>
+          <strong id="fleetRecommendation"></strong><b id="fleetFinish"></b>
+          <span id="fleetSpread"></span>
+        </div>
         <div id="fleetMain">
           <div class="fleetHead"><b>分车方案</b><span id="fleetDistance"></span></div>
           <div id="fleetRoutes"></div>
           <button id="fleetIssues"></button>
+          <table id="fleetOptions" hidden>
+            <thead><tr><th>车数</th><th>车号</th><th>最晚完工</th><th>结果</th></tr></thead>
+            <tbody></tbody>
+          </table>
           <div id="fleetNote"></div>
         </div>
         <div id="fleetDetail" hidden>
@@ -84,11 +103,25 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
       <button id="fleetRetry" hidden>重试</button>
       <button id="fleetPrint">打印任务单</button>
       <button id="fleetExport">导出调度方案</button>
-    </div>`;
+    </div>
+    <dialog id="fleetEditor" aria-labelledby="fleetEditorTitle">
+      <h2 id="fleetEditorTitle">单台检查时间</h2>
+      <p>单位为分钟。单独设置优先，留空沿用统一时间或设备类型预估。调整仅在本页有效。</p>
+      <div class="serviceTools">
+        <input type="search" id="fleetSearch" placeholder="搜索设备编号" aria-label="搜索设备编号">
+        <span id="fleetMatch"></span><button id="fleetDefaults">清除本区设置</button>
+      </div>
+      <div id="fleetDurations"></div>
+      <div class="serviceTools">
+        <button id="fleetCancel">取消</button>
+        <button id="fleetSave">保存并重算</button>
+      </div>
+    </dialog>`;
 
   const map = el("fleetMap"), radius = el("fleetRadius");
   const label = (id, text) => { el(id).textContent = text; };
   let task, selected, plan, request, drag, cache;
+  const deadline = mountDeadline(el, compute, () => plan);
   let bounds = box(areas.fleetAll), ids = null, area = "fleetAll";
   const color = (id) => colors[task.vehicles.findIndex((car) => car.id === id)];
   function selection({ xmin, ymin, xmax, ymax }) {
@@ -161,7 +194,9 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
     draw(route, !route);
     const entries = route ? route.visits : plan.unassigned;
     label("fleetDetailName", (route ? route.id + " 号车" : "未分配") + " · " + entries.length + " 台");
-    label("fleetDescription", route
+    label("fleetDescription", route && plan.timing
+      ? length(route.meters) + " · " + route.start.slice(-2) + " → " + route.end.slice(-2) + " 号路口 · 下列为到达时间与检查耗时"
+      : route
       ? length(route.meters) + " · " + route.start.slice(-2) + " → " + route.end.slice(-2) + " 号路口 · 按经过顺序"
       : "请核对编号、封路与覆盖半径，另行安排未分配设备。");
     const byId = new Map(plan.targets.map((t) => [t.id, t]));
@@ -171,7 +206,9 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
     for (const [i, entry] of entries.entries()) {
       const target = byId.get(entry.id);
       const row = node("li", ""), button = node("button", "");
-      const note = route ? "R" + String(entry.road).padStart(2, "0") + " · 距 " + entry.meters.toFixed(1) + " 米" : entry.reason;
+      const note = route && plan.timing
+        ? finishAt(plan.timing.departure, entry.arrivalSeconds) + " · " + Number((entry.serviceSeconds / 60).toFixed(2)) + " 分"
+        : route ? "R" + String(entry.road).padStart(2, "0") + " · 距 " + entry.meters.toFixed(1) + " 米" : entry.reason;
       button.append(node("small", i + 1), node("b", entry.id), node("span", note));
       button.disabled = !target;
       button.onclick = () => {
@@ -195,7 +232,7 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
   }
 
   function render() {
-    const { routes, unassigned, targets, vehicles, speed } = plan;
+    const { routes, unassigned, targets, vehicles, speed, timing } = plan;
     const total = ids ? ids.length : targets.length;
     const assigned = routes.reduce((n, route) => n + route.visits.length, 0);
     if (assigned + unassigned.length !== total) throw new Error("设备数量不一致");
@@ -208,14 +245,21 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
     const cards = el("fleetRoutes");
     for (const car of vehicles) {
       const route = routes.find((r) => r.id === car.id);
+      if (timing && !route) continue;
       const card = node("button", "");
       card.dataset.car = car.id;
       card.style.setProperty("--tone", color(car.id));
       card.disabled = !route;
       card.append(node("b", car.id + " 号车"), node("strong", route ? route.visits.length + " 台" : "待命"));
       if (route) {
-        const mins = (route.meters * 0.06 / speed).toFixed(1);
-        card.append(node("span", length(route.meters) + " · " + mins + " 分"));
+        if (timing) {
+          card.append(node("span", finishAt(timing.departure, route.finishSeconds) + " 完工"));
+          card.append(node("small", length(route.meters) + " · 行驶 " + (route.drivingSeconds / 60).toFixed(1) +
+            " 分 · 检查 " + Number((route.serviceSeconds / 60).toFixed(2)) + " 分"));
+        } else {
+          const mins = (route.meters * 0.06 / speed).toFixed(1);
+          card.append(node("span", length(route.meters) + " · " + mins + " 分"));
+        }
         card.onclick = () => detail(route);
       }
       cards.append(card);
@@ -227,6 +271,7 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
     label("fleetStatus", !total ? "范围内没有设备，请重新框选。"
       : unassigned.length ? "仍有 " + unassigned.length + " 台未分配，任务单中将单独列出。"
       : "已为全部设备分车。覆盖按距道路的距离计算。");
+    deadline.render(plan);
     overview();
     el("fleetExport").disabled = el("fleetPrint").disabled = !total;
     dialog.dataset.state = "ready";
@@ -234,6 +279,7 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
 
   function reset() {
     plan = null;
+    deadline.clear();
     el("fleetExport").disabled = el("fleetPrint").disabled = true;
     el("fleetRetry").hidden = el("fleetIssues").hidden = el("fleetDetail").hidden = true;
     el("fleetMain").hidden = false;
@@ -255,6 +301,13 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
       : area ? "拖动地图框选" : (bounds.xmax - bounds.xmin) + " × " + (bounds.ymax - bounds.ymin) + " 米");
     selection(bounds);
     for (const key of Object.keys(areas)) el(key).setAttribute("aria-pressed", String(area === key));
+    const timing = deadline.config();
+    if (timing?.error) {
+      dialog.dataset.state = "invalid";
+      label("fleetStatus", timing.error);
+      el("fleetStatus").classList.add("late");
+      return;
+    }
     const params = { ...bounds, radius: Number(radius.value) };
     const key = JSON.stringify(params);
     try {
@@ -266,14 +319,28 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
       }
       const vehicles = task.vehicles.filter(({ id }) => selected.has(id));
       const index = new Map(cache.targets.map((t) => [t.id, t]));
-      const targets = ids ? ids.map((id) => index.get(id)).filter(Boolean) : cache.targets;
+      const raw = ids ? ids.map((id) => index.get(id)).filter(Boolean) : cache.targets;
       const { blocked, speed } = task;
-      const { routes, unassigned } = targets.length
-        ? planFleet(network, vehicles, blocked, targets) : { routes: [], unassigned: [] };
+      const targets = timing ? deadline.withDurations(raw) : raw;
+      let result = { routes: [], unassigned: [], options: [], onTime: false, finishSeconds: 0, spreadSeconds: 0 };
+      if (targets.length && timing) {
+        label("fleetStatus", "正在比较出车方案和检查时间…");
+        result = await scheduleInBackground({
+          network, vehicles, blocked, targets, speed, budgetSeconds: timing.budgetSeconds,
+        }, controller.signal);
+        if (controller.signal.aborted) return;
+      } else if (targets.length) result = planFleet(network, vehicles, blocked, targets);
+      const { routes, unassigned } = result;
       if (ids) {
         for (const id of ids) if (!index.has(id)) unassigned.push({ id, reason: "未找到编号或位于底图外" });
       }
       plan = { bounds, ids, radius: params.radius, vehicles, blocked, speed, routes, unassigned, targets };
+      if (timing) {
+        const { options, onTime, finishSeconds, spreadSeconds } = result;
+        plan.timing = { ...timing, finishSeconds, spreadSeconds,
+          onTime: !unassigned.length && onTime,
+          options: unassigned.length ? options.map((o) => ({ ...o, onTime: false })) : options };
+      }
       render();
     } catch {
       if (controller.signal.aborted) return;
@@ -329,7 +396,7 @@ export function mountFleet(root, { network, load, snapshot, exportPlan, printPla
     task = snapshot();
     if (!selected) selected = new Set(task.vehicles.map((car) => car.id));
     const cars = el("fleetCars");
-    cars.replaceChildren(node("span", "参与车辆"));
+    cars.replaceChildren(node("span", dialog.classList.contains("timed") ? "可用车辆" : "参与车辆"));
     function sync() {
       for (const input of cars.querySelectorAll("input"))
         input.disabled = input.checked && selected.size === 1;

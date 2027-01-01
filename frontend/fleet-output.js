@@ -1,6 +1,6 @@
 // Build the manifest from the exact selection used to draw the map. Never
 // export a partial response as a complete list or give one job to two drivers.
-export function manifest({ ids, bounds, radius, vehicles, blocked, speed, targets, routes, unassigned }) {
+export function manifest({ ids, bounds, radius, vehicles, blocked, speed, targets, routes, unassigned, timing }) {
   const selected = new Set(ids ?? targets.map((device) => device.id));
   const remaining = new Set(selected);
   const devices = new Map(targets.map((device) => [device.id, device]));
@@ -14,19 +14,38 @@ export function manifest({ ids, bounds, radius, vehicles, blocked, speed, target
     const roads = route.legs.flatMap((leg) => leg.roads);
     if (roads.some((road) => closed.has(road))) invalid();
     const used = new Set(roads.map((road) => Number(road.slice(2))));
+    let work = 0;
     const visits = route.visits.map((visit) => {
       const device = devices.get(visit.id);
       if (!remaining.delete(visit.id) || !used.has(visit.road) ||
           !device?.roads.some((r) => r.road === visit.road && r.meters <= radius)) invalid();
+      if (timing) {
+        if (!Number.isInteger(visit.serviceSeconds) || visit.serviceSeconds <= 0 ||
+            visit.serviceSeconds !== device.serviceSeconds ||
+            visit.arrivalSeconds !== Math.round(visit.atMeters * 3.6 / speed) + work ||
+            visit.finishSeconds !== visit.arrivalSeconds + visit.serviceSeconds) invalid();
+        work += visit.serviceSeconds;
+      }
       return { ...visit, ...location(visit.id) };
     });
-    return { ...route, visits, drivingSeconds: Math.round(3.6 * route.meters / speed) };
+    const drivingSeconds = Math.round(3.6 * route.meters / speed);
+    if (timing && (route.serviceSeconds !== work || route.drivingSeconds !== drivingSeconds ||
+        route.finishSeconds !== drivingSeconds + work)) invalid();
+    return { ...route, visits, drivingSeconds };
   });
   const pending = unassigned.map((item) => {
     if (!remaining.delete(item.id)) invalid();
     return { ...item, ...location(item.id) };
   });
   if (remaining.size) invalid();
+  if (timing) {
+    const times = sheets.map((r) => r.finishSeconds);
+    const last = Math.max(0, ...times);
+    const budget = (Date.parse(timing.deadline + "Z") - Date.parse(timing.departure + "Z")) / 1000;
+    if (!(budget > 0) || budget !== timing.budgetSeconds ||
+        last !== timing.finishSeconds || last - Math.min(last, ...times) !== timing.spreadSeconds ||
+        timing.onTime !== (sheets.length > 0 && pending.length === 0 && last <= budget)) invalid();
+  }
   return {
     coordinateFrame: "MODEL_ALGORITHM_METERS", selection: ids ? "ids" : "rectangle",
     bounds: ids ? null : bounds, radiusMeters: radius, speedKmh: speed,
@@ -34,6 +53,7 @@ export function manifest({ ids, bounds, radius, vehicles, blocked, speed, target
     total: selected.size, assigned: selected.size - pending.length,
     totalMeters: sheets.reduce((sum, r) => sum + r.meters, 0),
     routes: sheets, unassigned: pending,
+    ...(timing ? { timing } : {}),
   };
 }
 
@@ -41,7 +61,8 @@ export function exportPlan(plan) {
   const data = manifest(plan);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-  link.download = "区域巡检调度单" + (data.complete ? "" : "-含待安排设备") + ".json";
+  const warning = !data.complete ? "-含待安排设备" : data.timing && !data.timing.onTime ? "-预计超时" : "";
+  link.download = "区域巡检调度单" + warning + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
@@ -85,11 +106,25 @@ export function printPlan(plan, nameOf) {
   add(nav, "button", "打印调度单").onclick = () => preview.print();
   nav.append("　各车分开打印，可在打印窗口选择页码。");
   const note = "选中 " + data.total + " 台，已分配 " + data.assigned + " 台，待安排 " + data.unassigned.length + " 台";
+  const t = data.timing;
+  const stamp = (seconds) => {
+    const start = Date.parse(t.departure + "Z");
+    return new Date(start + seconds * 1000).toISOString().slice(0, 19).replace("T", " ");
+  };
+  const clock = (seconds) => {
+    const value = stamp(seconds);
+    return value.slice(0, 10) === t.departure.slice(0, 10) ? value.slice(11) : value;
+  };
   const sheet = (title) => {
     const section = add(doc.body, "section");
     add(section, "h1", title);
     const summary = add(section, "p", note + "　｜　覆盖半径 " + data.radiusMeters + " 米");
     if (!data.complete) summary.className = "alert";
+    if (t) {
+      const state = !data.complete ? "未全部分配" : t.onTime ? "预计按时" : "预计超时";
+      const info = add(section, "p", "出发 " + stamp(0) + "　截止 " + stamp(t.budgetSeconds) + "　" + state);
+      if (!t.onTime) info.className = "alert";
+    }
     return section;
   };
   function table(parent, titles, rows) {
@@ -108,9 +143,17 @@ export function printPlan(plan, nameOf) {
       fmt(route.meters) + " 米　｜　行车约 " + (route.drivingSeconds / 60).toFixed(1) + " 分钟");
     const roads = route.legs.flatMap((leg) => leg.roads.map((road) => roadNo(Number(road.slice(2)))));
     add(page, "p", roads.join(" → "));
-    add(page, "p", "按 " + data.speedKmh + " 千米/小时估算，未计作业时间。经过设备附近后，请核实并记录检查结果。");
-    table(page, [route.id + " 号车", "设备编号", "路段", "距道路", "累计里程", "检查结果"],
+    if (t) {
+      add(page, "p", "预计完工 " + stamp(route.finishSeconds) + "　检查合计 " +
+        (route.serviceSeconds / 60).toFixed(1) + " 分钟　含末台至终点行驶");
+      table(page, [route.id + " 号车", "设备编号", "路段", "预计到达", "作业时长", "预计查完", "结果"],
+        route.visits.map((v, i) => [i + 1, v.id, roadNo(v.road), clock(v.arrivalSeconds),
+          v.serviceSeconds / 60 + " 分钟", clock(v.finishSeconds), ""]));
+    } else {
+      add(page, "p", "按 " + data.speedKmh + " 千米/小时估算，未计作业时间。经过设备附近后，请核实并记录检查结果。");
+      table(page, [route.id + " 号车", "设备编号", "路段", "距道路", "累计里程", "检查结果"],
       route.visits.map((v, i) => [i + 1, v.id, roadNo(v.road), v.meters.toFixed(1) + " 米", fmt(v.atMeters) + " 米", ""]));
+    }
     add(page, "p", "巡检人 __________________　　　　日期 ______________");
   }
   if (data.unassigned.length) {

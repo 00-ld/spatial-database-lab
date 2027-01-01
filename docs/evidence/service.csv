@@ -1,0 +1,4 @@
+﻿"kind","devices","seconds_each","total_seconds","eligible"
+"fixed-gas-high","22","120","2640","22"
+"fixed-gas-low","25","120","3000","25"
+"flame-thermal","9","180","1620","9"

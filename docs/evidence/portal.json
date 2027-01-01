@@ -422,6 +422,520 @@
       ]
     }
   },
+  "parkTimed": {
+    "radius": 100,
+    "total": 1062,
+    "assigned": 1062,
+    "pending": 0,
+    "meters": 17451.863680505652,
+    "cars": [
+      {
+        "id": "01",
+        "count": 266,
+        "meters": 4175.0978861376625,
+        "exact": false,
+        "roads": [
+          "e-012",
+          "e-012",
+          "e-013",
+          "e-023",
+          "e-030",
+          "e-030",
+          "e-029",
+          "e-028",
+          "e-028",
+          "e-019",
+          "e-032",
+          "e-032",
+          "e-031",
+          "e-002",
+          "e-003",
+          "e-004",
+          "e-015",
+          "e-016",
+          "e-010",
+          "e-009",
+          "e-038",
+          "e-037",
+          "e-026",
+          "e-041",
+          "e-040",
+          "e-022"
+        ]
+      },
+      {
+        "id": "02",
+        "count": 265,
+        "meters": 4332.333954115162,
+        "exact": false,
+        "roads": [
+          "e-001",
+          "e-028",
+          "e-018",
+          "e-018",
+          "e-019",
+          "e-031",
+          "e-002",
+          "e-003",
+          "e-039",
+          "e-022",
+          "e-015",
+          "e-004",
+          "e-039",
+          "e-040",
+          "e-041",
+          "e-042",
+          "e-042",
+          "e-027",
+          "e-027",
+          "e-026",
+          "e-025",
+          "e-024",
+          "e-030",
+          "e-030",
+          "e-023",
+          "e-013",
+          "e-013",
+          "e-014"
+        ]
+      },
+      {
+        "id": "03",
+        "count": 265,
+        "meters": 4933.333954115163,
+        "exact": false,
+        "roads": [
+          "e-029",
+          "e-018",
+          "e-018",
+          "e-019",
+          "e-032",
+          "e-032",
+          "e-031",
+          "e-002",
+          "e-003",
+          "e-004",
+          "e-004",
+          "e-039",
+          "e-040",
+          "e-040",
+          "e-022",
+          "e-016",
+          "e-010",
+          "e-009",
+          "e-038",
+          "e-038",
+          "e-008",
+          "e-007",
+          "e-030",
+          "e-029",
+          "e-028",
+          "e-001",
+          "e-012",
+          "e-013",
+          "e-023"
+        ]
+      },
+      {
+        "id": "04",
+        "count": 266,
+        "meters": 4011.0978861376625,
+        "exact": false,
+        "roads": [
+          "e-014",
+          "e-013",
+          "e-013",
+          "e-023",
+          "e-029",
+          "e-028",
+          "e-028",
+          "e-019",
+          "e-032",
+          "e-033",
+          "e-033",
+          "e-032",
+          "e-031",
+          "e-002",
+          "e-003",
+          "e-039",
+          "e-040",
+          "e-041",
+          "e-042",
+          "e-042",
+          "e-041",
+          "e-045",
+          "e-045",
+          "e-040",
+          "e-022",
+          "e-015",
+          "e-015",
+          "e-016"
+        ]
+      }
+    ]
+  },
+  "deadline": {
+    "timing": {
+      "departure": "2027-01-01T08:00",
+      "deadline": "2027-01-01T09:00",
+      "budgetSeconds": 3600,
+      "finishSeconds": 3030,
+      "spreadSeconds": 18,
+      "onTime": true,
+      "options": [
+        {
+          "count": 1,
+          "ids": [
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 7904,
+          "spreadSeconds": 0,
+          "meters": 1789,
+          "onTime": false
+        },
+        {
+          "count": 2,
+          "ids": [
+            "01",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 4230,
+          "spreadSeconds": 10,
+          "meters": 3306,
+          "onTime": false
+        },
+        {
+          "count": 3,
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 3030,
+          "spreadSeconds": 18,
+          "meters": 5016.333954115162,
+          "onTime": true
+        },
+        {
+          "count": 4,
+          "ids": [
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 2473,
+          "spreadSeconds": 49,
+          "meters": 6947.333954115162,
+          "onTime": true
+        }
+      ]
+    },
+    "adjusted": {
+      "departure": "2027-01-01T08:00",
+      "deadline": "2027-01-01T09:00",
+      "budgetSeconds": 3600,
+      "finishSeconds": 3150,
+      "spreadSeconds": 18,
+      "onTime": true,
+      "options": [
+        {
+          "count": 1,
+          "ids": [
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 8264,
+          "spreadSeconds": 0,
+          "meters": 1789,
+          "onTime": false
+        },
+        {
+          "count": 2,
+          "ids": [
+            "01",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 4410,
+          "spreadSeconds": 10,
+          "meters": 3306,
+          "onTime": false
+        },
+        {
+          "count": 3,
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 3150,
+          "spreadSeconds": 18,
+          "meters": 5016.333954115162,
+          "onTime": true
+        },
+        {
+          "count": 4,
+          "ids": [
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 2550,
+          "spreadSeconds": 55,
+          "meters": 6947.333954115162,
+          "onTime": true
+        }
+      ]
+    },
+    "late": {
+      "departure": "2027-01-01T08:00",
+      "deadline": "2027-01-01T08:30",
+      "budgetSeconds": 1800,
+      "finishSeconds": 2473,
+      "spreadSeconds": 49,
+      "onTime": false,
+      "options": [
+        {
+          "count": 1,
+          "ids": [
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 7904,
+          "spreadSeconds": 0,
+          "meters": 1789,
+          "onTime": false
+        },
+        {
+          "count": 2,
+          "ids": [
+            "01",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 4230,
+          "spreadSeconds": 10,
+          "meters": 3306,
+          "onTime": false
+        },
+        {
+          "count": 3,
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 3030,
+          "spreadSeconds": 18,
+          "meters": 5016.333954115162,
+          "onTime": false
+        },
+        {
+          "count": 4,
+          "ids": [
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 2473,
+          "spreadSeconds": 49,
+          "meters": 6947.333954115162,
+          "onTime": false
+        }
+      ]
+    },
+    "relaxed": {
+      "departure": "2027-01-01T08:00",
+      "deadline": "2027-01-01T09:30",
+      "budgetSeconds": 5400,
+      "finishSeconds": 4230,
+      "spreadSeconds": 10,
+      "onTime": true,
+      "options": [
+        {
+          "count": 1,
+          "ids": [
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 7904,
+          "spreadSeconds": 0,
+          "meters": 1789,
+          "onTime": false
+        },
+        {
+          "count": 2,
+          "ids": [
+            "01",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 4230,
+          "spreadSeconds": 10,
+          "meters": 3306,
+          "onTime": true
+        },
+        {
+          "count": 3,
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 3030,
+          "spreadSeconds": 18,
+          "meters": 5016.333954115162,
+          "onTime": true
+        },
+        {
+          "count": 4,
+          "ids": [
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 2473,
+          "spreadSeconds": 49,
+          "meters": 6947.333954115162,
+          "onTime": true
+        }
+      ]
+    },
+    "partial": {
+      "departure": "2027-01-01T08:00",
+      "deadline": "2027-01-01T09:00",
+      "budgetSeconds": 3600,
+      "finishSeconds": 1349,
+      "spreadSeconds": 17,
+      "onTime": false,
+      "options": [
+        {
+          "count": 1,
+          "ids": [
+            "03"
+          ],
+          "assigned": 22,
+          "finishSeconds": 3392,
+          "spreadSeconds": 0,
+          "meters": 1421,
+          "onTime": false
+        },
+        {
+          "count": 2,
+          "ids": [
+            "01",
+            "03"
+          ],
+          "assigned": 22,
+          "finishSeconds": 1992,
+          "spreadSeconds": 43,
+          "meters": 2945,
+          "onTime": false
+        },
+        {
+          "count": 3,
+          "ids": [
+            "01",
+            "03",
+            "04"
+          ],
+          "assigned": 22,
+          "finishSeconds": 1567,
+          "spreadSeconds": 38,
+          "meters": 4859,
+          "onTime": false
+        },
+        {
+          "count": 4,
+          "ids": [
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "assigned": 22,
+          "finishSeconds": 1349,
+          "spreadSeconds": 17,
+          "meters": 6922.333954115162,
+          "onTime": false
+        }
+      ]
+    },
+    "uniform": {
+      "departure": "2027-01-01T08:00",
+      "deadline": "2027-01-01T09:00",
+      "budgetSeconds": 3600,
+      "finishSeconds": 2253,
+      "spreadSeconds": 3,
+      "onTime": true,
+      "options": [
+        {
+          "count": 1,
+          "ids": [
+            "03"
+          ],
+          "assigned": 56,
+          "finishSeconds": 4004,
+          "spreadSeconds": 0,
+          "meters": 1789,
+          "onTime": false
+        },
+        {
+          "count": 2,
+          "ids": [
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 2253,
+          "spreadSeconds": 3,
+          "meters": 3176,
+          "onTime": true
+        },
+        {
+          "count": 3,
+          "ids": [
+            "01",
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 1715,
+          "spreadSeconds": 23,
+          "meters": 4880,
+          "onTime": true
+        },
+        {
+          "count": 4,
+          "ids": [
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "assigned": 56,
+          "finishSeconds": 1513,
+          "spreadSeconds": 47,
+          "meters": 7123.333954115162,
+          "onTime": true
+        }
+      ]
+    }
+  },
   "slice": {
     "frame": 8,
     "height": 20,

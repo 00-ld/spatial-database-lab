@@ -1,0 +1,62 @@
+{
+  "byCount": {
+    "assignments": [
+      {
+        "id": "01",
+        "devices": 19,
+        "meters": 1699,
+        "service": 2520,
+        "travel": 612,
+        "finish": 3132
+      },
+      {
+        "id": "02",
+        "devices": 18,
+        "meters": 2067.3339541151618,
+        "service": 2340,
+        "travel": 744,
+        "finish": 3084
+      },
+      {
+        "id": "03",
+        "devices": 19,
+        "meters": 1246,
+        "service": 2400,
+        "travel": 449,
+        "finish": 2849
+      }
+    ],
+    "finishSeconds": 3132,
+    "spreadSeconds": 283
+  },
+  "byTime": {
+    "assignments": [
+      {
+        "id": "01",
+        "devices": 19,
+        "meters": 1699,
+        "service": 2400,
+        "travel": 612,
+        "finish": 3012
+      },
+      {
+        "id": "02",
+        "devices": 18,
+        "meters": 2067.3339541151618,
+        "service": 2280,
+        "travel": 744,
+        "finish": 3024
+      },
+      {
+        "id": "03",
+        "devices": 19,
+        "meters": 1250,
+        "service": 2580,
+        "travel": 450,
+        "finish": 3030
+      }
+    ],
+    "finishSeconds": 3030,
+    "spreadSeconds": 18
+  }
+}

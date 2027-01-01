@@ -28,3 +28,18 @@ test("fleet export rejects duplicate, missing, blocked and out-of-radius work", 
     { routes: [{ ...route, legs: [{ roads: ["e-002"] }] }] },
   ]) assert.throws(() => manifest({ ...sample, ...changes }));
 });
+
+test("timed manifests include final travel and never accept stale work or a false deadline", () => {
+  const timed = {
+    ...sample, ids: ["A"], unassigned: [],
+    targets: [{ ...target, serviceSeconds: 120 }],
+    routes: [{ ...route, drivingSeconds: 72, serviceSeconds: 120, finishSeconds: 192,
+      visits: [{ ...visit, serviceSeconds: 120, arrivalSeconds: 4, finishSeconds: 124 }] }],
+    timing: { departure: "2027-01-01T23:59", deadline: "2027-01-02T00:03",
+      budgetSeconds: 240, onTime: true, finishSeconds: 192, spreadSeconds: 0 },
+  };
+  assert.equal(manifest(timed).timing.finishSeconds, 192);
+  assert.throws(() => manifest({ ...timed, targets: [{ ...target, serviceSeconds: 60 }] }));
+  assert.throws(() => manifest({ ...timed, timing: { ...timed.timing, finishSeconds: 124 } }));
+  assert.throws(() => manifest({ ...timed, timing: { ...timed.timing, onTime: false } }));
+});

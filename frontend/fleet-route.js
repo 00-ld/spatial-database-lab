@@ -29,11 +29,11 @@ function roadCosts(network, blocked) {
   return { arcs, path, dist: (a, b) => path(a, b)?.meters ?? Infinity };
 }
 
-function insertion(car, options, dist) {
+export function insertion(car, options, dist) {
   const { start, end, sequence } = car;
+  if (options.some((arc) => sequence.some((s) => s.id === arc.id))) return { delta: 0 };
   let result = null;
   for (const arc of options) {
-    if (sequence.some((s) => s.id === arc.id)) return { delta: 0 };
     for (let i = 0; i <= sequence.length; i++) {
       const a = sequence[i - 1]?.to ?? start, b = sequence[i]?.from ?? end;
       const delta = dist(a, arc.from) + arc.lengthMeters + dist(arc.to, b) - dist(a, b);
@@ -166,8 +166,8 @@ function reducedJobs(car, dist) {
   return minimal.map((s) => s.target);
 }
 
-function routeFor(network, car, blocked, costs) {
-  const { id, start, end, sequence, jobs } = car;
+export function routeFor(network, car, blocked, costs) {
+  const { start, end, sequence } = car;
   const minimal = reducedJobs(car, costs.dist);
   const roads = [];
   if (minimal) {
@@ -183,6 +183,10 @@ function routeFor(network, car, blocked, costs) {
     roads.push(...costs.path(node, end).legs[0].roads);
   }
 
+  return followRoads(network, car, roads, Boolean(minimal));
+}
+
+export function followRoads(network, { id, start, end, jobs }, roads, exact = false) {
   // The first qualifying road may be part of a connecting shortest path.
   const pending = new Map(jobs.map((j) => [j.id, j.target]));
   const points = [{ ...network.places.get(start), meters: 0 }], visits = [];
@@ -210,12 +214,11 @@ function routeFor(network, car, blocked, costs) {
   if (pending.size || current !== end) throw new Error("路线不完整，请重新规划");
   visits.sort((a, b) => a.atMeters - b.atMeters || byId(a, b));
   const legs = [{ from: start, to: end, roads, meters, arrival: meters }];
-  return { id, start, end, meters, points, legs, visits, exact: Boolean(minimal) };
+  return { id, start, end, meters, points, legs, visits, exact };
 }
 
-/** Balance device counts, then compare several network-aware insertion orders.
- * Exactness is per fixed assignment only. Fleet assignment is heuristic. */
-export function planFleet(network, vehicles, blocked, targets) {
+// A single prepared road snapshot can serve every candidate vehicle subset.
+export function fleetProblem(network, vehicles, blocked, targets) {
   if (!Array.isArray(vehicles) || !vehicles.length || vehicles.length > 4 ||
       new Set(vehicles.map((v) => v.id)).size !== vehicles.length ||
       vehicles.some((v) => !v.id || !network.places.has(v.start) || !network.places.has(v.end)))
@@ -225,6 +228,13 @@ export function planFleet(network, vehicles, blocked, targets) {
   const costs = roadCosts(network, blocked);
   const fleet = [...vehicles].sort(byId);
   const { jobs, unassigned } = prepare(network, fleet, [...targets].sort(byId), costs);
+  return { costs, fleet, jobs, unassigned };
+}
+
+/** Balance device counts, then compare several network-aware insertion orders.
+ * Exactness is per fixed assignment only. Fleet assignment is heuristic. */
+export function planFleet(network, vehicles, blocked, targets) {
+  const { costs, fleet, jobs, unassigned } = fleetProblem(network, vehicles, blocked, targets);
   const orders = [
     (a, b) => a.options.length - b.options.length || b.regret - a.regret,
     (a, b) => b.extra - a.extra || a.options.length - b.options.length,

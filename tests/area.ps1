@@ -55,6 +55,37 @@ IF (SELECT COUNT(*) FROM @direct)<>@pairCount
         Write-Output "PASS: $pairCount area JSON pairs match direct STDistance by device, road and distance."
     } finally { $check.Dispose() }
 }
+# One row per device before aggregation, even for several eligible roads.
+function Export-ServiceSummary {
+    $summary=$Connection.CreateCommand()
+    try {
+        $summary.CommandText=@'
+SELECT c.kind,COUNT(*) AS devices,s.service_seconds AS seconds_each,
+       SUM(s.service_seconds) AS total_seconds,COUNT(r.device_id) AS eligible
+FROM #patrol_catalog AS c
+JOIN #patrol_service AS s ON s.kind=c.kind
+LEFT JOIN (SELECT DISTINCT device_id FROM #patrol_distance WHERE meters<=50) AS r
+       ON r.device_id=c.id
+WHERE c.x BETWEEN 500 AND 700 AND c.y BETWEEN 100 AND 220
+GROUP BY c.kind,s.service_seconds
+ORDER BY c.kind;
+'@
+        $table=New-Object Data.DataTable
+        $reader=$summary.ExecuteReader()
+        try { $table.Load($reader) } finally { $reader.Dispose() }
+        $counts=@{'fixed-gas-high'=22;'fixed-gas-low'=25;'flame-thermal'=9}
+        if ($table.Rows.Count -ne $counts.Count) { throw 'Unexpected number of service types.' }
+        foreach ($row in $table.Rows) {
+            $n=$counts[$row.kind]
+            if ($row.devices -ne $n -or $row.eligible -ne $n -or
+                $row.seconds_each -ne $durations[$row.kind] -or $row.total_seconds -ne ($n*$row.seconds_each)) {
+                throw "Invalid service summary for $($row.kind)."
+            }
+        }
+        $table.Rows | Select-Object kind,devices,seconds_each,total_seconds,eligible |
+            Export-Csv -NoTypeInformation -Encoding UTF8 (Join-Path $OutDir 'service.csv')
+    } finally { $summary.Dispose() }
+}
 try {
     $cmd.CommandText=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../backend/area.sql'))
     $cmd.CommandTimeout=15
@@ -80,11 +111,18 @@ try {
     if ($whole.Count -ne 1062 -or ($whole.id | Sort-Object -Unique).Count -ne 1062) {
         throw 'Incomplete full-map selection or duplicate devices.'
     }
+    $durations=@{
+        'fixed-gas-low'=120;'fixed-gas-high'=120;'flame-thermal'=180
+        'ptz-camera'=180;'sound-light-alarm'=120;'edge-gateway'=240;'weather-station'=240
+    }
     $eligible=0
     $pairs=0
     foreach ($device in $whole) {
         if ($null -eq $device.roads -or $null -eq $device.x -or $null -eq $device.y) {
             throw 'Device missing coordinates or candidate array.'
+        }
+        if (!$durations.ContainsKey($device.kind) -or $device.serviceSeconds -ne $durations[$device.kind]) {
+            throw "Invalid or missing service duration for $($device.id)."
         }
         if ($device.roads.Count) { $eligible++ }
         $previous=-1
@@ -103,6 +141,7 @@ try {
     Write-Output "PASS: area SQL, 1062 devices, 847 eligible, 1934 pairs at 50 m. Median of 21 after 3 warmups: $median ms."
 
     Test-AreaDistances $json 1934
+    Export-ServiceSummary
 
     # A smaller rectangle: the radius changes eligibility, never selection.
     $expected=@($whole | Where-Object { $_.x -ge 500 -and $_.x -le 700 -and $_.y -ge 100 -and $_.y -le 220 })
@@ -111,12 +150,16 @@ try {
         $zoneJson=Read-AreaJson
         if ($case[0] -eq 50) { Test-AreaDistances $zoneJson 73 }
         $part=($zoneJson | ConvertFrom-Json).targets
+        if (($part | Measure-Object -Property serviceSeconds -Sum).Sum -ne 7260) {
+            throw 'Area duration must include every selected installation once, regardless of radius.'
+        }
         if ($part.Count -ne 56 -or ($part.id -join ',') -cne ($expected.id -join ',') -or
             @($part | Where-Object { $_.roads.Count -gt 0 }).Count -ne $case[1] -or
             ($part | ForEach-Object { $_.roads.Count } | Measure-Object -Sum).Sum -ne $case[2]) {
             throw "Area or radius mismatch at $($case[0]) metres."
         }
     }
+    Write-Output 'PASS: 56 devices across 3 types, 7260 service seconds at all four radii.'
     Set-PatrolArea 688 128 689 129 25
     $same=(Read-AreaJson | ConvertFrom-Json).targets
     if (($same.id -join ',') -cne 'TK-513H,TK-513L' -or $same[0].roads[0].road -ne 39 -or

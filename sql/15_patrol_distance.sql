@@ -18,6 +18,22 @@ LEFT JOIN dbo.model m ON m.model_id=d.model_id
 LEFT JOIN #patrol_site s ON s.device_id=i.device_id;
 CREATE UNIQUE CLUSTERED INDEX ix_patrol_catalog ON #patrol_catalog(id);
 
+-- Planning estimates per inspection, in seconds. These are configurable
+-- examples for this session, not measured durations or times spent driving.
+CREATE TABLE #patrol_service (
+    kind nvarchar(64) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+    service_seconds int NOT NULL CHECK (service_seconds > 0)
+);
+INSERT INTO #patrol_service (kind,service_seconds) VALUES
+    (N'fixed-gas-low',120), (N'fixed-gas-high',120), (N'flame-thermal',180),
+    (N'ptz-camera',180), (N'sound-light-alarm',120),
+    (N'edge-gateway',240), (N'weather-station',240);
+
+-- A new type must have a duration before it can be used in a plan.
+IF EXISTS (SELECT 1 FROM #patrol_catalog AS c
+           WHERE NOT EXISTS (SELECT 1 FROM #patrol_service AS s WHERE s.kind=c.kind))
+    THROW 51057,'Missing service duration for an installed device type.',1;
+
 -- Materialize geometry-derived lengths once, in the same session as the distances.
 -- A valid graph has exactly one row for each road number accepted by the API.
 CREATE TABLE #patrol_road (
