@@ -1,0 +1,70 @@
+<main aria-labelledby="sceneTitle">
+  <header>
+    <h1 id="sceneTitle">三维园区</h1>
+    <form id="sceneForm">
+      <label>采样点 <input id="scenePoint" required type="number" min="1" max="728" value="638" /></label>
+      <label
+        >半径
+        <select id="sceneRadius">
+          <option value="20">20 米</option>
+          <option value="50" selected>50 米</option>
+          <option value="100">100 米</option>
+        </select>
+      </label>
+      <button id="sceneQuery">查询周边设备</button>
+    </form>
+  </header>
+  <div id="sceneStatus" role="status" aria-live="polite"></div>
+  <div class="layout">
+    <section aria-label="三维空间视图">
+      <div class="bar">
+        <label><input type="checkbox" id="sceneDevices" checked />安装点</label>
+        <label><input type="checkbox" id="sceneFlow" checked />流场</label>
+        <label><input type="checkbox" id="sceneSphere" checked />查询球</label>
+        <div class="view">
+          <button id="sceneZoom">聚焦查询球</button>
+          <button id="sceneReset">全园</button>
+        </div>
+      </div>
+      <div class="display">
+        <canvas
+          id="sceneCanvas"
+          tabindex="0"
+          aria-label="园区三维正交投影，拖动或按方向键旋转，滚轮或加减键缩放，点击采样点查询"
+        ></canvas>
+        <div class="legend">
+          <span><i class="device"></i>设备</span>
+          <span><i class="near"></i>球内设备</span>
+          <span>流速 0 <i class="scale"></i> <b id="scenePeak"></b></span>
+        </div>
+        <output id="sceneAngle"></output>
+      </div>
+      <div class="bar">
+        <label for="sceneFrame">模拟帧 <b id="sceneFrameNo">09</b></label>
+        <input id="sceneFrame" type="range" min="0" max="9" value="9" step="1" />
+        <span class="hint">拖动旋转 · 滚轮缩放 · 点选采样点</span>
+      </div>
+    </section>
+    <aside>
+      <h2 id="sceneSelection">采样点</h2>
+      <dl>
+        <dt>东坐标 / 米</dt>
+        <dd id="sceneX">—</dd>
+        <dt>北坐标 / 米</dt>
+        <dd id="sceneY">—</dd>
+        <dt>采样高度 / 米</dt>
+        <dd id="sceneZ">—</dd>
+        <dt>合速度</dt>
+        <dd id="sceneSpeed">—</dd>
+      </dl>
+      <h2 id="sceneRange">设备邻域</h2>
+      <div class="compare">
+        <span>平面范围 <strong id="scenePlanar">—</strong> 台</span>
+        <span>三维球内 <strong id="sceneNear">—</strong> 台</span>
+      </div>
+      <div class="row"><span>设备编号</span><span>高度 / 米</span><span>距离 / 米</span></div>
+      <div id="sceneRows" aria-label="球内设备，按三维距离升序"></div>
+      <p>投影坐标系 EPSG:4547。高度杆表示设备安装高度，底图为平面影像。流速沿用模拟数据原值。</p>
+    </aside>
+  </div>
+</main>

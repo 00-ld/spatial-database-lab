@@ -11,7 +11,7 @@ const pathFor = (points) =>
   points.map(({ x, y }, i) => (i ? "L" : "M") + x + " " + y).join("");
 const transform = ({ x, y }) => "translate(" + x + " " + y + ")";
 
-function edgeDistance(p, road) {
+export function edgeDistance(p, road) {
   let distance = Infinity;
   for (let i = 1; i < road.points.length; i++) {
     const a = road.points[i - 1],

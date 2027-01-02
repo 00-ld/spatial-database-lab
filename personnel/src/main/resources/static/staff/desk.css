@@ -1,0 +1,251 @@
+#desk .heading > div:first-child,
+#desk .deskBar,
+#stateChoices {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#desk .heading p {
+  margin: 0 0 0 6px;
+  font-size: 13px;
+}
+.deskGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(296px, 24vw, 356px);
+  gap: 16px;
+}
+.deskPanel {
+  background: white;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+#desk .deskBar {
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+#desk h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+#shiftMap {
+  display: block;
+  width: 100%;
+  background: #e4eee7;
+}
+#shiftDots circle {
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+#desk .done,
+#desk .resolved {
+  color: #056555;
+  fill: #028364;
+}
+#desk .issue {
+  color: #b13119;
+  fill: #dc3916;
+}
+#desk .pending {
+  color: #85591b;
+  fill: #ffae1d;
+}
+#desk #vehicleChoices {
+  justify-content: start;
+  gap: 6px;
+}
+#vehicleChoices button,
+#stateChoices button {
+  font-size: 13px;
+  padding: 5px 9px;
+  border-color: transparent;
+  min-height: 32px;
+  gap: 6px;
+}
+#vehicleChoices button[class]::before {
+  content: "";
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: var(--car);
+}
+.car01 {
+  --car: #1261cb;
+}
+.car02 {
+  --car: #007654;
+}
+.car03 {
+  --car: #823eb8;
+}
+.car04 {
+  --car: #b95700;
+}
+#desk button[aria-pressed="true"] {
+  background: #e6f3ee;
+  color: #055850;
+}
+#desk .queue {
+  display: flex;
+  flex-direction: column;
+}
+#orderList {
+  flex: 1 1 0;
+  min-height: 235px;
+  overflow: auto;
+  border-top: 1px solid var(--border-default);
+}
+#orderList > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 7px;
+  text-align: left;
+  padding: 15px 17px;
+  border: 0;
+  border-bottom: 1px solid var(--border-default);
+  border-radius: 0;
+  width: 100%;
+}
+#orderList > button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+#orderList strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+#orderList small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--secondary);
+}
+#orderList span,
+#orderList small:nth-child(4) {
+  text-align: right;
+  font-size: 12px;
+}
+#orderList progress {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: var(--accent);
+  height: 7px;
+}
+#orderList .emptyQueue {
+  background: url("./campus.svg") center top / cover no-repeat;
+  padding: 26px 22px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+#orderList .emptyQueue p {
+  color: var(--ink);
+  max-width: 250px;
+}
+#orderList .emptyQueue button {
+  margin-top: 10px;
+}
+#desk .checklist {
+  margin-top: 16px;
+}
+#desk #stateChoices {
+  gap: 4px;
+  margin-right: auto;
+}
+#desk td {
+  padding: 9px 16px;
+  font-size: 13px;
+}
+#desk td:nth-child(4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 42%;
+  min-width: 170px;
+}
+#desk td button {
+  font-size: 13px;
+  min-height: 30px;
+  padding: 3px 10px;
+}
+#desk td button + button {
+  color: #af3a22;
+  margin-left: 7px;
+}
+#desk td:first-child button {
+  color: #006756;
+  border: 0;
+  font-weight: 600;
+  padding: 3px 0;
+}
+#stopDialog {
+  width: min(430px, 93vw);
+  padding: 22px;
+}
+#stopDialog p {
+  overflow-wrap: anywhere;
+}
+#reportNote {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 8px;
+  margin-top: 8px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+}
+#stopDialog footer {
+  padding: 16px 0 0;
+}
+@media (max-width: 880px) {
+  .deskGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #desk .queue {
+    order: -1;
+  }
+  #orderList {
+    flex: auto;
+    min-height: 0;
+    max-height: 230px;
+  }
+  #orderList .emptyQueue {
+    background: none;
+    padding: 14px;
+  }
+  #desk .heading > div:first-child {
+    display: block;
+  }
+  #desk .heading p {
+    margin: 4px 0;
+  }
+  #desk .deskBar {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 560px) {
+  #workspace .topbar nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #workspace .topbar nav a {
+    font-size: 11px;
+  }
+  #desk #stateChoices {
+    gap: 0;
+  }
+  #desk #stateChoices button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  #stopSearch {
+    width: 100%;
+  }
+}

@@ -1,107 +1,105 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1220" viewBox="0 0 1200 1220"><title>空间实验库的 12 张表及其联系</title><rect width="100%" height="100%" fill="white"/>
-<rect x="8.0" y="24.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="146" y="57.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">园区模型</text>
-<text x="146" y="89.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">model</text>
-<text x="146" y="120.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">model_id</text>
-<rect x="467.0" y="24.0" width="266" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="600" y="57.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">监测设备</text>
-<text x="600" y="89.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">device</text>
-<text x="600" y="120.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">device_id</text>
-<rect x="916.0" y="24.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="1054" y="57.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">安装记录</text>
-<text x="1054" y="89.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">installation</text>
-<text x="1054" y="120.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">device_id</text>
-<path d="M284 80 L467 80" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="375.5" y="62.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">关联</text>
-<text x="330" y="113.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..1</text>
-<text x="421" y="113.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
-<path d="M733 80 L916 80" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="824.5" y="62.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">安装</text>
-<text x="779" y="113.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">1</text>
-<text x="870" y="113.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..1</text>
-<rect x="9.0" y="168.0" width="294" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="156" y="201.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">检查记录</text>
-<text x="156" y="233.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">inspection_history</text>
-<text x="156" y="264.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">event_id</text>
-<path d="M303 224 L449 224" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<path d="M449 224 L449 158" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<path d="M449 158 L520 158" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<path d="M520 158 L520 136" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="353" y="258.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
-<text x="489" y="189.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">1</text>
-<text x="367" y="209.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">回填</text>
-<rect x="8.0" y="324.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="146" y="357.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">监测项目</text>
-<text x="146" y="389.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">indicator</text>
-<text x="146" y="420.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">indicator_id</text>
-<rect x="418.0" y="324.0" width="364" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="600" y="357.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">监测配对</text>
-<text x="600" y="389.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">device_indicator</text>
-<text x="600" y="420.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">device_id + indicator_id</text>
-<path d="M284 380 L418 380" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="351.0" y="362.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">对应</text>
-<text x="314" y="413.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">1</text>
-<text x="372" y="413.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
-<path d="M600 136 L600 324" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="565" y="172.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">1</text>
-<text x="550" y="306.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
-<text x="658" y="243.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">对应</text>
-<path d="M1054 136 L1054 385" stroke="#985100" stroke-width="2.8" stroke-dasharray="4 7" fill="none"/>
-<path d="M1054 431 L1054 495" stroke="#985100" stroke-width="2.8" stroke-dasharray="4 7" fill="none"/>
-<text x="994" y="178.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
-<text x="994" y="474.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..N</text>
-<polygon points="933,315 1054,256 1175,315 1054,374" stroke="#985100" stroke-width="2.5" fill="white"/>
-<text x="1054" y="323.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#985100">距离筛选</text>
-<text x="1054" y="414.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#985100">按阈值派生</text>
-<rect x="8.0" y="495.0" width="276" height="112" fill="#f1f6fb" stroke="#345988" stroke-width="2.6"/>
-<text x="146" y="528.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#345988">巡检路口</text>
-<text x="146" y="560.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">patrol_node</text>
-<text x="146" y="591.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">id</text>
-<rect x="916.0" y="495.0" width="276" height="112" fill="#f1f6fb" stroke="#345988" stroke-width="2.6"/>
-<text x="1054" y="528.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#345988">巡检路段</text>
-<text x="1054" y="560.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">patrol_edge</text>
-<text x="1054" y="591.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">id</text>
-<path d="M284 510 L916 510" stroke="#345988" stroke-width="2.8" stroke-dasharray="12 7" fill="none"/>
-<text x="330" y="496.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#345988">1</text>
-<text x="863" y="496.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#345988">0..N</text>
-<text x="600" y="494.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#345988">起点  source_id</text>
-<path d="M284 592 L916 592" stroke="#345988" stroke-width="2.8" stroke-dasharray="12 7" fill="none"/>
-<text x="330" y="578.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#345988">1</text>
-<text x="863" y="578.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#345988">0..N</text>
-<text x="600" y="576.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#345988">终点  target_id</text>
-<rect x="8.0" y="747.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="146" y="780.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">道路节点</text>
-<text x="146" y="812.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">road_node</text>
-<text x="146" y="843.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">node_id</text>
-<rect x="916.0" y="747.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="1054" y="780.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">原始道路</text>
-<text x="1054" y="812.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">road_edge</text>
-<text x="1054" y="843.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">edge_id</text>
-<path d="M284 762 L916 762" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="330" y="748.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">1</text>
-<text x="863" y="748.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">0..N</text>
-<text x="600" y="746.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">起点  from_node</text>
-<path d="M284 844 L916 844" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="330" y="830.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">1</text>
-<text x="863" y="830.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">0..N</text>
-<text x="600" y="828.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">终点  to_node</text>
-<rect x="8.0" y="975.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="146" y="1008.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">流场采样点</text>
-<text x="146" y="1040.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">flow_point</text>
-<text x="146" y="1071.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">point_id</text>
-<rect x="916.0" y="975.0" width="276" height="112" fill="#f0f9f7" stroke="#006b62" stroke-width="2.6"/>
-<text x="1054" y="1008.5" text-anchor="middle" font-size="28" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">速度记录</text>
-<text x="1054" y="1040.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#16344b">flow_velocity</text>
-<text x="1054" y="1071.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">point_id + frame_no</text>
-<path d="M284 1031 L916 1031" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="600.0" y="1013.5" text-anchor="middle" font-size="25" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="600" fill="#006b62">逐帧记录</text>
-<text x="330" y="1064.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">1</text>
-<text x="870" y="1064.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#16344b">0..10</text>
-<path d="M30 1139 L108 1139" stroke="#006b62" stroke-width="2.8" stroke-dasharray="none" fill="none"/>
-<text x="192" y="1147.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#006b62">声明外键</text>
-<path d="M365 1139 L443 1139" stroke="#345988" stroke-width="2.8" stroke-dasharray="12 7" fill="none"/>
-<text x="527" y="1147.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#345988">导入校验</text>
-<path d="M729 1139 L807 1139" stroke="#985100" stroke-width="2.8" stroke-dasharray="4 7" fill="none"/>
-<text x="951" y="1147.2" text-anchor="middle" font-size="24" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#985100">派生关系（不建外键）</text>
-<text x="600" y="1202.8" text-anchor="middle" font-size="23" font-family="Arial, Heiti SC, Microsoft YaHei, sans-serif" font-weight="400" fill="#365565">框内依次列出实体名、表名和主键。每张表只出现一次，组合主键用加号连接。</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1340" viewBox="0 0 1200 1340">
+<title>化工园区三维空间数据库 E-R 总览图</title>
+<rect width="1200" height="1340" fill="white"/>
+<g font-family="Microsoft YaHei, Arial, sans-serif" text-anchor="middle" fill="#132b40"><rect x="6" y="3" height="47" width="1188" fill="#e6edf3"/><text x="600" y="36" font-size="28" font-weight="700" fill="#142e45">SQL Server    设备、安装位置与三维流场</text>
+<rect x="8" y="79" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="8" y="79" width="314" height="48" fill="#203f61"/><text x="165" y="114" font-size="28" font-weight="700" fill="white">监测项目</text>
+<text x="165" y="160" font-size="25" font-weight="700" fill="#142e45">indicator</text>
+<text x="165" y="193" font-size="23" font-weight="400" fill="#142e45">PK  indicator_id</text>
+<rect x="443" y="79" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="443" y="79" width="314" height="48" fill="#203f61"/><text x="600" y="114" font-size="28" font-weight="700" fill="white">园区模型</text>
+<text x="600" y="160" font-size="25" font-weight="700" fill="#142e45">model</text>
+<text x="600" y="193" font-size="23" font-weight="400" fill="#142e45">PK  model_id</text>
+<rect x="878" y="79" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="878" y="79" width="314" height="48" fill="#203f61"/><text x="1035" y="114" font-size="28" font-weight="700" fill="white">检查历史</text>
+<text x="1035" y="160" font-size="25" font-weight="700" fill="#142e45">inspection_history</text>
+<text x="1035" y="193" font-size="23" font-weight="400" fill="#142e45">PK  event_id</text>
+<rect x="8" y="321" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="8" y="321" width="314" height="48" fill="#203f61"/><text x="165" y="356" font-size="28" font-weight="700" fill="white">监测关联</text>
+<text x="165" y="402" font-size="25" font-weight="700" fill="#142e45">device_indicator</text>
+<text x="165" y="435" font-size="23" font-weight="400" fill="#142e45">设备号 + 项目号</text>
+<rect x="443" y="321" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="443" y="321" width="314" height="48" fill="#203f61"/><text x="600" y="356" font-size="28" font-weight="700" fill="white">监测设备</text>
+<text x="600" y="402" font-size="25" font-weight="700" fill="#142e45">device</text>
+<text x="600" y="435" font-size="23" font-weight="400" fill="#142e45">PK  device_id</text>
+<rect x="878" y="321" width="314" height="130" fill="#eff8f7" stroke="#125e65" stroke-width="2.8"/><rect x="878" y="321" width="314" height="48" fill="#125e65"/><text x="1035" y="356" font-size="28" font-weight="700" fill="white">设备安装点</text>
+<text x="1035" y="402" font-size="25" font-weight="700" fill="#142e45">installation</text>
+<text x="1035" y="435" font-size="23" font-weight="400" fill="#142e45">设备号 · X、Y、安装高度</text>
+<path d="M165 209V321 M600 209V321 M1035 209V263H690V321" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="138" y="237" font-size="24" font-weight="400" fill="#142e45">1</text>
+<text x="122" y="309" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="231" y="274" font-size="24" font-weight="700" fill="#142e45">对应</text>
+<text x="554" y="237" font-size="24" font-weight="400" fill="#142e45">0..1</text>
+<text x="558" y="309" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="533" y="274" font-size="24" font-weight="700" fill="#142e45">挂接</text>
+<text x="992" y="241" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="720" y="312" font-size="24" font-weight="400" fill="#142e45">1</text>
+<text x="848" y="250" font-size="24" font-weight="700" fill="#142e45">记录实耗</text>
+<path d="M322 386h120" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="382" y="372" font-size="23" font-weight="700" fill="#142e45">监测</text>
+<text x="348" y="418" font-size="21" font-weight="400" fill="#142e45">0..N</text>
+<text x="416" y="418" font-size="21" font-weight="400" fill="#142e45">1</text>
+<path d="M758 386h120" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="818" y="372" font-size="23" font-weight="700" fill="#142e45">安装</text>
+<text x="784" y="418" font-size="21" font-weight="400" fill="#142e45">1</text>
+<text x="852" y="418" font-size="21" font-weight="400" fill="#142e45">0..1</text>
+<rect x="8" y="532" width="314" height="130" fill="#eff8f7" stroke="#125e65" stroke-width="2.8"/><rect x="8" y="532" width="314" height="48" fill="#125e65"/><text x="165" y="567" font-size="28" font-weight="700" fill="white">流场速度</text>
+<text x="165" y="613" font-size="25" font-weight="700" fill="#142e45">flow_velocity</text>
+<text x="165" y="646" font-size="23" font-weight="400" fill="#142e45">点号 + 帧号 · u、v、w</text>
+<rect x="443" y="532" width="314" height="130" fill="#eff8f7" stroke="#125e65" stroke-width="2.8"/><rect x="443" y="532" width="314" height="48" fill="#125e65"/><text x="600" y="567" font-size="28" font-weight="700" fill="white">三维采样点</text>
+<text x="600" y="613" font-size="25" font-weight="700" fill="#142e45">flow_point</text>
+<text x="600" y="646" font-size="23" font-weight="400" fill="#142e45">点号 · X、Y、Z</text>
+<path d="M322 597h120" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="382" y="583" font-size="23" font-weight="700" fill="#142e45">采样</text>
+<text x="348" y="629" font-size="21" font-weight="400" fill="#142e45">0..N</text>
+<text x="416" y="629" font-size="21" font-weight="400" fill="#142e45">1</text>
+<path d="M757 597H1035V451" stroke="#43736d" stroke-width="3" stroke-dasharray="9 7" fill="none"/>
+<text x="1021" y="487" font-size="24" font-weight="400" fill="#142e45">N</text>
+<text x="786" y="581" font-size="24" font-weight="400" fill="#142e45">M</text>
+<text x="923" y="552" font-size="26" font-weight="700" fill="#125e65">球形邻域</text>
+<text x="923" y="584" font-size="22" font-weight="400" fill="#142e45">三维距离 ≤ 半径</text>
+<text x="962" y="640" font-size="22" font-weight="400" fill="#142e45">按坐标计算，不设外键</text>
+<rect x="6" y="693" height="47" width="1188" fill="#e6edf3"/><text x="600" y="726" font-size="28" font-weight="700" fill="#142e45">SQL Server    原始路网与巡检路网</text>
+<rect x="11" y="774" width="388" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="11" y="774" width="388" height="48" fill="#203f61"/><text x="205" y="809" font-size="28" font-weight="700" fill="white">原始道路节点</text>
+<text x="205" y="855" font-size="25" font-weight="700" fill="#142e45">road_node</text>
+<text x="205" y="888" font-size="23" font-weight="400" fill="#142e45">PK  node_id</text>
+<rect x="801" y="774" width="388" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="801" y="774" width="388" height="48" fill="#203f61"/><text x="995" y="809" font-size="28" font-weight="700" fill="white">原始道路边</text>
+<text x="995" y="855" font-size="25" font-weight="700" fill="#142e45">road_edge</text>
+<text x="995" y="888" font-size="23" font-weight="400" fill="#142e45">PK  edge_id</text>
+<rect x="11" y="935" width="388" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="11" y="935" width="388" height="48" fill="#203f61"/><text x="205" y="970" font-size="28" font-weight="700" fill="white">巡检路口</text>
+<text x="205" y="1016" font-size="25" font-weight="700" fill="#142e45">patrol_node</text>
+<text x="205" y="1049" font-size="23" font-weight="400" fill="#142e45">PK  id</text>
+<rect x="801" y="935" width="388" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="801" y="935" width="388" height="48" fill="#203f61"/><text x="995" y="970" font-size="28" font-weight="700" fill="white">巡检路段</text>
+<text x="995" y="1016" font-size="25" font-weight="700" fill="#142e45">patrol_edge</text>
+<text x="995" y="1049" font-size="23" font-weight="400" fill="#142e45">PK  id</text>
+<path d="M399 808H801" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="424" y="799" font-size="24" font-weight="400" fill="#142e45">1</text>
+<text x="753" y="799" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="595" y="798" font-size="23" font-weight="700" fill="#142e45">起点 · 外键</text>
+<path d="M399 870H801" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="424" y="861" font-size="24" font-weight="400" fill="#142e45">1</text>
+<text x="753" y="861" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="595" y="860" font-size="23" font-weight="700" fill="#142e45">终点 · 外键</text>
+<path d="M399 969H801" stroke="#43736d" stroke-width="3" stroke-dasharray="9 7" fill="none"/>
+<text x="424" y="960" font-size="24" font-weight="400" fill="#142e45">1</text>
+<text x="753" y="960" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="595" y="959" font-size="23" font-weight="700" fill="#142e45">起点 · 导入校验</text>
+<path d="M399 1031H801" stroke="#43736d" stroke-width="3" stroke-dasharray="9 7" fill="none"/>
+<text x="424" y="1022" font-size="24" font-weight="400" fill="#142e45">1</text>
+<text x="753" y="1022" font-size="24" font-weight="400" fill="#142e45">0..N</text>
+<text x="595" y="1021" font-size="23" font-weight="700" fill="#142e45">终点 · 导入校验</text>
+<rect x="6" y="1095" height="47" width="1188" fill="#e6edf3"/><text x="600" y="1128" font-size="28" font-weight="700" fill="#142e45">MySQL    巡检工单与执行记录</text>
+<rect x="8" y="1167" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="8" y="1167" width="314" height="48" fill="#203f61"/><text x="165" y="1202" font-size="28" font-weight="700" fill="white">登录账号</text>
+<text x="165" y="1248" font-size="25" font-weight="700" fill="#142e45">user</text>
+<text x="165" y="1281" font-size="23" font-weight="400" fill="#142e45">PK  id</text>
+<rect x="443" y="1167" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="443" y="1167" width="314" height="48" fill="#203f61"/><text x="600" y="1202" font-size="28" font-weight="700" fill="white">巡检工单</text>
+<text x="600" y="1248" font-size="25" font-weight="700" fill="#142e45">inspection_order</text>
+<text x="600" y="1281" font-size="23" font-weight="400" fill="#142e45">PK  id</text>
+<rect x="878" y="1167" width="314" height="130" fill="#f5f8fc" stroke="#203f61" stroke-width="2.8"/><rect x="878" y="1167" width="314" height="48" fill="#203f61"/><text x="1035" y="1202" font-size="28" font-weight="700" fill="white">设备核查明细</text>
+<text x="1035" y="1248" font-size="25" font-weight="700" fill="#142e45">inspection_stop</text>
+<text x="1035" y="1281" font-size="23" font-weight="400" fill="#142e45">工单号 + 顺序号</text>
+<path d="M322 1232h120" stroke="#43736d" stroke-width="3" stroke-dasharray="9 7" fill="none"/>
+<text x="382" y="1218" font-size="23" font-weight="700" fill="#142e45">创建</text>
+<text x="348" y="1264" font-size="21" font-weight="400" fill="#142e45">1</text>
+<text x="416" y="1264" font-size="21" font-weight="400" fill="#142e45">0..N</text>
+<path d="M758 1232h120" stroke="#244f70" stroke-width="3"  fill="none"/>
+<text x="818" y="1218" font-size="23" font-weight="700" fill="#142e45">包含</text>
+<text x="784" y="1264" font-size="21" font-weight="400" fill="#142e45">1</text>
+<text x="852" y="1264" font-size="21" font-weight="400" fill="#142e45">1..N</text>
+<text x="600" y="1330" font-size="23" font-weight="400" fill="#142e45">实线表示外键联系，虚线表示计算或业务关联。核查明细按设备编号对应空间库中的设备。</text>
+</g></svg>

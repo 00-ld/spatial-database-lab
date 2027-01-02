@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $base = "http://localhost:$Port"
 $protected = @(
     "$base/api/flow?frame=9",
+    "$base/api/scene?frame=9&point=638&radius=50",
     "$base/api/flow?frame=9&height=20",
     "$base/api/devices",
     "$base/api/patrol",
@@ -12,6 +13,8 @@ $protected = @(
     "$base/api/patrol/schedule",
     "$base/api/patrol/coverage",
     "$base/api/route?x=456319.763&y=3855078.709",
+    'http://127.0.0.1:8081/api/samples/devices',
+    'http://127.0.0.1:8081/api/samples/flow',
     'http://127.0.0.1:8081/api/auth/me',
     'http://127.0.0.1:8081/api/employee/page',
     'http://127.0.0.1:8081/api/employee/departments',
@@ -21,7 +24,7 @@ foreach ($endpoint in $protected) {
     try {
         Invoke-WebRequest -UseBasicParsing -Uri $endpoint -TimeoutSec 10 | Out-Null
         throw "Anonymous access unexpectedly succeeded at $endpoint"
-    } catch [Net.WebException] {
+    } catch { if (!$_.Exception.Response) { throw }
         if ([int]$_.Exception.Response.StatusCode -ne 401) { throw }
     }
 }
@@ -29,6 +32,22 @@ Write-Output 'PASS: anonymous patrol, route, flow, identity, employee, departmen
 if ($AnonymousOnly) { return }
 if (!$SessionToken) { $SessionToken = Read-Host 'Test account session' -AsSecureString }
 $headers = @{token=[Net.NetworkCredential]::new('', $SessionToken).Password}
+$scene = Invoke-RestMethod -Headers $headers -Uri "$base/api/scene?frame=9&point=638&radius=50" -TimeoutSec 15
+if ($scene.points.Count -ne 728 -or $scene.devices.Count -ne 1062 -or $scene.nearby.Count -ne 8 -or
+    $scene.planarCount -ne 13 -or $scene.nearby[0].id -ne 'TK-070L' -or
+    [Math]::Abs($scene.nearby[0].distance-36.26689675) -gt 0.00001) { throw 'Incorrect XYZ neighborhood.' }
+$empty = Invoke-RestMethod -Headers $headers -Uri "$base/api/scene?frame=0&point=728&radius=20" -TimeoutSec 15
+if ($empty.nearby -isnot [array] -or $empty.nearby.Count -ne 0 -or $empty.frame -ne 0) {throw 'Incorrect empty XYZ neighborhood.'}
+foreach ($bad in 'frame=9&point=0&radius=50','frame=0&point=729&radius=20','frame=10&point=1&radius=50',
+        'frame=1&point=1&radius=30','frame=1&point=1','frame=1&point=1&radius=50&extra=x') {
+    try {
+        Invoke-WebRequest -Headers $headers -UseBasicParsing -Uri "$base/api/scene?$bad" -TimeoutSec 10 | Out-Null
+        throw 'Invalid XYZ query accepted.'
+    } catch { if (!$_.Exception.Response) { throw }
+        if ([int]$_.Exception.Response.StatusCode -ne 400) {throw}
+    }
+}
+Write-Output 'PASS: XYZ sphere, 13 planar vs 8 spatial, nearest TK-070L, empty and invalid queries.'
 $route = Invoke-RestMethod -Headers $headers -Uri "$base/api/route?x=456319.763&y=3855078.709" -TimeoutSec 25
 if (!$route.device.device_id -or $route.device.start_access_m -gt 200 -or
     $route.device.device_access_m -gt 200 -or $route.path.Count -eq 0) {
@@ -52,7 +71,7 @@ if ($expectedNode -cne $route.device.target_node -or
 try {
     Invoke-WebRequest -Headers $headers -UseBasicParsing -Uri "$base/api/route?x=9999999&y=3855078.709" -TimeoutSec 10 | Out-Null
     throw 'Invalid route coordinate accepted.'
-} catch [Net.WebException] {
+} catch { if (!$_.Exception.Response) { throw }
     if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
 }
 $routeOptions = Invoke-WebRequest -UseBasicParsing -Method Options -Uri "$base/api/route?x=1&y=1" -Headers @{Origin='http://localhost:5173';'Access-Control-Request-Method'='GET'} -TimeoutSec 10
@@ -108,7 +127,7 @@ foreach ($path in '/api/flow','/api/flow?frame=-1','/api/flow?frame=10','/api/fl
     try {
         Invoke-WebRequest -Headers $headers -UseBasicParsing -Uri "$base$path" -TimeoutSec 10
         throw "Unexpected success at $path"
-    } catch [Net.WebException] {
+    } catch { if (!$_.Exception.Response) { throw }
         if ([int]$_.Exception.Response.StatusCode -ne $expected) { throw }
     }
 }
@@ -127,7 +146,7 @@ foreach ($parameters in 'radius=25&page=0','radius=25&ids=%5B%5D',"radius=25&ids
     try {
         $null=Invoke-WebRequest -UseBasicParsing -Headers $headers -TimeoutSec 10 -Uri "${api}?$parameters"
         throw 'Invalid target selection accepted.'
-    } catch [Net.WebException] {
+    } catch { if (!$_.Exception.Response) { throw }
         if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
     }
 }
@@ -156,7 +175,7 @@ foreach ($parameters in 'xmin=-1&ymin=0&xmax=1&ymax=1&radius=25','xmin=0&ymin=0&
     try {
         $null=Invoke-WebRequest -UseBasicParsing -Headers $headers -TimeoutSec 10 -Uri "${api}?$parameters"
         throw 'Invalid area selection accepted.'
-    } catch [Net.WebException] {
+    } catch { if (!$_.Exception.Response) { throw }
         if ([int]$_.Exception.Response.StatusCode -ne 400) { throw }
     }
 }

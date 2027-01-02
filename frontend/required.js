@@ -111,10 +111,10 @@ export function mountRequired(root, { load, snapshot, apply }) {
       const mark = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       mark.setAttribute("cx", item.x);
       mark.setAttribute("cy", item.y);
-      mark.setAttribute("r", 13);
+      mark.setAttribute("r", "13");
       mark.setAttribute("fill", "#dc581e");
       mark.setAttribute("stroke", "#fff");
-      mark.setAttribute("stroke-width", 5);
+      mark.setAttribute("stroke-width", "5");
       marks.append(mark);
     }
     const delta = route && task.route ? Math.round(route.meters - task.route.meters) : null;

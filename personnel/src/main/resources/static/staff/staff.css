@@ -1521,3 +1521,24 @@ body {
   text-decoration: underline;
   background: transparent;
 }
+
+@media screen {
+  #sampleNotice {
+    padding: 6px 16px;
+    background: #fff2d7;
+    color: #704308;
+    font-size: 13px;
+  }
+  #sampleNotice button {
+    margin-left: 10px;
+    min-height: 28px;
+    padding: 2px 8px;
+  }
+  #workspace > main:has(> #sampleNotice) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+@media print {
+  #sampleNotice { display: none; }
+}

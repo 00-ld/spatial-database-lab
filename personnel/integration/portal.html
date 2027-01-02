@@ -7,12 +7,13 @@
     <script type="module" src="/src/parkPortal.ts"></script>
     <title>化工园区空间管理系统</title>
     <link rel="stylesheet" href="/staff/staff.css" />
-    <script defer src="/staff/staff.js"></script>
+    <link rel="stylesheet" href="/staff/desk.css" />
+    <script type="module" src="/staff/staff.js"></script>
   </head>
   <body>
     <div id="workspace" hidden>
       <header class="topbar">
-        <a class="brand" href="#flow" title="化工园区空间管理系统"
+        <a class="brand" href="#desk" title="化工园区空间管理系统"
           ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
             <path fill="#95C2AB" d="M18 1 34 10 18 19 2 10Z" />
             <path fill="#265D50" d="M2 14 16 22V35L2 27Z" />
@@ -20,11 +21,15 @@
           ><strong>化工园区<span>空间管理系统</span></strong></a
         >
         <nav aria-label="主导航">
-          <span class="navGroup">空间作业</span
-          ><a href="#flow" data-page="flow" title="小车巡检"
+          <span class="navGroup">巡检调度</span
+          ><a href="#desk" data-page="desk" title="值班工作台"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3h7v10H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 17h7v4H3z" /></svg
+            ><span>值班工作台</span></a
+          ><a href="#flow" data-page="flow" title="路线规划"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" /></svg
-            ><span>小车巡检</span></a
+            ><span>路线规划</span></a
           ><a href="#devices" data-page="devices" title="巡检补漏"
             ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10" cy="10" r="7" />
@@ -75,6 +80,55 @@
       </header>
       <div id="notice" role="status" aria-live="polite"></div>
       <main>
+        <section id="desk" class="page" hidden>
+          <div class="heading">
+            <div><h2>值班工作台</h2><p id="shiftDate"></p></div>
+            <div class="buttons">
+              <button id="refreshOrders">刷新</button>
+              <button class="primary" id="newDispatch">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>新建巡检
+              </button>
+            </div>
+          </div>
+          <div class="deskGrid">
+            <section class="deskPanel" aria-label="工单地图">
+              <div class="deskBar"><h3 id="mapTitle">园区路网</h3><span id="mapCount"></span></div>
+              <svg id="shiftMap" viewBox="0 0 1000 540" role="img" aria-label="园区道路及工单设备分布">
+                <image href="./spatial/park.webp" width="1000" height="540"/>
+                <g id="shiftRoads" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>
+                <g id="shiftDots"></g><g id="shiftFocus"></g>
+              </svg>
+              <div id="vehicleChoices" class="deskBar"></div>
+            </section>
+            <section class="deskPanel queue">
+              <div class="deskBar">
+                <h3>巡检工单</h3>
+                <select id="orderFilter" aria-label="筛选工单">
+                  <option value="">全部工单</option><option value="active">未结单</option>
+                  <option value="issue">有异常</option><option value="closed">已结单</option>
+                </select>
+              </div>
+              <div id="orderList" aria-live="polite"></div>
+              <div class="deskBar" id="orderPages" hidden>
+                <button id="olderPrev">上一页</button><span id="orderPage"></span><button id="olderNext">下一页</button>
+              </div>
+            </section>
+          </div>
+          <section class="deskPanel checklist" hidden id="checklist">
+            <div class="deskBar">
+              <h3>设备核查</h3>
+              <div id="stateChoices" role="group" aria-label="筛选检查状态"></div>
+              <input type="search" maxlength="80" placeholder="搜索设备编号" id="stopSearch" aria-label="搜索设备编号"/>
+            </div>
+            <div class="scroll">
+              <table><thead><tr><th>设备编号</th><th>巡检车 / 路段</th><th>状态</th><th>检查记录</th><th>操作</th></tr></thead>
+              <tbody id="stopRows"></tbody></table>
+            </div>
+            <div class="deskBar"><span id="stopCount"></span>
+              <div class="buttons"><button id="stopPrev">上一页</button><button id="stopNext">下一页</button></div>
+            </div>
+          </section>
+        </section>
         <section id="devices" class="page" hidden>
           <div class="heading">
             <div>
@@ -352,6 +406,17 @@
         </section>
       </main>
     </div>
+    <dialog id="stopDialog" aria-labelledby="stopTitle">
+      <form id="reportForm">
+        <h2 id="stopTitle"></h2>
+        <p id="stopHint"></p>
+        <label id="reportLabel" for="reportNote"></label>
+        <textarea id="reportNote" rows="4" maxlength="240" required></textarea>
+        <p role="alert" id="reportError"></p>
+        <footer><button type="button" data-close>取消</button>
+          <button class="primary" id="reportSubmit">确认登记</button></footer>
+      </form>
+    </dialog>
     <dialog id="editor" aria-labelledby="editorTitle">
       <form id="profile">
         <h2 id="editorTitle">新增员工</h2>

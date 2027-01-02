@@ -55,7 +55,7 @@ function Invoke-Portal([string]$Path,[hashtable]$Headers=@{},[string]$Body) {
 }
 function Test-Unauthorized([string]$Uri,[hashtable]$Headers=@{}) {
     try { $null=Invoke-WebRequest -UseBasicParsing -Uri $Uri -Headers $Headers -TimeoutSec 5 }
-    catch [Net.WebException] { return ([int]$_.Exception.Response.StatusCode -eq 401) }
+    catch { if (!$_.Exception.Response) { throw } return ([int]$_.Exception.Response.StatusCode -eq 401) }
     return $false
 }
 $bin=Find-MySqlTools
@@ -138,6 +138,7 @@ GRANT SHUTDOWN ON *.* TO 'park_stop'@'127.0.0.1';
     $legs=[Uri]::EscapeDataString('[[13,23],[24,33,32,31],[2,3,39],[22]]')
     $schedule=Invoke-RestMethod -Headers $headers -TimeoutSec 15 -UseBasicParsing -Uri "$spatial/api/patrol/schedule?legs=$legs&speed=10&dwell=2&departure=2026-12-16T23%3A50"
     if ($schedule.Count -ne 4 -or $schedule[-1].arrival -ne '2026-12-17 00:06:13') { throw 'Schedule API failed.' }
+    & (Join-Path $PSScriptRoot 'inspection-api.ps1') -Origin $origin -AdminHeaders $headers
     if ($Browser) {
         $account=@{username='dispatcher';password=[guid]::NewGuid().ToString('N')}
         $null=Invoke-Portal 'auth/register' $headers ($account | ConvertTo-Json -Compress)

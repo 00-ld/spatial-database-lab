@@ -41,6 +41,7 @@ function startLogin() {
   const destination = new URL("./index.html", location.href);
   if (isPark) destination.searchParams.set("park", "1");
   const pages = new Set([
+    "desk",
     "flow",
     "devices",
     "scene",
@@ -50,7 +51,7 @@ function startLogin() {
     "field",
   ]);
   const key = location.hash.slice(1);
-  destination.hash = pages.has(key) ? key : "flow";
+  destination.hash = pages.has(key) ? key : "desk";
   let isSetup = false;
   const auth = async (path, body = undefined) => {
     const headers = new Headers();

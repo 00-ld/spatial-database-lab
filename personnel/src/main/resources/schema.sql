@@ -24,3 +24,34 @@ CREATE TABLE IF NOT EXISTS employee (
  CHECK (age BETWEEN 18 AND 60 AND gender IN (1,2) AND employee_no > 0),
  CHECK (status IN ('在岗','休假','离职'))
 ) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS inspection_order (
+ id CHAR(36) PRIMARY KEY,
+ title VARCHAR(60) NOT NULL,
+ roads JSON NOT NULL,
+ created_by VARCHAR(64) NOT NULL,
+ created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ INDEX ix_order_created (created_at, id)
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS inspection_stop (
+ order_id CHAR(36) NOT NULL,
+ seq SMALLINT UNSIGNED NOT NULL,
+ device VARCHAR(80) NOT NULL,
+ vehicle CHAR(2) NOT NULL,
+ road TINYINT UNSIGNED NOT NULL,
+ x DOUBLE NOT NULL,
+ y DOUBLE NOT NULL,
+ state VARCHAR(12) NOT NULL DEFAULT 'pending',
+ finding VARCHAR(240),
+ checked_by VARCHAR(64),
+ checked_at DATETIME,
+ resolution VARCHAR(240),
+ resolved_by VARCHAR(64),
+ resolved_at DATETIME,
+ PRIMARY KEY (order_id, seq),
+ UNIQUE (order_id, device),
+ FOREIGN KEY (order_id) REFERENCES inspection_order(id),
+ CHECK (state IN ('pending','issue','done','resolved')),
+ CHECK (road BETWEEN 1 AND 46 AND vehicle IN ('01','02','03','04'))
+) CHARACTER SET utf8mb4;

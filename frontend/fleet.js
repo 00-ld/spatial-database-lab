@@ -11,6 +11,7 @@ const areas = {
   fleetEast: [500, 0, 1000, 540],
 };
 
+/** @param {number[]} coordinates */
 const box = ([xmin, ymin, xmax, ymax]) => ({ xmin, ymin, xmax, ymax });
 const length = (m) => Math.round(m).toLocaleString("zh-CN") + " 米";
 const routeLine = (points) => points.map(({ x, y }) => x + "," + y).join(" ");
@@ -27,7 +28,7 @@ function shape(tag, attributes) {
   return item;
 }
 
-export function mountFleet(root, { network, load, saveRecord, snapshot, exportPlan, printPlan }) {
+export function mountFleet(root, { network, load, saveRecord, snapshot, exportPlan, printPlan, createOrder }) {
   const el = (id) => root.getElementById(id);
   const dialog = el("fleetDialog");
   dialog.setAttribute("aria-labelledby", "fleetTitle");
@@ -108,7 +109,18 @@ export function mountFleet(root, { network, load, saveRecord, snapshot, exportPl
       <button id="fleetRetry" hidden>重试</button>
       <button id="fleetPrint">打印任务单</button>
       <button id="fleetExport">导出调度方案</button>
+      <button id="issueOrder" hidden>生成工单</button>
     </div>
+    <dialog id="issueDialog" aria-labelledby="issueTitle">
+      <form id="issueForm">
+        <h2 id="issueTitle">生成巡检工单</h2>
+        <label>工单名称<input id="issueName" maxlength="60" required /></label>
+        <p id="issueSummary"></p>
+        <p role="alert" id="issueError"></p>
+        <div class="fleetBottom"><button type="button" id="issueCancel">取消</button>
+          <button id="issueSubmit">确认生成</button></div>
+      </form>
+    </dialog>
     ${fieldDialogs}
     <dialog id="fleetEditor" aria-labelledby="fleetEditorTitle">
       <h2 id="fleetEditorTitle">单台检查时间</h2>
@@ -299,6 +311,8 @@ export function mountFleet(root, { network, load, saveRecord, snapshot, exportPl
     field.render(plan);
     overview();
     el("fleetExport").disabled = el("fleetPrint").disabled = !total;
+    el("issueOrder").disabled = !assigned || unassigned.length > 0;
+    el("issueOrder").title = unassigned.length ? "请先调整范围或半径，为所有设备分车" : "";
     dialog.dataset.state = "ready";
   }
 
@@ -307,6 +321,7 @@ export function mountFleet(root, { network, load, saveRecord, snapshot, exportPl
     deadline.clear();
     field.clear();
     el("fleetExport").disabled = el("fleetPrint").disabled = true;
+    el("issueOrder").disabled = true;
     el("fleetRetry").hidden = el("fleetIssues").hidden = el("fleetDetail").hidden = true;
     el("fleetMain").hidden = false;
     for (const name of ["fleetDots", "fleetLines", "fleetFocus", "fleetLegend", "fleetList", "fleetRoutes"])
@@ -384,7 +399,7 @@ export function mountFleet(root, { network, load, saveRecord, snapshot, exportPl
           network, vehicles, blocked, targets, speed, budgetSeconds: timing.budgetSeconds, ...settings,
         }, controller.signal);
         if (controller.signal.aborted) return;
-      } else if (targets.length) result = planFleet(network, vehicles, blocked, targets);
+      } else if (targets.length) result = { ...result, ...planFleet(network, vehicles, blocked, targets) };
       const { routes, unassigned } = result;
       if (ids) {
         for (const id of ids) if (!index.has(id)) unassigned.push({ id, reason: "未找到编号或位于底图外" });
@@ -392,9 +407,9 @@ export function mountFleet(root, { network, load, saveRecord, snapshot, exportPl
       plan = { bounds, ids, radius: params.radius, vehicles, blocked, speed, routes, unassigned, targets };
       if (timing) {
         const { options, onTime, finishSeconds, spreadSeconds } = result;
-        plan.timing = { ...timing, finishSeconds, spreadSeconds,
+        plan = { ...plan, timing: { ...timing, finishSeconds, spreadSeconds,
           onTime: !unassigned.length && onTime,
-          options: unassigned.length ? options.map((o) => ({ ...o, onTime: false })) : options };
+          options: unassigned.length ? options.map((o) => ({ ...o, onTime: false })) : options } };
       }
       render();
     } catch {
@@ -491,6 +506,42 @@ export function mountFleet(root, { network, load, saveRecord, snapshot, exportPl
   el("fleetRetry").onclick = radius.onchange = compute;
   el("fleetExport").onclick = () => { if (plan) exportPlan(plan); };
   el("fleetPrint").onclick = () => { if (plan) printPlan(plan); };
+  el("issueOrder").hidden = !createOrder;
+  const issue = el("issueDialog");
+  const submit = el("issueSubmit");
+  const cancel = el("issueCancel");
+  let draft;
+  el("issueOrder").onclick = () => {
+    if (!plan || plan.unassigned.length) return;
+    if (draft?.plan !== plan) {
+      draft = { plan, id: crypto.randomUUID() };
+      el("issueName").value = new Date().toLocaleDateString("zh-CN") + " 区域巡检";
+    }
+    const visits = plan.routes.flatMap((route) => route.visits);
+    const completed = visits.filter((visit) => visit.completed).length;
+    label("issueSummary", "共 " + visits.length + " 台设备，其中 " + completed +
+      " 台将按已上报进度登记完成。生成后在工作台逐台核查，调度草稿将关闭。" +
+      (plan.timing ? "工单不含时限、延误和转交明细。需要保留时请先取消并导出调度方案。" : ""));
+    label("issueError", "");
+    issue.showModal();
+  };
+  cancel.onclick = () => issue.close();
+  issue.oncancel = (event) => { if (submit.disabled) event.preventDefault(); };
+  el("issueForm").onsubmit = async (event) => {
+    event.preventDefault();
+    if (submit.disabled || draft.plan !== plan) return;
+    submit.disabled = cancel.disabled = true;
+    try {
+      await createOrder(plan, draft.id, el("issueName").value.trim());
+      issue.close();
+      dialog.close();
+      location.hash = "desk";
+    } catch (error) {
+      label("issueError", error.message || "工单保存失败，请重试");
+    } finally {
+      submit.disabled = cancel.disabled = false;
+    }
+  };
   dialog.onclose = () => {
     if (dialog.open) return;
     request?.abort();

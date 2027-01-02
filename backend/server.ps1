@@ -10,6 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $flowSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'flow.sql'))
+$sceneSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'scene.sql'))
 $areaSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'area.sql'))
 $targetsSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'targets.sql'))
 $patrolSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'patrol.sql'))
@@ -17,7 +18,7 @@ $coverageSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'coverage.sql'))
 $devicesSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'devices.sql'))
 $scheduleSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'schedule.sql'))
 $routeSql = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'route.sql'))
-$entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#flow' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
+$entry = if ($Portal) { 'http://127.0.0.1:8081/staff/index.html#desk' } else { 'http://127.0.0.1:5173/staff/index.html?park=1#flow' }
 function Get-SpatialAccessStatus([string]$session) {
     if ([string]::IsNullOrWhiteSpace($session)) { return 401 }
     try {
@@ -42,6 +43,7 @@ function Read-SpatialLayer($path, $params, $database) {
     $isPatrol = $path -eq '/api/patrol'
     $isRoute = $path -eq '/api/route'
     $isFlow = $path -eq '/api/flow'
+    $isScene = $path -eq '/api/scene'
     if ($isPatrol -and $params.Count) { throw [FormatException]::new() }
     if ($isRoute) {
         if ($params.Count -ne 2) { throw [FormatException]::new() }
@@ -52,6 +54,10 @@ function Read-SpatialLayer($path, $params, $database) {
             $number = [double]::Parse($raw,[Globalization.CultureInfo]::InvariantCulture)
             if ($number -lt $bounds[0] -or $number -gt $bounds[1]) { throw [FormatException]::new() }
         }
+    } elseif ($isScene) {
+        if ($params.Count -ne 3 -or $params['frame'] -notmatch '^[0-9]\z' -or
+            $params['point'] -notmatch '^[1-9][0-9]{0,2}\z' -or [int]$params['point'] -gt 728 -or
+            $params['radius'] -notin '20','50','100') { throw [FormatException]::new() }
     } elseif ($isFlow) {
         $frame = $params['frame']
         $height = $params['height']
@@ -68,6 +74,11 @@ function Read-SpatialLayer($path, $params, $database) {
             foreach ($key in 'x','y') {
                 $cmd.Parameters.Add('@'+$key,[Data.SqlDbType]::Float).Value = [double]::Parse($params[$key],[Globalization.CultureInfo]::InvariantCulture)
             }
+        } elseif ($isScene) {
+            $cmd.CommandText = $sceneSql
+            $cmd.Parameters.Add('@frame',[Data.SqlDbType]::TinyInt).Value = [int]$params['frame']
+            $cmd.Parameters.Add('@point',[Data.SqlDbType]::Int).Value = [int]$params['point']
+            $cmd.Parameters.Add('@radius',[Data.SqlDbType]::Int).Value = [int]$params['radius']
         } elseif ($isArea) {
             if ($params.Count -ne 5 -or $params['radius'] -notin '10','25','50','100') {
                 throw [FormatException]::new()
@@ -166,7 +177,7 @@ function Read-SpatialLayer($path, $params, $database) {
 
 . (Join-Path $PSScriptRoot 'history.ps1')
 $historyPath='/api/patrol/history'
-$protectedPaths = @($historyPath,'/api/devices','/api/flow','/api/patrol','/api/patrol/coverage',
+$protectedPaths = @($historyPath,'/api/devices','/api/flow','/api/scene','/api/patrol','/api/patrol/coverage',
                     '/api/patrol/schedule','/api/patrol/targets','/api/patrol/area','/api/route')
 $listener = New-Object Net.HttpListener
 $baseUrl = "http://localhost:$Port/"

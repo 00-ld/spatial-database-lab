@@ -127,7 +127,7 @@ export function printPlan(plan, nameOf) {
   }
   // Construct the print sheet in the preview's own document to ensure
   // pagination is available synchronously, before the print button appears.
-  const sheetStyle = new preview.CSSStyleSheet();
+  const sheetStyle = new doc.defaultView.CSSStyleSheet();
   sheetStyle.replaceSync(printCSS);
   doc.adoptedStyleSheets = [sheetStyle];
   const nav = add(doc.body, "nav");

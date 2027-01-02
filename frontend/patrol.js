@@ -1,5 +1,5 @@
 import { mountFleet } from "./fleet.js";
-import { exportPlan, printPlan } from "./fleet-output.js";
+import { exportPlan, printPlan, manifest } from "./fleet-output.js";
 import { mountRequired } from "./required.js";
 import { planRequired } from "./required-route.js";
 import { createSchedule } from "./schedule.js";
@@ -64,6 +64,7 @@ export async function mountPatrol(
   querySchedule,
   loadDevices,
   saveRecord,
+  createOrder,
 ) {
   const el = (id) => root.getElementById(id);
   const network = buildNetwork(await requestRoads());
@@ -100,8 +101,9 @@ export async function mountPatrol(
     map.locate(device);
     status(visit.id + " · 距路段 " + visit.meters.toFixed(1) + " 米");
   }
-  mountFleet(root, {
+  if (loadDevices) mountFleet(root, {
     network, load: loadDevices, saveRecord, exportPlan,
+    createOrder: createOrder && ((plan, id, title) => createOrder(manifest(plan), id, title)),
     printPlan: (plan) => printPlan(plan, nameOf),
     snapshot() {
       pause();
@@ -112,7 +114,7 @@ export async function mountPatrol(
       return { vehicles, blocked: new Set(blocked), speed: Number(el("speed").value) };
     },
   });
-  mountRequired(root, {
+  if (loadDevices) mountRequired(root, {
     load: loadDevices,
     snapshot() {
       pause();

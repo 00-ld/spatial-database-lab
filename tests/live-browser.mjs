@@ -15,7 +15,7 @@ const out = fileURLToPath(new URL("../results/ui/", import.meta.url));
 await mkdir(out, { recursive: true });
 const portal = "http://127.0.0.1:8081";
 const spatial = "http://localhost:8765";
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await chromium.launch({ channel: "chrome", headless: true, executablePath: process.env.PARK_UI_CHROME });
 try {
   const page = await browser.newPage({
     locale: "zh-CN", timezoneId: "Asia/Shanghai", serviceWorkers: "block",
@@ -97,6 +97,60 @@ try {
   await text("openAudit", /100\s*\/\s*1,?062/);
   await ensureFont();
   await snap("preview");
+  // The spatial listener may be absent on a machine running only the personnel service.
+  const isolated = await browser.newPage({
+    storageState: await page.context().storageState(), viewport: { width: 1440, height: 900 },
+  });
+  try {
+    await isolated.route(spatial + "/**", (route) => route.abort("connectionrefused"));
+    await isolated.goto(portal + "/staff/index.html#flow");
+    const visibleText = (selector, hasText) => isolated.locator(selector)
+      .filter({ hasText }).waitFor({ timeout: 10000 });
+    await visibleText("#summary", /34 个路口.*46 条路段/);
+    await visibleText("#openAudit", /100\s*\/\s*1,?062/);
+    await visibleText("#sampleNotice", /8765/);
+    await isolated.screenshot({ path: out + "blocked-after.png" });
+    await isolated.locator("#openAudit").click();
+    await visibleText("#recommend", /12.*68/);
+    await isolated.locator("#closeAudit").click();
+    await isolated.locator('[data-page="scene"]').click();
+    await visibleText("#sceneNear", /^8$/);
+    await visibleText("#scenePlanar", /^13$/);
+    await isolated.locator('[data-page="field"]').click();
+    await visibleText("#moving", /496\s*\/\s*728/);
+    await isolated.unroute(spatial + "/**");
+    await isolated.locator("#prevFrame").click();
+    await visibleText("#frameNo", /08/);
+    await isolated.locator("#sampleNotice").waitFor({ state: "detached" });
+    console.log("PASS: blocked 8765, map, coverage, scene, flow and live recovery");
+  } finally {
+    await isolated.close();
+  }
+
+  await nav("scene");
+  await text("sceneNear", /^8$/);
+  await text("scenePlanar", /^13$/);
+  await text("sceneSpeed", /^2\.4236$/);
+  assert.equal(await loc("sceneX").textContent(), "457977.93");
+  assert.equal(await loc("sceneY").textContent(), "3854484.90");
+  await snap("scene");
+  const nearest = page.locator("#sceneRows button").first();
+  assert.equal(await nearest.getAttribute("data-id"), "TK-070L");
+  await nearest.click();
+  await snap("scene-focus");
+  await loc("sceneRadius").selectOption("20");
+  await loc("scenePoint").fill("728");
+  const [emptyResponse] = await Promise.all([
+    waitApi("/api/scene", { point: "728", radius: "20" }),
+    click("sceneQuery"),
+  ]);
+  assert.deepEqual((await emptyResponse.json()).nearby, []);
+  await text("sceneNear", /^0$/);
+  await loc("sceneFrame").press("Home");
+  await text("sceneFrameNo", /^00$/);
+  await click("sceneReset");
+  await nav("flow");
+  console.log("PASS: XYZ coordinates, 3D sphere, nearest device, empty sphere and frame change.");
   await click("openAudit");
   const ready = () => page.locator("#auditBody:not([inert]):not([hidden])").waitFor();
   await ready();
@@ -462,6 +516,7 @@ try {
   await loc("fleetRadius").selectOption("50");
   await fleetReady(57, 56);
   const fromList = await fleetDownload();
+  assert(await loc("issueOrder").isDisabled());
   assert.equal(fromList.selection, "ids");
   assert.equal(fromList.unassigned[0].id, "UNKNOWN-ID");
   await click("fleetClose");
@@ -475,7 +530,45 @@ try {
   await text("requiredCount", /已选 9/);
   await click("requiredApply");
   await fleetReady(9, 9);
+  await click("issueOrder");
+  await loc("issueName").fill("储罐区设备巡检");
+  await click("issueSubmit");
+  await Promise.race([
+    text("mapCount", /0 \/ 9/),
+    text("issueError", /.+/),
+    text("orderList", /读取失败/),
+  ]);
+  if (!(await loc("mapCount").isVisible()) || errors.length) {
+    await snap("order-failure");
+    throw new Error("Order failed: " + (await loc("issueError").textContent()) + " " + errors.join(","));
+  }
+  await page.locator("#stopRows button", { hasText: "正常" }).first().click();
+  await click("reportSubmit");
+  await text("mapCount", /1 \/ 9/);
+  await page.locator("#stopRows button", { hasText: "异常" }).first().click();
+  await loc("reportNote").fill("固定支架松动，需复核");
+  await click("reportSubmit");
+  await text("stopRows", /固定支架/);
+  await page.reload();
+  await text("stopRows", /固定支架/);
+  await text("mapCount", /1 \/ 9/);
+  assert.equal(await page.locator("#shiftDots circle").count(), 9);
+  await page.locator("#stopRows td:first-child button").first().click();
+  await page.locator("#shiftFocus text").waitFor();
+  await loc("stopSearch").fill("does-not-exist");
+  await text("stopCount", /没有符合/);
+  await loc("stopSearch").fill("");
+  await page.locator("#shiftRoads polyline").first().waitFor({ state: "attached" });
+  await page.locator("#workspace > main").evaluate((main) => main.scrollTo(0, 0));
+  await snap("desk");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth));
+  await snap("desk-mobile");
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await click("newDispatch");
+  await loc("fleetClose").waitFor();
   await click("fleetClose");
+  console.log("PASS: inspection order, issue, reload, mobile and new dispatch.");
   console.log("PASS: fleet SQL, full map, rectangle, vehicle change, manifest, print and large pasted list.");
 
   await nav("field");

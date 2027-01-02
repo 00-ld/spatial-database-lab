@@ -10,8 +10,8 @@
 |---|---|
 | [场景入口](parkPortal.ts) | src/parkPortal.ts |
 | [统一页面](portal.html) | staff/index.html |
-| [界面脚本与样式](../src/main/resources/static/staff) 中的 staff.js、staff.css、login.html、login.css、login.js 和 campus.svg | public/staff/ |
-| [巡检组件](../../frontend) 下全部文件 | public/staff/spatial/ |
+| [界面脚本与样式](../src/main/resources/static/staff) 中的 staff.js、staff.css、desk.js、desk.css、login.html、login.css、login.js 和 campus.svg | public/staff/ |
+| [巡检组件](../../frontend) 下全部文件和 [巡检路网](../../data/patrol.json) | public/staff/spatial/ |
 
 通过 [统一入口](http://127.0.0.1:5173/staff/index.html?park=1#flow) 打开系统。未登录时进入独立登录页，验证成功后再显示导航和业务内容。Vue 直接挂载三维场景，巡检组件使用独立样式作用域，二者共享同一文档。路由仅由主导航改变。切换模块保留当前路线，退出时卸载场景。请勿将含本机配置的三维工程直接部署到公网。
 
@@ -22,6 +22,7 @@
 - [WebConfig](../src/main/java/com/at/config/WebConfig.java) 注册认证、会话状态与角色检查。仅放行首次初始化和登录。原接口 /api/auth/register 改为管理员开通普通账号。
 - [StaffSessions](../src/main/java/com/at/service/StaffSessions.java) 负责初次建号与注销，启动时读取 [staff-session.sql](../src/main/resources/staff-session.sql)。该脚本只新增两张表。原有员工表和用户表保持不变。
 - [JwtUtils](../src/main/java/com/at/utils/JwtUtils.java) 为每次登录生成独立标识。旧版会话需要重新登录。
+- 合并 InspectionController、Inspections 和 SamplesController，并将 data/devices.geojson、data/flow.json 打包到 classpath 的 catalog/ 目录。应用 [schema.sql](../src/main/resources/schema.sql) 中的 inspection_order 和 inspection_stop 两张工单表，回退时保留两表。
 - [EmployeeDirectory](../src/main/java/com/at/service/EmployeeDirectory.java) 在 MySQL 执行条件聚合和分页。原来的 /api/employee/list 仅向管理员返回最多 100 条，新界面统一调用 /api/employee/page。
 - 合并完整系统时保留原有的密码升级逻辑与其他业务加载配置。独立版只接受带 Argon2id 标识的摘要。原 MVC 切片测试需要提供 StaffSessions 测试替身。
 

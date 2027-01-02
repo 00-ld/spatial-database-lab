@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data: 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>化工园区空间管理系统</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f8f7;color:#183834;font:14px/1.5 'Microsoft YaHei',sans-serif}
+header,nav{display:flex;align-items:center;gap:8px}
+header{background:#103d39;color:white;min-height:62px;padding:10px clamp(16px,2vw,32px);gap:30px;flex-wrap:wrap}
+strong{font-size:18px}small{margin-left:auto;color:#c9eae2;font-size:13px}
+button{font:inherit;color:white;background:none;border:none;border-radius:6px;cursor:pointer;padding:9px 17px}
+button:hover{background:#20524e}button[aria-pressed=true]{color:#103d39;font-weight:700;background:#ccf1e1}
+button:focus-visible{outline:3px solid #f6b65a}
+[hidden]{display:none!important}
+#scene{height:calc(100dvh - 64px);min-height:680px}
+#message{margin:8vh auto;max-width:680px;padding:20px}
+@media(max-width:760px){header{gap:6px}nav{flex-basis:100%;order:3;gap:0}button{flex:1;padding:8px 0}strong{font-size:15px}small{font-size:12px}#scene{height:calc(100dvh - 90px)}}
+@media print{header{display:none}}
+</style>
+<script type="importmap">{"imports":{}}</script>
+</head>
+<body>
+<header><strong>化工园区空间管理系统</strong><nav aria-label="空间作业">
+<button data-view="route" aria-pressed="true">路线规划</button>
+<button data-view="field" aria-pressed="false">流场分析</button>
+<button data-view="scene" aria-pressed="false">三维园区</button>
+</nav><small>离线演示　样例数据</small></header>
+<p id="message" role="status">正在读取随包路网。若页面一直未打开，请将文件保存到电脑，用新版 Edge 或 Chrome 打开，勿在聊天窗口预览。</p>
+<section id="route" hidden></section><section id="field" hidden></section><section id="scene" hidden></section>
+<!--views-->
+<script type="application/json" id="layers">{"samples":[]}</script>
+<script type="module">import "park/demo.js";</script>
+</body></html>

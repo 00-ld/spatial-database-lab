@@ -1,6 +1,8 @@
 "use strict";
+import { createSpatialReader } from "./spatial/portal-spatial.js";
+import { mountDesk } from "./desk.js";
 
-/** @template {HTMLElement} T
+/** @template {Element} T
  * @param {string} id
  * @param {{new(): T}} kind
  * @returns {T}
@@ -51,12 +53,11 @@ const spatial = byId("spatial");
 
 const spatialOrigin = "http://localhost:8765";
 const sceneLink = document.querySelector('[data-page="scene"]');
-if (sceneLink instanceof HTMLElement) sceneLink.hidden = !isPark;
+if (sceneLink instanceof HTMLElement) sceneLink.hidden = false;
 function currentPage() {
   const key = location.hash.slice(1);
   if (key === "map") return "flow";
-  if (key === "scene" && !isPark) return "flow";
-  return labels.has(key) ? key : "flow";
+  return labels.has(key) ? key : "desk";
 }
 
 function start() {
@@ -71,6 +72,11 @@ function start() {
   let patrolReady,
     startDeviceSearch = false;
   const root = spatial.attachShadow({ mode: "open" });
+  let shouldDispatch = false;
+  const desk = mountDesk(element, request, note, () => isAdmin, () => {
+    shouldDispatch = true;
+    location.hash = "flow";
+  });
   async function mountPatrol() {
     const [template, modules] = await Promise.all([
       fetch("./spatial/index.html", { signal: AbortSignal.timeout(8000) }),
@@ -116,6 +122,7 @@ function start() {
         if (!response.ok) throw new Error("未能保存巡检记录");
         return response.json();
       },
+      desk.create,
     );
     function findDevices(scope, keyword = "") {
       const form = getForm("deviceFilters");
@@ -146,13 +153,19 @@ function start() {
   async function loadPatrol() {
     try {
       patrolReady ??= mountPatrol();
-      return await patrolReady;
+      const inspect = await patrolReady;
+      if (shouldDispatch && currentPage() === "flow") {
+        shouldDispatch = false;
+        root.getElementById("openFleet")?.click();
+      }
+      return inspect;
     } catch (error) {
       patrolReady = undefined;
+      note(error.message || "路网暂不可用", true);
       show("retryMap", true);
       show("mapWait", true);
       show("spatial", false);
-      byId("mapWait").querySelector("h2").textContent = "路网加载失败，请重试";
+      byId("mapWait").querySelector("h2").textContent = "巡检组件或路网文件未能加载，请确认完整解压并重启新版服务。";
     }
   }
   button("retryMap").onclick = async () => {
@@ -167,6 +180,20 @@ function start() {
     }
   };
   const session = localStorage.getItem("TOKEN");
+  const spatialReader = createSpatialReader(session, checkResponse, (isSample) => {
+    if (!isSample) {
+      document.getElementById("sampleNotice")?.remove();
+      return;
+    }
+    const main = document.querySelector("#workspace > main");
+    if (!main || main.querySelector("#sampleNotice")) return;
+    const notice = document.createElement("div");
+    notice.id = "sampleNotice";
+    notice.setAttribute("role", "status");
+    notice.textContent = "空间服务 8765 未连接，正在使用随包样例。区域调度和设备检索需用 start.cmd 联合启动。";
+    notice.append(action("刷新重连", () => location.reload()));
+    main.prepend(notice);
+  });
   let isLeaving = false;
   function goToLogin() {
     if (isLeaving) return;
@@ -192,15 +219,35 @@ function start() {
     const target = new URL(url, spatialOrigin);
     if (target.origin !== spatialOrigin || target.pathname !== "/api/flow")
       throw new Error("流场数据地址无效");
-    const response = await fetch(target, {
-      headers: { token: session },
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-    });
-    checkResponse(response);
-    if (!response.ok) throw new Error("流场数据暂不可用");
-    return response.json();
+    return spatialReader.read(target, undefined, (samples) =>
+      samples.flow(Number(target.searchParams.get("frame")), Number(target.searchParams.get("height"))),
+    );
+  }
+  let sceneReady;
+  async function loadScene(frame, point, radius) {
+    const url = new URL("/api/scene", spatialOrigin);
+    url.search = new URLSearchParams({ frame: String(frame), point: String(point), radius: String(radius) }).toString();
+    return spatialReader.read(url, undefined, (samples) => samples.scene(frame, point, radius));
+  }
+  async function openScene() {
+    if (isPark) {
+      window.dispatchEvent(new Event("park:scene"));
+      window.dispatchEvent(new Event("resize"));
+      return;
+    }
+    const host = byId("scene");
+    try {
+      if (!sceneReady) {
+        host.textContent = "正在加载三维园区…";
+        sceneReady = import("./spatial/scene.js").then(({ mountScene }) => mountScene(host, loadScene));
+      }
+      await sceneReady;
+    } catch (error) {
+      sceneReady = undefined;
+      const retry = action("重新加载三维园区", openScene);
+      (host.shadowRoot ?? host).replaceChildren(retry);
+      note(error.message, true);
+    }
   }
   let fieldReady;
   async function loadField() {
@@ -612,26 +659,12 @@ function start() {
       spatialOrigin,
     );
     url.search = new URLSearchParams(params).toString();
-    const response = await fetch(url, {
-      headers: { token: session },
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    });
-    checkResponse(response);
-    if (!response.ok) throw new Error(isSchedule ? "巡检计划查询失败" : "巡检覆盖查询失败");
-    return response.json();
+    return spatialReader.read(url, signal, (samples) =>
+      isSchedule ? samples.schedule(params) : samples.coverage(params),
+    );
   }
-  async function requestRoads() {
-    const response = await fetch(new URL("/api/patrol", spatialOrigin), {
-      headers: { token: session },
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(12000),
-    });
-    checkResponse(response);
-    if (!response.ok) throw new Error("巡检路网暂不可用，请检查空间数据服务");
-    return response.json();
+  function requestRoads() {
+    return spatialReader.roads();
   }
   async function request(
     path,
@@ -953,15 +986,20 @@ function start() {
     show("field", key === "field");
     show("fieldWait", false);
     show("devices", key === "devices");
+    show("desk", key === "desk");
 
     show("business", false);
+    if (key === "desk") {
+      shouldDispatch = false;
+      await desk.refresh();
+      return;
+    }
     if (key === "flow") {
       await loadPatrol();
       return;
     }
     if (key === "scene") {
-      window.dispatchEvent(new Event("park:scene"));
-      window.dispatchEvent(new Event("resize"));
+      await openScene();
       return;
     }
     if (key === "devices") {
